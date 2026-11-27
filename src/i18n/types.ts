@@ -160,8 +160,20 @@ export interface Translations {
     invalidType: string;
     remove: string;
     replaceImage: string;
+    paste: string;
+    pasteTitle: string;
     dropHint: string;
     formatHint: string;
+    pastedToast: string;
+    noImageInClipboard: string;
+    pastePermissionDenied: string;
+    pasteShortcutHint: string;
+    zoomImage: string;
+    zoomIn: string;
+    zoomOut: string;
+    resetZoom: string;
+    closeLightbox: string;
+    lightboxHint: string;
   };
   print: {
     subtitle: string;

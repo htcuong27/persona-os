@@ -62,7 +62,7 @@ function PrintStoryboardContent() {
                     <MediaImage
                       mediaId={asset.referenceImageId}
                       alt={asset.name}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-contain"
                       placeholderClassName="flex h-full w-full items-center justify-center bg-zinc-100 text-zinc-400"
                     />
                   </div>

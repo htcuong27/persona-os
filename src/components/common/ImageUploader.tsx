@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import { Trash2, Upload } from 'lucide-react';
+import { ClipboardPaste, Trash2, Upload, ZoomIn } from 'lucide-react';
+import { readImageFromClipboard, useImagePaste } from '../../hooks/useImagePaste';
 import { useMediaUrl } from '../../hooks/useMediaUrl';
 import { useTranslation } from '../../hooks/useTranslation';
+import { useShotCraftStore } from '../../store/useShotCraftStore';
+import { ImageLightbox } from './ImageLightbox';
 
 interface ImageUploaderProps {
   existingMediaId?: string;
@@ -11,6 +14,7 @@ interface ImageUploaderProps {
   onClear: () => void;
   label?: string;
   aspectClassName?: string;
+  enablePaste?: boolean;
 }
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -23,11 +27,15 @@ export function ImageUploader({
   onClear,
   label,
   aspectClassName = 'aspect-video',
+  enablePaste = true,
 }: ImageUploaderProps) {
   const { t } = useTranslation();
+  const addToast = useShotCraftStore((s) => s.addToast);
   const resolvedLabel = label ?? t.imageUploader.defaultLabel;
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingPreviewUrl, setPendingPreviewUrl] = useState<string | null>(null);
 
@@ -48,7 +56,7 @@ export function ImageUploader({
 
   const previewUrl = pendingPreviewUrl ?? existingUrl;
 
-  const handleFile = (file: File | undefined) => {
+  const handleFile = (file: File | undefined, fromPaste = false) => {
     if (!file) return;
     if (!ACCEPTED_TYPES.includes(file.type)) {
       setError(t.imageUploader.invalidType);
@@ -56,6 +64,30 @@ export function ImageUploader({
     }
     setError(null);
     onSelectFile(file);
+    if (fromPaste) {
+      addToast(t.imageUploader.pastedToast, 'success');
+    }
+  };
+
+  useImagePaste({
+    containerRef,
+    enabled: enablePaste,
+    onPasteFile: (file) => handleFile(file, true),
+  });
+
+  const handlePasteClick = async () => {
+    const result = await readImageFromClipboard(ACCEPTED_TYPES);
+    if (result.status === 'ok') {
+      handleFile(result.file, true);
+      return;
+    }
+    if (result.status === 'no-image') {
+      setError(t.imageUploader.noImageInClipboard);
+    } else if (result.status === 'denied') {
+      setError(t.imageUploader.pastePermissionDenied);
+    } else {
+      setError(t.imageUploader.pasteShortcutHint);
+    }
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -70,22 +102,35 @@ export function ImageUploader({
   };
 
   return (
-    <div>
-      <div className="mb-1.5 flex items-center justify-between">
+    <div ref={containerRef}>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
         <label className="text-xs font-medium text-zinc-300">{resolvedLabel}</label>
-        {previewUrl && (
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              onClear();
-            }}
-            className="inline-flex items-center gap-1 text-[11px] text-red-400 transition-colors hover:text-red-300"
-          >
-            <Trash2 className="h-3 w-3" />
-            {t.imageUploader.remove}
-          </button>
-        )}
+        <div className="flex items-center gap-2.5">
+          {enablePaste && (
+            <button
+              type="button"
+              onClick={() => void handlePasteClick()}
+              title={t.imageUploader.pasteTitle}
+              className="inline-flex items-center gap-1 text-[11px] text-zinc-400 transition-colors hover:text-indigo-300"
+            >
+              <ClipboardPaste className="h-3 w-3" />
+              {t.imageUploader.paste}
+            </button>
+          )}
+          {previewUrl && (
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                onClear();
+              }}
+              className="inline-flex items-center gap-1 text-[11px] text-red-400 transition-colors hover:text-red-300"
+            >
+              <Trash2 className="h-3 w-3" />
+              {t.imageUploader.remove}
+            </button>
+          )}
+        </div>
       </div>
 
       <input
@@ -98,14 +143,29 @@ export function ImageUploader({
 
       {previewUrl ? (
         <div
-          className={`group relative overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 ${aspectClassName}`}
+          onClick={() => setIsLightboxOpen(true)}
+          className={`group relative cursor-zoom-in overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 ${aspectClassName}`}
         >
-          <img src={previewUrl} alt={resolvedLabel} className="h-full w-full object-cover" />
-          <div className="absolute inset-0 flex items-center justify-center bg-black/55 opacity-0 transition-opacity group-hover:opacity-100">
+          <img src={previewUrl} alt={resolvedLabel} className="h-full w-full object-contain" />
+          <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/55 opacity-0 transition-opacity group-hover:opacity-100">
             <button
               type="button"
-              onClick={() => inputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900/90 px-3 py-1.5 text-xs font-medium text-zinc-100 hover:bg-zinc-800"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsLightboxOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-medium text-zinc-100 hover:bg-zinc-800"
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+              {t.imageUploader.zoomImage}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                inputRef.current?.click();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-medium text-zinc-100 hover:bg-zinc-800"
             >
               <Upload className="h-3.5 w-3.5" />
               {t.imageUploader.replaceImage}
@@ -142,6 +202,13 @@ export function ImageUploader({
       )}
 
       {error && <p className="mt-1 text-[11px] text-red-400">{error}</p>}
+
+      <ImageLightbox
+        open={isLightboxOpen}
+        src={previewUrl ?? undefined}
+        alt={resolvedLabel}
+        onClose={() => setIsLightboxOpen(false)}
+      />
     </div>
   );
 }

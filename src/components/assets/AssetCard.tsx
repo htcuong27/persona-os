@@ -1,6 +1,8 @@
-import { Link2, Pencil, Trash2, Unlink2 } from 'lucide-react';
+import { useState } from 'react';
+import { Link2, Pencil, Trash2, Unlink2, ZoomIn } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Asset, AssetType } from '../../types/models';
+import { ImageLightbox } from '../common/ImageLightbox';
 import { MediaImage } from '../common/MediaImage';
 
 interface AssetCardProps {
@@ -27,6 +29,7 @@ export function AssetCard({
   onDelete,
 }: AssetCardProps) {
   const { t } = useTranslation();
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   return (
     <div
@@ -36,15 +39,35 @@ export function AssetCard({
           : 'border-zinc-800/80 bg-zinc-900/60 hover:border-zinc-700 hover:bg-zinc-900'
       }`}
     >
-      <div className="h-12 w-12 shrink-0 overflow-hidden rounded border border-zinc-800 bg-zinc-950">
-        <MediaImage
-          mediaId={asset.referenceImageId}
-          alt={asset.name}
-          className="h-full w-full object-cover"
-          placeholderClassName="flex h-full w-full items-center justify-center bg-zinc-950 text-zinc-600"
-          iconClassName="h-4 w-4"
-        />
-      </div>
+      {asset.referenceImageId ? (
+        <button
+          type="button"
+          onClick={() => setIsLightboxOpen(true)}
+          title={t.imageUploader.zoomImage}
+          className="group/thumb relative h-12 w-12 shrink-0 cursor-zoom-in overflow-hidden rounded border border-zinc-800 bg-zinc-950"
+        >
+          <MediaImage
+            mediaId={asset.referenceImageId}
+            alt={asset.name}
+            className="h-full w-full object-contain"
+            placeholderClassName="flex h-full w-full items-center justify-center bg-zinc-950 text-zinc-600"
+            iconClassName="h-4 w-4"
+          />
+          <span className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover/thumb:opacity-100">
+            <ZoomIn className="h-3.5 w-3.5 text-zinc-100" />
+          </span>
+        </button>
+      ) : (
+        <div className="h-12 w-12 shrink-0 overflow-hidden rounded border border-zinc-800 bg-zinc-950">
+          <MediaImage
+            mediaId={asset.referenceImageId}
+            alt={asset.name}
+            className="h-full w-full object-contain"
+            placeholderClassName="flex h-full w-full items-center justify-center bg-zinc-950 text-zinc-600"
+            iconClassName="h-4 w-4"
+          />
+        </div>
+      )}
 
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-1">
@@ -101,6 +124,13 @@ export function AssetCard({
           {asset.promptDescription}
         </p>
       </div>
+
+      <ImageLightbox
+        open={isLightboxOpen}
+        mediaId={asset.referenceImageId}
+        alt={asset.name}
+        onClose={() => setIsLightboxOpen(false)}
+      />
     </div>
   );
 }

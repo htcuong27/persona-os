@@ -12,7 +12,7 @@ interface MediaImageProps {
 export function MediaImage({
   mediaId,
   alt,
-  className = 'h-full w-full object-cover',
+  className = 'h-full w-full object-contain',
   placeholderClassName = 'flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-600',
   iconClassName = 'h-4 w-4',
 }: MediaImageProps) {

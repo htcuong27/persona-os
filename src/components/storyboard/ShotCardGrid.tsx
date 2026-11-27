@@ -1,7 +1,8 @@
-import { memo, useMemo, type DragEvent } from 'react';
-import { ArrowLeft, ArrowRight, Camera, Copy, Trash2 } from 'lucide-react';
+import { memo, useMemo, useState, type DragEvent } from 'react';
+import { ArrowLeft, ArrowRight, Camera, Copy, Trash2, ZoomIn } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Asset, Shot } from '../../types/models';
+import { ImageLightbox } from '../common/ImageLightbox';
 import { MediaImage } from '../common/MediaImage';
 
 interface ShotCardGridProps {
@@ -38,6 +39,7 @@ export const ShotCardGrid = memo(function ShotCardGrid({
   onDrop,
 }: ShotCardGridProps) {
   const { t } = useTranslation();
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   const linkedAssets = useMemo(() => {
     const resolved: Asset[] = [];
@@ -75,7 +77,7 @@ export const ShotCardGrid = memo(function ShotCardGrid({
         <MediaImage
           mediaId={shot.keyframeImageId}
           alt={shot.title}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-contain"
           placeholderClassName="flex h-full w-full items-center justify-center bg-zinc-950 text-zinc-700"
           iconClassName="h-6 w-6"
         />
@@ -93,6 +95,16 @@ export const ShotCardGrid = memo(function ShotCardGrid({
           className="absolute top-2 right-2 flex items-center gap-0.5 rounded bg-black/75 p-0.5 opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100"
           onClick={(e) => e.stopPropagation()}
         >
+          {shot.keyframeImageId && (
+            <button
+              type="button"
+              onClick={() => setIsLightboxOpen(true)}
+              className="rounded p-1 text-zinc-300 hover:bg-zinc-800 hover:text-indigo-300"
+              title={t.imageUploader.zoomImage}
+            >
+              <ZoomIn className="h-3 w-3" />
+            </button>
+          )}
           <button
             type="button"
             disabled={!canMovePrev}
@@ -161,6 +173,13 @@ export const ShotCardGrid = memo(function ShotCardGrid({
           </div>
         )}
       </div>
+
+      <ImageLightbox
+        open={isLightboxOpen}
+        mediaId={shot.keyframeImageId}
+        alt={`${shotCode} — ${shot.title}`}
+        onClose={() => setIsLightboxOpen(false)}
+      />
     </div>
   );
 });
