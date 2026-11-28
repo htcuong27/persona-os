@@ -6,10 +6,14 @@ import {
 } from '../../db/mediaService';
 import type {
   Activity,
+  ContinuityEntry,
   MediaRecord,
   Persona,
   PersonaOSExportPayload,
+  RoutineTemplate,
+  SavedTake,
   SerializedMedia,
+  StoryArc,
   VaultItem,
 } from '../../types/models';
 import { createId } from '../id';
@@ -30,6 +34,11 @@ export async function exportPersonaToJson(
   persona: Persona,
   vaultItems: VaultItem[],
   activities: Activity[],
+  v2Extras?: {
+    storyArcs?: StoryArc[];
+    continuityEntries?: ContinuityEntry[];
+    routineTemplates?: RoutineTemplate[];
+  },
 ): Promise<string> {
   const referencedIds = collectPersonaReferencedMediaIds(persona, vaultItems, activities);
   const serializedMedia: SerializedMedia[] = [];
@@ -49,12 +58,15 @@ export async function exportPersonaToJson(
   }
 
   const payload: PersonaOSExportPayload = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     exportedAt: new Date().toISOString(),
     app: 'PersonaOS',
     persona,
     vaultItems,
     activities,
+    storyArcs: v2Extras?.storyArcs ?? [],
+    continuityEntries: v2Extras?.continuityEntries ?? [],
+    routineTemplates: v2Extras?.routineTemplates ?? [],
     media: serializedMedia,
   };
 
@@ -78,6 +90,9 @@ export interface ImportedPersonaBundle {
   persona: Persona;
   vaultItems: VaultItem[];
   activities: Activity[];
+  storyArcs: StoryArc[];
+  continuityEntries: ContinuityEntry[];
+  routineTemplates: RoutineTemplate[];
   mediaRecords: MediaRecord[];
 }
 
@@ -134,6 +149,56 @@ export async function parseAndPreparePersonaImport(file: File): Promise<Imported
   const remapVaultIds = (ids: string[]): string[] =>
     ids.map((id) => vaultIdMap.get(id)).filter((id): id is string => Boolean(id));
 
+  const arcIdMap = new Map<string, string>();
+  const storyArcs: StoryArc[] = (parsed.storyArcs ?? []).map((arc) => {
+    const newId = createId('arc');
+    arcIdMap.set(arc.id, newId);
+    return {
+      ...arc,
+      id: newId,
+      personaId: newPersonaId,
+    };
+  });
+
+  const remapArcId = (id?: string): string | undefined => (id ? arcIdMap.get(id) : undefined);
+
+  const continuityEntries: ContinuityEntry[] = (parsed.continuityEntries ?? []).map((entry) => ({
+    ...entry,
+    id: createId('mem'),
+    personaId: newPersonaId,
+    storyArcId: remapArcId(entry.storyArcId),
+  }));
+
+  const routineIdMap = new Map<string, string>();
+  const routineTemplates: RoutineTemplate[] = (parsed.routineTemplates ?? []).map((tpl) => {
+    const newId = createId('routine');
+    routineIdMap.set(tpl.id, newId);
+    return {
+      ...tpl,
+      id: newId,
+      personaId: newPersonaId,
+      storyArcId: remapArcId(tpl.storyArcId),
+      attachedVaultItemIds: remapVaultIds(tpl.attachedVaultItemIds),
+      weekdays: [...tpl.weekdays],
+    };
+  });
+
+  const remapTake = (take: SavedTake): SavedTake => ({
+    ...take,
+    id: createId('take'),
+    resultThumbnailMediaId: remapMedia(take.resultThumbnailMediaId),
+    snapshot: {
+      ...take.snapshot,
+      identity: { ...take.snapshot.identity },
+      keyframeImageId: remapMedia(take.snapshot.keyframeImageId),
+      usedVaultItems: take.snapshot.usedVaultItems.map((snap) => ({
+        ...snap,
+        itemId: vaultIdMap.get(snap.itemId) ?? snap.itemId,
+        referenceImageId: remapMedia(snap.referenceImageId),
+      })),
+    },
+  });
+
   const persona: Persona = {
     ...parsed.persona,
     id: newPersonaId,
@@ -148,39 +213,63 @@ export async function parseAndPreparePersonaImport(file: File): Promise<Imported
     ...activity,
     id: createId('act'),
     personaId: newPersonaId,
+    storyArcId: remapArcId(activity.storyArcId),
+    routineTemplateId: activity.routineTemplateId
+      ? routineIdMap.get(activity.routineTemplateId)
+      : undefined,
     attachedVaultItemIds: remapVaultIds(activity.attachedVaultItemIds),
-    shots: activity.shots.map((shot) => ({
-      ...shot,
-      id: createId('shot'),
-      keyframeImageId: remapMedia(shot.keyframeImageId),
-      characterSheetIds: remapVaultIds(shot.characterSheetIds),
-      vaultItemIds: remapVaultIds(shot.vaultItemIds),
-      promptOverrides: { ...shot.promptOverrides },
-      selectedTake: shot.selectedTake
-        ? {
-            ...shot.selectedTake,
-            id: createId('take'),
-            resultThumbnailMediaId: remapMedia(shot.selectedTake.resultThumbnailMediaId),
-            snapshot: {
-              ...shot.selectedTake.snapshot,
-              identity: { ...shot.selectedTake.snapshot.identity },
-              keyframeImageId: remapMedia(shot.selectedTake.snapshot.keyframeImageId),
-              usedVaultItems: shot.selectedTake.snapshot.usedVaultItems.map((snap) => ({
-                ...snap,
-                itemId: vaultIdMap.get(snap.itemId) ?? snap.itemId,
-                referenceImageId: remapMedia(snap.referenceImageId),
-              })),
-            },
-          }
-        : undefined,
-    })),
+    shots: activity.shots.map((shot) => {
+      const remappedTakes = shot.takes?.map(remapTake);
+      const remappedSelected =
+        remappedTakes?.find((t) => t.isFinal) ??
+        (shot.selectedTake ? remapTake(shot.selectedTake) : undefined);
+
+      return {
+        ...shot,
+        id: createId('shot'),
+        keyframeImageId: remapMedia(shot.keyframeImageId),
+        characterSheetIds: remapVaultIds(shot.characterSheetIds),
+        vaultItemIds: remapVaultIds(shot.vaultItemIds),
+        promptOverrides: { ...shot.promptOverrides },
+        takes: remappedTakes ?? (remappedSelected ? [remappedSelected] : []),
+        selectedTake: remappedSelected,
+      };
+    }),
     publishing: {
-      tiktok: { ...activity.publishing.tiktok },
-      instagram: { ...activity.publishing.instagram },
-      youtube: { ...activity.publishing.youtube },
-      facebook: { ...activity.publishing.facebook },
+      tiktok: {
+        ...activity.publishing.tiktok,
+        performance: activity.publishing.tiktok.performance
+          ? { ...activity.publishing.tiktok.performance }
+          : undefined,
+      },
+      instagram: {
+        ...activity.publishing.instagram,
+        performance: activity.publishing.instagram.performance
+          ? { ...activity.publishing.instagram.performance }
+          : undefined,
+      },
+      youtube: {
+        ...activity.publishing.youtube,
+        performance: activity.publishing.youtube.performance
+          ? { ...activity.publishing.youtube.performance }
+          : undefined,
+      },
+      facebook: {
+        ...activity.publishing.facebook,
+        performance: activity.publishing.facebook.performance
+          ? { ...activity.publishing.facebook.performance }
+          : undefined,
+      },
     },
   }));
 
-  return { persona, vaultItems, activities, mediaRecords };
+  return {
+    persona,
+    vaultItems,
+    activities,
+    storyArcs,
+    continuityEntries,
+    routineTemplates,
+    mediaRecords,
+  };
 }

@@ -7,10 +7,13 @@ import type {
   CompilerMode,
   CompilerTarget,
   LightingStyle,
+  PlannerViewMode,
   ProductionStatus,
   ShotRole,
   SocialPlatform,
+  StoryArcStatus,
   VaultItemType,
+  Weekday,
   WorkspaceTab,
 } from '../types/models';
 
@@ -35,6 +38,13 @@ export interface Translations {
     none: string;
   };
   nav: Record<WorkspaceTab, { label: string; shortLabel: string; description: string }>;
+  multiPersona: {
+    switcherLabel: string;
+    noNiche: string;
+    newPersonaButton: string;
+    addSampleButton: string;
+    createModalTitle: string;
+  };
   topBar: {
     vaultCount: (count: number) => string;
     activityCount: (count: number) => string;
@@ -127,9 +137,52 @@ export interface Translations {
     validationRequired: string;
     saveFailed: string;
   };
+  memory: {
+    heading: string;
+    subtitle: string;
+    addArcButton: string;
+    addLogButton: string;
+    arcsSectionTitle: (count: number) => string;
+    showAllArcs: string;
+    emptyArcsTitle: string;
+    emptyArcsDescription: string;
+    arcStatuses: Record<StoryArcStatus, string>;
+    arcEpisodeCount: (episodes: number, ready: number) => string;
+    arcEpisodesHeading: (count: number) => string;
+    newArcTitle: string;
+    editArcTitle: string;
+    arcTitleLabel: string;
+    arcTitlePlaceholder: string;
+    arcDescLabel: string;
+    arcDescPlaceholder: string;
+    arcStatusLabel: string;
+    arcColorLabel: string;
+    startDateLabel: string;
+    endDateLabel: string;
+    deleteArcTitle: string;
+    deleteArcDescription: (title: string) => string;
+    linkedArcLabel: string;
+    noArcOption: string;
+    continuityLogHeading: (count: number) => string;
+    searchLogPlaceholder: string;
+    emptyLogTitle: string;
+    emptyLogDescription: string;
+    sourceActivity: string;
+    sourceMilestone: string;
+    newLogTitle: string;
+    editLogTitle: string;
+    logTitleLabel: string;
+    logTitlePlaceholder: string;
+    logContentLabel: string;
+    logContentPlaceholder: string;
+    deleteLogTitle: string;
+    deleteLogDescription: (title: string) => string;
+  };
   planner: {
     heading: string;
     subtitle: string;
+    viewModes: Record<PlannerViewMode, string>;
+    weekdaysShort: Record<Weekday, string>;
     prevDay: string;
     nextDay: string;
     addActivity: string;
@@ -162,6 +215,22 @@ export interface Translations {
     noVaultItemsHint: string;
     shotSummary: (count: number, duration: string) => string;
     channelSummary: (published: number, total: number) => string;
+    kanbanDragHint: string;
+    routinesHeading: string;
+    routinesSubtitle: string;
+    addRoutineButton: string;
+    applyRoutinesWeek: string;
+    applyRoutineToSelectedDate: (date: string) => string;
+    emptyRoutinesTitle: string;
+    emptyRoutinesDescription: string;
+    newRoutineTitle: string;
+    editRoutineTitle: string;
+    routineTitlePlaceholder: string;
+    repeatWeekdaysLabel: string;
+    routineActive: string;
+    routinePaused: string;
+    deleteRoutineTitle: string;
+    deleteRoutineDescription: (title: string) => string;
   };
   studio: {
     noActivityTitle: string;
@@ -188,6 +257,28 @@ export interface Translations {
     deleteShotDescription: (title: string) => string;
     noActionYet: string;
     hasSavedTakeBadge: string;
+  };
+  localFolder: {
+    toolbarButton: string;
+    drawerTitle: string;
+    drawerSubtitle: string;
+    notConnected: string;
+    connectButton: string;
+    changeButton: string;
+    reauthorizeButton: string;
+    refreshButton: string;
+    disconnectButton: string;
+    fileCount: (count: number) => string;
+    filters: {
+      all: string;
+      video: string;
+      image: string;
+    };
+    searchPlaceholder: string;
+    emptyListTitle: string;
+    emptyListHint: string;
+    attachToTakeButton: string;
+    useForTake: string;
   };
   inspector: {
     heading: string;
@@ -232,8 +323,20 @@ export interface Translations {
   };
   take: {
     heading: string;
+    historyHeading: (count: number) => string;
     saveTakeButton: string;
     replaceTakeButton: string;
+    addTakeButton: string;
+    finalBadge: string;
+    setFinalButton: string;
+    takeLabelField: string;
+    markAsFinalLabel: string;
+    localFileLabel: string;
+    noLocalFileOption: string;
+    connectFolderForMp4Hint: string;
+    autoThumbFromVideoHint: string;
+    localFileAttachedHeading: string;
+    localFileReconnectHint: string;
     noTakeYet: string;
     noTakeHint: string;
     savedAtLabel: (time: string) => string;
@@ -261,6 +364,8 @@ export interface Translations {
   publishing: {
     heading: string;
     subtitle: string;
+    tabMatrix: string;
+    tabInsights: string;
     filterAll: string;
     filterPendingOnly: string;
     platforms: Record<SocialPlatform, string>;
@@ -282,6 +387,26 @@ export interface Translations {
     postUrlPlaceholder: string;
     copyFullPack: string;
     copiedPackToast: (platform: string) => string;
+    performanceHeading: string;
+    perfViews: string;
+    perfLikes: string;
+    perfComments: string;
+    perfShares: string;
+    perfSaves: string;
+    perfOrders: string;
+    perfRevenueLabel: string;
+    perfRevenuePlaceholder: string;
+    perfNotesLabel: string;
+    perfNotesPlaceholder: string;
+    perfTotalViews: string;
+    perfTotalEngagement: string;
+    perfTotalOrders: string;
+    perfPublishedPosts: string;
+    perfByArcHeading: string;
+    perfByVaultHeading: string;
+    perfNoDataHint: string;
+    perfEpisodesCount: (count: number) => string;
+    perfNotesFeedHeading: string;
   };
   imageUploader: {
     defaultLabel: string;
@@ -306,6 +431,7 @@ export interface Translations {
   toast: {
     dismissAria: string;
     loadFailed: string;
+    switchedPersona: (name: string) => string;
     createdPersona: (name: string) => string;
     deletedPersona: (name: string) => string;
     loadedSamplePersona: string;
@@ -313,12 +439,21 @@ export interface Translations {
     addedVaultItem: (name: string) => string;
     updatedVaultItem: (name: string, version: number) => string;
     deletedVaultItem: (name: string) => string;
+    addedStoryArc: (title: string) => string;
+    deletedStoryArc: (title: string) => string;
+    addedContinuityEntry: string;
+    deletedContinuityEntry: string;
+    addedRoutineTemplate: (title: string) => string;
+    deletedRoutineTemplate: (title: string) => string;
+    appliedRoutinesToast: (count: number) => string;
+    routinesNoNewActivities: string;
     addedActivity: (title: string) => string;
     deletedActivity: (title: string) => string;
     duplicatedShot: (title: string) => string;
     deletedShot: (title: string) => string;
     resetPrompt: string;
     savedTake: string;
+    markedTakeFinal: (label: string) => string;
     deletedTake: string;
   };
   cinematography: {

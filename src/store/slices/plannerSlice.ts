@@ -5,15 +5,26 @@ import { getTranslations } from '../../i18n/translations';
 import type { Activity } from '../../types/models';
 import { getTodayDateString } from '../../utils/format';
 import { createId } from '../../utils/id';
-import { META_SELECTED_DATE, sortActivitiesChronologically } from '../helpers';
+import {
+  META_PLANNER_VIEW,
+  META_SELECTED_DATE,
+  getShotTakes,
+  sortActivitiesChronologically,
+} from '../helpers';
 import type { PlannerSlice, SliceCreator } from '../types';
 
 export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
   selectedDate: getTodayDateString(),
+  plannerViewMode: 'day',
 
   setSelectedDate: async (date) => {
     set({ selectedDate: date });
     await db.meta.put({ key: META_SELECTED_DATE, value: date });
+  },
+
+  setPlannerViewMode: async (mode) => {
+    set({ plannerViewMode: mode });
+    await db.meta.put({ key: META_PLANNER_VIEW, value: mode });
   },
 
   addActivity: async (input) => {
@@ -34,6 +45,8 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
       timeSlot: input.timeSlot || '09:00',
       title: trimmedTitle,
       summary: input.summary?.trim() || undefined,
+      storyArcId: input.storyArcId || undefined,
+      routineTemplateId: input.routineTemplateId || undefined,
       productionStatus: 'idea',
       aspectRatio: input.aspectRatio ?? '9:16',
       attachedVaultItemIds: input.attachedVaultItemIds ?? [],
@@ -53,6 +66,7 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
           action: '',
           audioDialogue: '',
           promptOverrides: {},
+          takes: [],
           createdAt: now,
           updatedAt: now,
         },
@@ -99,14 +113,12 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
     const candidateMediaIds = new Set<string>();
     for (const shot of target.shots) {
       if (shot.keyframeImageId) candidateMediaIds.add(shot.keyframeImageId);
-      if (shot.selectedTake?.resultThumbnailMediaId) {
-        candidateMediaIds.add(shot.selectedTake.resultThumbnailMediaId);
-      }
-      if (shot.selectedTake?.snapshot.keyframeImageId) {
-        candidateMediaIds.add(shot.selectedTake.snapshot.keyframeImageId);
-      }
-      for (const snapItem of shot.selectedTake?.snapshot.usedVaultItems ?? []) {
-        if (snapItem.referenceImageId) candidateMediaIds.add(snapItem.referenceImageId);
+      for (const take of getShotTakes(shot)) {
+        if (take.resultThumbnailMediaId) candidateMediaIds.add(take.resultThumbnailMediaId);
+        if (take.snapshot.keyframeImageId) candidateMediaIds.add(take.snapshot.keyframeImageId);
+        for (const snapItem of take.snapshot.usedVaultItems) {
+          if (snapItem.referenceImageId) candidateMediaIds.add(snapItem.referenceImageId);
+        }
       }
     }
 
@@ -159,13 +171,22 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
     const existing = get().activities.find((a) => a.id === activityId);
     if (!existing) return;
 
+    const currentEntry = existing.publishing[platform];
     const updated: Activity = {
       ...existing,
       publishing: {
         ...existing.publishing,
         [platform]: {
-          ...existing.publishing[platform],
+          ...currentEntry,
           ...patch,
+          performance:
+            patch.performance !== undefined
+              ? {
+                  ...currentEntry.performance,
+                  ...patch.performance,
+                  updatedAt: Date.now(),
+                }
+              : currentEntry.performance,
         },
       },
       updatedAt: Date.now(),

@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { ToastContainer } from './components/common/ToastContainer';
 import { NavRail } from './components/layout/NavRail';
 import { TopBar } from './components/layout/TopBar';
+import { MemoryAndArcsView } from './components/memory/MemoryAndArcsView';
 import { CreatePersonaScreen } from './components/onboarding/CreatePersonaScreen';
 import { DailyPlannerView } from './components/planner/DailyPlannerView';
 import { PublishingMatrixView } from './components/publishing/PublishingMatrixView';
@@ -50,6 +51,7 @@ export default function App() {
         <NavRail />
 
         {activeTab === 'vault' && <MediaVaultView />}
+        {activeTab === 'memory' && <MemoryAndArcsView />}
         {activeTab === 'planner' && <DailyPlannerView />}
         {activeTab === 'studio' && <StudioView />}
         {activeTab === 'publishing' && <PublishingMatrixView />}

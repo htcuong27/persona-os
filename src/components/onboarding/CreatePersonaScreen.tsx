@@ -53,6 +53,11 @@ export function CreatePersonaScreen() {
         bundle.vaultItems,
         bundle.activities,
         bundle.mediaRecords,
+        {
+          storyArcs: bundle.storyArcs,
+          continuityEntries: bundle.continuityEntries,
+          routineTemplates: bundle.routineTemplates,
+        },
       );
     } catch (err) {
       addToast(err instanceof Error ? err.message : t.topBar.importFailed, 'error');
@@ -67,8 +72,8 @@ export function CreatePersonaScreen() {
             P
           </span>
           <span className="text-sm font-semibold tracking-tight text-zinc-100">Persona OS</span>
-          <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono-code text-[10px] text-zinc-400">
-            V1
+          <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono-code text-[10px] text-indigo-300 ring-1 ring-indigo-500/30">
+            V2
           </span>
         </div>
 

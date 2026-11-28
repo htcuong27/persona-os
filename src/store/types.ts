@@ -7,20 +7,27 @@ import type {
   CharacterSheetTag,
   CompilerMode,
   CompilerTarget,
+  ContinuityEntry,
   IdentityDNA,
   ImageCompilerTarget,
   Language,
   MediaRecord,
   Persona,
+  PlannerViewMode,
   ProductionStatus,
+  RoutineTemplate,
   ShotRole,
   SocialPlatform,
+  StoryArc,
+  StoryArcColor,
+  StoryArcStatus,
   StoryboardViewMode,
   ToastMessage,
   ToastVariant,
   VaultItem,
   VaultItemType,
   VideoCompilerTarget,
+  Weekday,
   WorkspaceTab,
 } from '../types/models';
 
@@ -52,11 +59,46 @@ export interface VaultItemInput {
   referenceImageId?: string;
 }
 
+export interface StoryArcInput {
+  title: string;
+  description: string;
+  status?: StoryArcStatus;
+  color: StoryArcColor;
+  startDate?: string;
+  endDate?: string;
+}
+
+export type StoryArcPatch = Partial<StoryArcInput>;
+
+export interface ContinuityEntryInput {
+  date: string;
+  storyArcId?: string;
+  title: string;
+  content: string;
+}
+
+export type ContinuityEntryPatch = Partial<ContinuityEntryInput>;
+
+export interface RoutineTemplateInput {
+  title: string;
+  summary?: string;
+  timeSlot: string;
+  weekdays: Weekday[];
+  aspectRatio?: AspectRatio;
+  storyArcId?: string;
+  attachedVaultItemIds?: string[];
+  isActive?: boolean;
+}
+
+export type RoutineTemplatePatch = Partial<RoutineTemplateInput>;
+
 export interface ActivityInput {
   date: string;
   timeSlot: string;
   title: string;
   summary?: string;
+  storyArcId?: string;
+  routineTemplateId?: string;
   aspectRatio?: AspectRatio;
   attachedVaultItemIds?: string[];
   continuityNote?: string;
@@ -69,6 +111,7 @@ export type ActivityPatch = Partial<
     | 'timeSlot'
     | 'title'
     | 'summary'
+    | 'storyArcId'
     | 'productionStatus'
     | 'aspectRatio'
     | 'attachedVaultItemIds'
@@ -96,11 +139,16 @@ export type ShotPatch = Partial<
 >;
 
 export interface SaveTakeInput {
+  label?: string;
+  markAsFinal?: boolean;
   mode: CompilerMode;
   target: CompilerTarget;
   promptText: string;
   negativePrompt?: string;
   resultThumbnailMediaId?: string;
+  localMediaRelativePath?: string;
+  localMediaFileName?: string;
+  localMediaMimeType?: string;
   notes?: string;
 }
 
@@ -109,9 +157,13 @@ export interface PersonaSlice {
   activePersonaId: string | null;
   vaultItems: VaultItem[];
   activities: Activity[];
+  storyArcs: StoryArc[];
+  continuityEntries: ContinuityEntry[];
+  routineTemplates: RoutineTemplate[];
   isHydrated: boolean;
   isLoading: boolean;
   hydrate: () => Promise<void>;
+  setActivePersona: (personaId: string) => Promise<void>;
   createPersona: (input: CreatePersonaInput) => Promise<void>;
   updatePersona: (patch: PersonaPatch) => Promise<void>;
   updateIdentity: (patch: Partial<IdentityDNA>) => Promise<void>;
@@ -122,6 +174,11 @@ export interface PersonaSlice {
     vaultItems: VaultItem[],
     activities: Activity[],
     mediaRecords: MediaRecord[],
+    v2Extras?: {
+      storyArcs?: StoryArc[];
+      continuityEntries?: ContinuityEntry[];
+      routineTemplates?: RoutineTemplate[];
+    },
   ) => Promise<void>;
 }
 
@@ -132,9 +189,25 @@ export interface VaultSlice {
   toggleDefaultCharacterSheet: (itemId: string) => Promise<void>;
 }
 
+export interface MemorySlice {
+  addStoryArc: (input: StoryArcInput) => Promise<StoryArc | null>;
+  updateStoryArc: (arcId: string, patch: StoryArcPatch) => Promise<void>;
+  deleteStoryArc: (arcId: string) => Promise<void>;
+  addContinuityEntry: (input: ContinuityEntryInput) => Promise<void>;
+  updateContinuityEntry: (entryId: string, patch: ContinuityEntryPatch) => Promise<void>;
+  deleteContinuityEntry: (entryId: string) => Promise<void>;
+  addRoutineTemplate: (input: RoutineTemplateInput) => Promise<void>;
+  updateRoutineTemplate: (templateId: string, patch: RoutineTemplatePatch) => Promise<void>;
+  deleteRoutineTemplate: (templateId: string) => Promise<void>;
+  applyRoutineTemplatesToWeek: (anchorDate: string) => Promise<number>;
+  applyRoutineTemplateToDate: (templateId: string, date: string) => Promise<boolean>;
+}
+
 export interface PlannerSlice {
   selectedDate: string;
+  plannerViewMode: PlannerViewMode;
   setSelectedDate: (date: string) => Promise<void>;
+  setPlannerViewMode: (mode: PlannerViewMode) => Promise<void>;
   addActivity: (input: ActivityInput) => Promise<Activity | null>;
   updateActivity: (activityId: string, patch: ActivityPatch) => Promise<void>;
   deleteActivity: (activityId: string) => Promise<void>;
@@ -174,6 +247,8 @@ export interface StudioSlice {
     target: CompilerTarget,
   ) => Promise<void>;
   saveTake: (activityId: string, shotId: string, input: SaveTakeInput) => Promise<void>;
+  setFinalTake: (activityId: string, shotId: string, takeId: string) => Promise<void>;
+  deleteTakeById: (activityId: string, shotId: string, takeId: string) => Promise<void>;
   deleteTake: (activityId: string, shotId: string) => Promise<void>;
 }
 
@@ -191,6 +266,7 @@ export interface UiSlice {
 
 export type PersonaStoreState = PersonaSlice &
   VaultSlice &
+  MemorySlice &
   PlannerSlice &
   StudioSlice &
   UiSlice;

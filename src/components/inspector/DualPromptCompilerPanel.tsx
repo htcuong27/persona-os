@@ -248,7 +248,7 @@ export function DualPromptCompilerPanel({
             }
             className="shrink-0 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/25"
           >
-            {shot.selectedTake ? t.take.replaceTakeButton : t.take.saveTakeButton}
+            {t.take.addTakeButton}
           </button>
         </div>
       </div>

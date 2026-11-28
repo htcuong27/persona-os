@@ -3,7 +3,7 @@ import { Check, X } from 'lucide-react';
 import { ASPECT_RATIO_OPTIONS } from '../../constants/cinematography';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
-import type { Activity, AspectRatio, VaultItem } from '../../types/models';
+import type { Activity, AspectRatio, StoryArc, VaultItem } from '../../types/models';
 import { ContinuityRecallBanner } from './ContinuityRecallBanner';
 
 interface ActivityModalProps {
@@ -11,6 +11,7 @@ interface ActivityModalProps {
   defaultDate: string;
   editingActivity: Activity | null;
   vaultItems: VaultItem[];
+  storyArcs: StoryArc[];
   allActivities: Activity[];
   onClose: () => void;
 }
@@ -20,6 +21,7 @@ export function ActivityModal({
   defaultDate,
   editingActivity,
   vaultItems,
+  storyArcs,
   allActivities,
   onClose,
 }: ActivityModalProps) {
@@ -31,6 +33,7 @@ export function ActivityModal({
   const [timeSlot, setTimeSlot] = useState('08:00');
   const [title, setTitle] = useState('');
   const [summary, setSummary] = useState('');
+  const [storyArcId, setStoryArcId] = useState('');
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>('9:16');
   const [attachedVaultItemIds, setAttachedVaultItemIds] = useState<string[]>([]);
   const [continuityNote, setContinuityNote] = useState('');
@@ -41,6 +44,7 @@ export function ActivityModal({
     setTimeSlot(editingActivity?.timeSlot ?? '08:00');
     setTitle(editingActivity?.title ?? '');
     setSummary(editingActivity?.summary ?? '');
+    setStoryArcId(editingActivity?.storyArcId ?? '');
     setAspectRatio(editingActivity?.aspectRatio ?? '9:16');
     setAttachedVaultItemIds(editingActivity?.attachedVaultItemIds ?? []);
     setContinuityNote(editingActivity?.continuityNote ?? '');
@@ -69,6 +73,7 @@ export function ActivityModal({
         timeSlot,
         title: title.trim(),
         summary: summary.trim() || undefined,
+        storyArcId: storyArcId || undefined,
         aspectRatio,
         attachedVaultItemIds,
         continuityNote: continuityNote.trim(),
@@ -79,6 +84,7 @@ export function ActivityModal({
         timeSlot,
         title,
         summary,
+        storyArcId: storyArcId || undefined,
         aspectRatio,
         attachedVaultItemIds,
         continuityNote,
@@ -168,17 +174,37 @@ export function ActivityModal({
             />
           </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
-              {t.planner.summaryLabel} <span className="text-zinc-500">({t.common.optional})</span>
-            </label>
-            <input
-              type="text"
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder={t.planner.summaryPlaceholder}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-300">
+                {t.planner.summaryLabel} <span className="text-zinc-500">({t.common.optional})</span>
+              </label>
+              <input
+                type="text"
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                placeholder={t.planner.summaryPlaceholder}
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-300">
+                {t.memory.linkedArcLabel}
+              </label>
+              <select
+                value={storyArcId}
+                onChange={(e) => setStoryArcId(e.target.value)}
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="">{t.memory.noArcOption}</option>
+                {storyArcs.map((arc) => (
+                  <option key={arc.id} value={arc.id}>
+                    {arc.title}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div>

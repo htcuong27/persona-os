@@ -3,7 +3,16 @@ import {
   DEFAULT_VIDEO_COMPILER,
   createEmptyPublishingMap,
 } from '../constants/persona';
-import type { Activity, MediaRecord, Persona, VaultItem } from '../types/models';
+import type {
+  Activity,
+  ContinuityEntry,
+  MediaRecord,
+  Persona,
+  RoutineTemplate,
+  SavedTake,
+  StoryArc,
+  VaultItem,
+} from '../types/models';
 import { getTodayDateString, shiftDateString } from '../utils/format';
 import { createId } from '../utils/id';
 
@@ -11,6 +20,9 @@ export interface SamplePersonaBundle {
   persona: Persona;
   vaultItems: VaultItem[];
   activities: Activity[];
+  storyArcs: StoryArc[];
+  continuityEntries: ContinuityEntry[];
+  routineTemplates: RoutineTemplate[];
   mediaRecords: MediaRecord[];
 }
 
@@ -49,7 +61,7 @@ async function generatePlaceholderBlob(
 
   ctx.fillStyle = '#71717a';
   ctx.font = '16px monospace';
-  ctx.fillText('PERSONA OS · SAMPLE REF v1', 48, height - 56);
+  ctx.fillText('PERSONA OS V2 · SAMPLE REF', 48, height - 56);
 
   return new Promise<Blob | null>((resolve) => {
     canvas.toBlob((blob) => resolve(blob), 'image/webp', 0.85);
@@ -80,13 +92,14 @@ async function makeSampleMedia(
 }
 
 /**
- * Tạo 1 Persona mẫu hoàn chỉnh phục vụ kiểm thử toàn luồng V1
- * (chỉ chạy khi người dùng chủ động bấm nút nạp dữ liệu mẫu).
+ * Tạo 1 Persona mẫu hoàn chỉnh phục vụ kiểm thử toàn luồng V2
+ * (Story Arcs, Continuity Log, Routine Templates, Multi-Take, Performance Notes).
  */
 export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
   const now = Date.now();
   const today = getTodayDateString();
   const yesterday = shiftDateString(today, -1);
+  const tomorrow = shiftDateString(today, 1);
   const personaId = createId('persona');
 
   const mediaRecords: MediaRecord[] = [];
@@ -105,16 +118,25 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
     return undefined;
   };
 
-  const [avatarId, sheetFrontId, sheetSmileId, outfitId, kitchenId, coffeePropId, takeThumbId] =
-    await Promise.all([
-      register('linh-avatar.webp', 'Linh An', 'AI Lifestyle Creator', '#18181b', '#6366f1'),
-      register('sheet-front.webp', 'Character Sheet', 'Front Neutral · v1', '#1e1b4b', '#818cf8'),
-      register('sheet-happy.webp', 'Character Sheet', 'Warm Smile 3/4 · v1', '#172554', '#38bdf8'),
-      register('outfit-linen.webp', 'Wardrobe', 'Cream Linen Set · v1', '#27272a', '#f59e0b'),
-      register('loc-kitchen.webp', 'Location', 'Sunlit Minimalist Kitchen', '#1c1917', '#10b981'),
-      register('prop-espresso.webp', 'Prop / Product', 'Matte Black Espresso Maker', '#18181b', '#ec4899'),
-      register('take-sample.webp', 'Saved Take #1', 'Kling 3.0 · 9:16 Result', '#09090b', '#34d399'),
-    ]);
+  const [
+    avatarId,
+    sheetFrontId,
+    sheetSmileId,
+    outfitId,
+    kitchenId,
+    coffeePropId,
+    take1ThumbId,
+    take2ThumbId,
+  ] = await Promise.all([
+    register('linh-avatar.webp', 'Linh An', 'AI Lifestyle Creator', '#18181b', '#6366f1'),
+    register('sheet-front.webp', 'Character Sheet', 'Front Neutral · v1', '#1e1b4b', '#818cf8'),
+    register('sheet-happy.webp', 'Character Sheet', 'Warm Smile 3/4 · v1', '#172554', '#38bdf8'),
+    register('outfit-linen.webp', 'Wardrobe', 'Cream Linen Set · v1', '#27272a', '#f59e0b'),
+    register('loc-kitchen.webp', 'Location', 'Sunlit Minimalist Kitchen', '#1c1917', '#10b981'),
+    register('prop-espresso.webp', 'Prop / Product', 'Matte Black Espresso Maker', '#18181b', '#ec4899'),
+    register('take-1-draft.webp', 'Take 1 · Draft', 'Kling 3.0 · Test Lighting', '#18181b', '#f59e0b'),
+    register('take-2-final.webp', 'Take 2 · Final', 'Kling 3.0 · 9:16 Approved', '#09090b', '#34d399'),
+  ]);
 
   const sheetFrontItemId = createId('vault');
   const sheetSmileItemId = createId('vault');
@@ -123,22 +145,28 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
   const coffeePropItemId = createId('vault');
   const catItemId = createId('vault');
 
+  const coffeeArcId = createId('arc');
+  const slowEveningArcId = createId('arc');
+
   const identity = {
     ageRange: '24-year-old Vietnamese woman',
     faceAndHair:
       'soft oval face, warm dark brown eyes, subtle natural freckles, shoulder-length dark chestnut layered hair with wispy bangs, natural light makeup',
     bodyAndBuild: 'slender 165cm build, relaxed natural posture',
-    voiceAndPacing: 'warm conversational Vietnamese voice, calm unhurried morning pacing, gentle smile in tone',
-    personality: 'Warm, grounded, observant minimalist lifestyle creator who shares realistic daily habits',
+    voiceAndPacing:
+      'warm conversational Vietnamese voice, calm unhurried morning pacing, gentle smile in tone',
+    personality:
+      'Warm, grounded, observant minimalist lifestyle creator who shares realistic daily habits',
     catchphrases: 'Chào buổi sáng mọi người nha · Nhỏ thôi nhưng làm ngày mới nhẹ hẳn',
-    filmingStyle: 'natural handheld smartphone vlog aesthetic, soft window daylight, authentic candid framing',
+    filmingStyle:
+      'natural handheld smartphone vlog aesthetic, soft window daylight, authentic candid framing',
   };
 
   const persona: Persona = {
     id: personaId,
     name: 'Linh An (Sample)',
     niche: 'Lifestyle & Slow Morning',
-    bio: 'Nhân vật mẫu để kiểm thử trọn luồng Persona OS V1: Identity DNA → Media Vault → Daily Timeline → Studio 9:16 → Publishing Matrix.',
+    bio: 'Nhân vật mẫu V2 để kiểm thử trọn luồng: Identity DNA → Story Arcs & Continuity Log → Calendar/Kanban/Routines → Multi-Take Studio → Performance Insights.',
     avatarMediaId: avatarId,
     identity,
     defaultCharacterSheetIds: [sheetFrontItemId],
@@ -155,7 +183,8 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
       type: 'character-sheet',
       sheetTag: 'front',
       name: 'Chính diện — Ánh sáng tự nhiên',
-      promptDescription: 'front-facing eye-level portrait, relaxed authentic expression, natural daylight skin texture',
+      promptDescription:
+        'front-facing eye-level portrait, relaxed authentic expression, natural daylight skin texture',
       notes: 'Ảnh chuẩn mặc định cho mặt nhân vật',
       referenceImageId: sheetFrontId,
       version: 1,
@@ -168,7 +197,8 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
       type: 'character-sheet',
       sheetTag: 'happy',
       name: 'Biểu cảm vui — Góc 3/4',
-      promptDescription: 'three-quarter angle warm candid smile, crinkled eyes, bright approachable energy',
+      promptDescription:
+        'three-quarter angle warm candid smile, crinkled eyes, bright approachable energy',
       notes: 'Dùng cho shot Hook hoặc CTA thân thiện',
       referenceImageId: sheetSmileId,
       version: 1,
@@ -180,7 +210,8 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
       personaId,
       type: 'wardrobe',
       name: 'Set Linen Kem Sáng',
-      promptDescription: 'relaxed cream oversized linen button-up shirt over white ribbed tank top, minimal gold hoop earrings',
+      promptDescription:
+        'relaxed cream oversized linen button-up shirt over white ribbed tank top, minimal gold hoop earrings',
       notes: 'Tủ đồ buổi sáng ở nhà',
       referenceImageId: outfitId,
       version: 1,
@@ -192,7 +223,8 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
       personaId,
       type: 'location',
       name: 'Góc Bếp Căn Hộ Nắng Sáng',
-      promptDescription: 'sunlit minimalist apartment kitchen counter with warm oak wood cabinets, ceramic mugs, potted pothos plant, morning sunlight rays through sheer curtains',
+      promptDescription:
+        'sunlit minimalist apartment kitchen counter with warm oak wood cabinets, ceramic mugs, potted pothos plant, morning sunlight rays through sheer curtains',
       notes: 'Bối cảnh cố định của căn hộ nhân vật',
       referenceImageId: kitchenId,
       version: 1,
@@ -204,7 +236,8 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
       personaId,
       type: 'prop',
       name: 'Máy Pha Cà Phê Espresso Đen Nhám',
-      promptDescription: 'compact matte black stainless espresso machine pouring rich golden crema into a clear glass cup',
+      promptDescription:
+        'compact matte black stainless espresso machine pouring rich golden crema into a clear glass cup',
       notes: 'Sản phẩm affiliate — mới mua ở tập trước',
       referenceImageId: coffeePropId,
       version: 1,
@@ -216,9 +249,82 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
       personaId,
       type: 'supporting-cast',
       name: 'Mèo Mochi (Anh lông ngắn)',
-      promptDescription: 'fluffy cream British Shorthair cat sitting curiously near the sunlit balcony window',
+      promptDescription:
+        'fluffy cream British Shorthair cat sitting curiously near the sunlit balcony window',
       notes: 'Thú cưng xuất hiện xuyên suốt các vlog ở nhà',
       version: 1,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+
+  const storyArcs: StoryArc[] = [
+    {
+      id: coffeeArcId,
+      personaId,
+      title: '14 Ngày Tự Pha Cà Phê Tại Nhà',
+      description:
+        'Tuyến chuyện từ lúc unbox máy pha cà phê đen nhám đến lúc thử 5 công thức iced latte và review thật kèm link affiliate.',
+      status: 'active',
+      color: 'amber',
+      startDate: yesterday,
+      createdAt: now - 86_400_000,
+      updatedAt: now,
+    },
+    {
+      id: slowEveningArcId,
+      personaId,
+      title: 'Nhật Ký Tối Chậm & Cân Bằng',
+      description:
+        'Chuỗi chia sẻ nhẹ nhàng 19:00 hàng tuần giúp khán giả trẻ giảm quá tải cuối ngày.',
+      status: 'active',
+      color: 'indigo',
+      startDate: today,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+
+  const continuityEntries: ContinuityEntry[] = [
+    {
+      id: createId('mem'),
+      personaId,
+      date: shiftDateString(today, -3),
+      storyArcId: coffeeArcId,
+      title: 'Đặt mua máy pha espresso mini cho góc bếp',
+      content:
+        'Linh An quyết định bỏ thói quen mua cà phê ngoài mỗi sáng và đặt một chiếc máy pha espresso đen nhám nhỏ gọn về tự pha.',
+      createdAt: now - 3 * 86_400_000,
+      updatedAt: now - 3 * 86_400_000,
+    },
+  ];
+
+  const routineTemplates: RoutineTemplate[] = [
+    {
+      id: createId('routine'),
+      personaId,
+      title: 'Morning Coffee & Slow Check-in',
+      summary: 'Khung 07:30 cố định T2/T4/T6 tại góc bếp nắng sáng cùng mèo Mochi.',
+      timeSlot: '07:30',
+      weekdays: [1, 3, 5],
+      aspectRatio: '9:16',
+      storyArcId: coffeeArcId,
+      attachedVaultItemIds: [outfitItemId, kitchenItemId, coffeePropItemId, catItemId],
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: createId('routine'),
+      personaId,
+      title: 'Tâm sự tối chậm 19:00',
+      summary: 'Chia sẻ thói quen buổi tối nhẹ nhàng thứ 3 & thứ 7.',
+      timeSlot: '19:00',
+      weekdays: [2, 6],
+      aspectRatio: '9:16',
+      storyArcId: slowEveningArcId,
+      attachedVaultItemIds: [outfitItemId, kitchenItemId],
+      isActive: true,
       createdAt: now,
       updatedAt: now,
     },
@@ -231,6 +337,17 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
     caption: 'Tối qua mới unbox xong, sáng mai sẽ test ly espresso đầu tiên cùng mọi người.',
     hashtags: '#slowmorning #unboxing #gocbep',
     postUrl: 'https://www.tiktok.com/@linhan.sample/video/001',
+    performance: {
+      views: 48200,
+      likes: 3420,
+      comments: 148,
+      shares: 215,
+      saves: 890,
+      affiliateOrders: 19,
+      revenueNote: '1.140k hoa hồng TikTok Shop',
+      notes: 'Góc quay cận cảnh lúc bóc máy + ánh đèn ấm kéo retention 3s đầu đạt 71%.',
+      updatedAt: now - 40_000_000,
+    },
   };
   yesterdayPublishing.instagram = {
     status: 'published',
@@ -238,6 +355,16 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
     caption: 'Sáng mai thử pha ly đầu tiên trên chiếc máy đen nhám mới về.',
     hashtags: '#minimalhome #coffeecorner',
     postUrl: 'https://instagram.com/p/sample001',
+    performance: {
+      views: 16400,
+      likes: 1210,
+      comments: 42,
+      shares: 95,
+      saves: 410,
+      affiliateOrders: 6,
+      notes: 'Tỉ lệ Save cao nhờ set Linen kem hài hòa với tông bếp gỗ sồi.',
+      updatedAt: now - 36_000_000,
+    },
   };
 
   const todayMorningPublishing = createEmptyPublishingMap();
@@ -255,6 +382,81 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
     hashtags: '#slowliving #morningcoffee',
   };
 
+  const sampleSnapshot = {
+    capturedAt: now - 3600_000,
+    personaName: persona.name,
+    identity: { ...identity },
+    usedVaultItems: [
+      {
+        itemId: sheetFrontItemId,
+        version: 1,
+        type: 'character-sheet' as const,
+        sheetTag: 'front' as const,
+        name: 'Chính diện — Ánh sáng tự nhiên',
+        promptDescription:
+          'front-facing eye-level portrait, relaxed authentic expression, natural daylight skin texture',
+        referenceImageId: sheetFrontId,
+      },
+      {
+        itemId: outfitItemId,
+        version: 1,
+        type: 'wardrobe' as const,
+        name: 'Set Linen Kem Sáng',
+        promptDescription:
+          'relaxed cream oversized linen button-up shirt over white ribbed tank top, minimal gold hoop earrings',
+        referenceImageId: outfitId,
+      },
+      {
+        itemId: kitchenItemId,
+        version: 1,
+        type: 'location' as const,
+        name: 'Góc Bếp Căn Hộ Nắng Sáng',
+        promptDescription:
+          'sunlit minimalist apartment kitchen counter with warm oak wood cabinets, ceramic mugs, potted pothos plant, morning sunlight rays through sheer curtains',
+        referenceImageId: kitchenId,
+      },
+      {
+        itemId: coffeePropItemId,
+        version: 1,
+        type: 'prop' as const,
+        name: 'Máy Pha Cà Phê Espresso Đen Nhám',
+        promptDescription:
+          'compact matte black stainless espresso machine pouring rich golden crema into a clear glass cup',
+        referenceImageId: coffeePropId,
+      },
+    ],
+  };
+
+  const take1: SavedTake = {
+    id: createId('take'),
+    label: 'Take 1',
+    isFinal: false,
+    savedAt: now - 7200_000,
+    mode: 'video',
+    target: DEFAULT_VIDEO_COMPILER,
+    promptText:
+      '[Subject] Linh An (24-year-old Vietnamese woman), wearing cream linen set.\n[Action & Motion] Presses espresso button in morning kitchen, soft handheld drift.',
+    negativePrompt: 'morphing faces, warped anatomy, watermark',
+    resultThumbnailMediaId: take1ThumbId,
+    notes: 'Ánh sáng hơi gắt ở nền cửa sổ — giữ làm bản so sánh.',
+    snapshot: sampleSnapshot,
+  };
+
+  const take2Final: SavedTake = {
+    id: createId('take'),
+    label: 'Take 2',
+    isFinal: true,
+    savedAt: now - 3600_000,
+    mode: 'video',
+    target: DEFAULT_VIDEO_COMPILER,
+    promptText:
+      '[Subject] Linh An (24-year-old Vietnamese woman, soft oval face, warm dark brown eyes, shoulder-length dark chestnut layered hair), wearing relaxed cream oversized linen button-up shirt over white ribbed tank top.\n[Action & Motion] Presses the espresso button as golden crema pours into the glass cup, then looks up toward the camera with a calm morning smile. Smooth natural handheld motion over 4s.',
+    negativePrompt: 'morphing faces, warped anatomy, extra limbs, jittery camera, watermark',
+    resultThumbnailMediaId: take2ThumbId,
+    notes: 'Bản chốt Final — mặt nhất quán, hơi nước ngược nắng rất tự nhiên.',
+    snapshot: sampleSnapshot,
+  };
+
   const actYesterday: Activity = {
     id: createId('act'),
     personaId,
@@ -262,6 +464,7 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
     timeSlot: '19:30',
     title: 'Unbox máy pha cà phê mới cho góc bếp',
     summary: 'Mở hộp và đặt máy vào góc bếp gỗ sồi.',
+    storyArcId: coffeeArcId,
     productionStatus: 'ready',
     aspectRatio: '9:16',
     attachedVaultItemIds: [outfitItemId, kitchenItemId, coffeePropItemId],
@@ -279,9 +482,12 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
         cameraAngle: 'medium-shot',
         cameraMotion: 'handheld',
         lighting: 'candlelight-warm',
-        action: 'Unboxes the compact matte black espresso machine onto the oak kitchen counter with an excited smile',
-        audioDialogue: 'Cuối cùng chiếc máy pha cà phê mình đặt cả tuần cũng về tới nhà rồi!',
+        action:
+          'Unboxes the compact matte black espresso machine onto the oak kitchen counter with an excited smile',
+        audioDialogue:
+          'Cuối cùng chiếc máy pha cà phê mình đặt cả tuần cũng về tới nhà rồi!',
         promptOverrides: {},
+        takes: [],
         createdAt: now - 86_400_000,
         updatedAt: now - 86_400_000,
       },
@@ -298,7 +504,8 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
     timeSlot: '07:30',
     title: 'Pha ly espresso đầu tiên bằng máy mới',
     summary: 'Nối tiếp tập unbox hôm qua — trải nghiệm pha cà phê sáng bên nắng cửa sổ.',
-    productionStatus: 'storyboarding',
+    storyArcId: coffeeArcId,
+    productionStatus: 'generating',
     aspectRatio: '9:16',
     attachedVaultItemIds: [outfitItemId, kitchenItemId, coffeePropItemId, catItemId],
     continuityNote:
@@ -318,63 +525,11 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
         lightingNotes: 'warm morning sunbeams across steam rising from the espresso cup',
         action:
           'Presses the espresso button as golden crema pours into the glass cup, then looks up toward the camera with a calm morning smile',
-        audioDialogue: 'Chào buổi sáng mọi người nha, hôm nay thử chiếc máy pha cà phê mới unbox hôm qua xem có ổn không!',
+        audioDialogue:
+          'Chào buổi sáng mọi người nha, hôm nay thử chiếc máy pha cà phê mới unbox hôm qua xem có ổn không!',
         promptOverrides: {},
-        selectedTake: {
-          id: createId('take'),
-          savedAt: now - 3600_000,
-          mode: 'video',
-          target: DEFAULT_VIDEO_COMPILER,
-          promptText:
-            '[Subject] Linh An (24-year-old Vietnamese woman, soft oval face, warm dark brown eyes, shoulder-length dark chestnut layered hair), wearing relaxed cream oversized linen button-up shirt over white ribbed tank top.\n[Action & Motion] Presses the espresso button as golden crema pours into the glass cup, then looks up toward the camera with a calm morning smile. Smooth natural handheld motion over 4s.',
-          negativePrompt: 'morphing faces, warped anatomy, extra limbs, jittery camera, watermark',
-          resultThumbnailMediaId: takeThumbId,
-          notes: 'Take mẫu đã khóa tham chiếu v1 — thử đổi ảnh trong Vault để kiểm tra bất biến.',
-          snapshot: {
-            capturedAt: now - 3600_000,
-            personaName: persona.name,
-            identity: { ...identity },
-            usedVaultItems: [
-              {
-                itemId: sheetFrontItemId,
-                version: 1,
-                type: 'character-sheet',
-                sheetTag: 'front',
-                name: 'Chính diện — Ánh sáng tự nhiên',
-                promptDescription:
-                  'front-facing eye-level portrait, relaxed authentic expression, natural daylight skin texture',
-                referenceImageId: sheetFrontId,
-              },
-              {
-                itemId: outfitItemId,
-                version: 1,
-                type: 'wardrobe',
-                name: 'Set Linen Kem Sáng',
-                promptDescription:
-                  'relaxed cream oversized linen button-up shirt over white ribbed tank top, minimal gold hoop earrings',
-                referenceImageId: outfitId,
-              },
-              {
-                itemId: kitchenItemId,
-                version: 1,
-                type: 'location',
-                name: 'Góc Bếp Căn Hộ Nắng Sáng',
-                promptDescription:
-                  'sunlit minimalist apartment kitchen counter with warm oak wood cabinets, ceramic mugs, potted pothos plant, morning sunlight rays through sheer curtains',
-                referenceImageId: kitchenId,
-              },
-              {
-                itemId: coffeePropItemId,
-                version: 1,
-                type: 'prop',
-                name: 'Máy Pha Cà Phê Espresso Đen Nhám',
-                promptDescription:
-                  'compact matte black stainless espresso machine pouring rich golden crema into a clear glass cup',
-                referenceImageId: coffeePropId,
-              },
-            ],
-          },
-        },
+        takes: [take1, take2Final],
+        selectedTake: take2Final,
         createdAt: now,
         updatedAt: now,
       },
@@ -393,6 +548,7 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
           'Pours oat milk slowly into the iced espresso glass creating swirling layers while Mochi the cream British Shorthair cat watches from the windowsill',
         audioDialogue: 'Tiếng đá lách cách nhẹ, mùi cà phê thơm cả góc bếp luôn.',
         promptOverrides: {},
+        takes: [],
         createdAt: now,
         updatedAt: now,
       },
@@ -409,8 +565,10 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
         lighting: 'golden-hour',
         action:
           'Takes the first sip of iced latte, nods approvingly with a warm smile directly into the smartphone camera',
-        audioDialogue: 'Nhỏ thôi nhưng làm ngày mới nhẹ hẳn. Mọi người thích uống cà phê đậm hay nhiều sữa?',
+        audioDialogue:
+          'Nhỏ thôi nhưng làm ngày mới nhẹ hẳn. Mọi người thích uống cà phê đậm hay nhiều sữa?',
         promptOverrides: {},
+        takes: [],
         createdAt: now,
         updatedAt: now,
       },
@@ -427,7 +585,8 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
     timeSlot: '19:00',
     title: 'Tâm sự cuối ngày: 3 thói quen giúp bớt quá tải',
     summary: 'Chia sẻ ngắn góc nhìn nhẹ nhàng trước khi ngủ.',
-    productionStatus: 'idea',
+    storyArcId: slowEveningArcId,
+    productionStatus: 'storyboarding',
     aspectRatio: '9:16',
     attachedVaultItemIds: [outfitItemId, kitchenItemId],
     continuityNote: '',
@@ -443,9 +602,49 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
         cameraAngle: 'eye-level',
         cameraMotion: 'handheld',
         lighting: 'candlelight-warm',
-        action: 'Leans casually at the table holding a warm herbal tea mug, speaking softly to camera',
-        audioDialogue: 'Có hôm nào bạn làm rất nhiều việc nhưng tối về vẫn thấy chưa đủ không?',
+        action:
+          'Leans casually at the table holding a warm herbal tea mug, speaking softly to camera',
+        audioDialogue:
+          'Có hôm nào bạn làm rất nhiều việc nhưng tối về vẫn thấy chưa đủ không?',
         promptOverrides: {},
+        takes: [],
+        createdAt: now,
+        updatedAt: now,
+      },
+    ],
+    publishing: createEmptyPublishingMap(),
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  const actTomorrow: Activity = {
+    id: createId('act'),
+    personaId,
+    date: tomorrow,
+    timeSlot: '08:00',
+    title: 'Test hạt rang vừa + công thức Cold Foam 30 giây',
+    summary: 'Nối tiếp ghi chú continuity từ tập thử espresso đầu tiên.',
+    storyArcId: coffeeArcId,
+    productionStatus: 'idea',
+    aspectRatio: '9:16',
+    attachedVaultItemIds: [outfitItemId, kitchenItemId, coffeePropItemId],
+    continuityNote: '',
+    shots: [
+      {
+        id: createId('shot'),
+        order: 0,
+        role: 'hook',
+        title: 'Mở gói hạt rang vừa & đánh bọt lạnh',
+        durationSec: 4,
+        characterSheetIds: [],
+        vaultItemIds: [],
+        cameraAngle: 'close-up',
+        cameraMotion: 'handheld',
+        lighting: 'natural-daylight',
+        action: 'Opens a fresh bag of medium-roast coffee beans on the sunlit oak counter',
+        audioDialogue: 'Hôm qua hứa test hạt rang vừa, sáng nay thử luôn món cold foam 30 giây nhé!',
+        promptOverrides: {},
+        takes: [],
         createdAt: now,
         updatedAt: now,
       },
@@ -458,7 +657,10 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
   return {
     persona,
     vaultItems,
-    activities: [actYesterday, actTodayMorning, actTodayEvening],
+    activities: [actYesterday, actTodayMorning, actTodayEvening, actTomorrow],
+    storyArcs,
+    continuityEntries,
+    routineTemplates,
     mediaRecords,
   };
 }

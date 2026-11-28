@@ -44,9 +44,11 @@ export type AspectRatio = '9:16' | '16:9' | '1:1' | '2.39:1';
 
 export type StoryboardViewMode = 'grid' | 'list';
 
+export type PlannerViewMode = 'day' | 'week' | 'month' | 'kanban' | 'routines';
+
 export type Language = 'en' | 'vi';
 
-export type WorkspaceTab = 'vault' | 'planner' | 'studio' | 'publishing';
+export type WorkspaceTab = 'vault' | 'memory' | 'planner' | 'studio' | 'publishing';
 
 export type VaultItemType =
   | 'character-sheet'
@@ -86,6 +88,13 @@ export type CompilerTarget = ImageCompilerTarget | VideoCompilerTarget;
 
 export type CompilerMode = 'image' | 'video';
 
+export type StoryArcStatus = 'active' | 'paused' | 'completed';
+
+export type StoryArcColor = 'indigo' | 'emerald' | 'amber' | 'rose' | 'sky' | 'violet';
+
+/** 0 = Sun, 1 = Mon, ..., 6 = Sat */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
 /** Ảnh tham chiếu/keyframe/thumbnail lưu tách biệt trong bảng IndexedDB `media` */
 export interface MediaRecord {
   id: string;
@@ -110,7 +119,7 @@ export interface IdentityDNA {
   filmingStyle: string;
 }
 
-/** Nhân vật AI trung tâm (nền Multi-Persona ngay từ V1) */
+/** Nhân vật AI trung tâm (Multi-Persona Mode) */
 export interface Persona {
   id: string;
   name: string;
@@ -144,6 +153,49 @@ export interface VaultItem {
   updatedAt: number;
 }
 
+/** Trụ cột 2 (V2): Tuyến chuyện dài kỳ gom nhiều hoạt động */
+export interface StoryArc {
+  id: string;
+  personaId: string;
+  title: string;
+  description: string;
+  status: StoryArcStatus;
+  color: StoryArcColor;
+  startDate?: string;
+  endDate?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Trụ cột 2 (V2): Cột mốc / sự kiện ký ức độc lập trong Continuity Log */
+export interface ContinuityEntry {
+  id: string;
+  personaId: string;
+  /** Ngày YYYY-MM-DD */
+  date: string;
+  storyArcId?: string;
+  title: string;
+  content: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Trụ cột 3 (V2): Mẫu lịch sinh hoạt lặp theo tuần */
+export interface RoutineTemplate {
+  id: string;
+  personaId: string;
+  title: string;
+  summary?: string;
+  timeSlot: string;
+  weekdays: Weekday[];
+  aspectRatio: AspectRatio;
+  storyArcId?: string;
+  attachedVaultItemIds: string[];
+  isActive: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
 /** Bản chụp bất biến của 1 tài nguyên tại thời điểm lưu Take */
 export interface VaultItemSnapshot {
   itemId: string;
@@ -164,15 +216,23 @@ export interface ReferenceSnapshot {
   keyframeImageId?: string;
 }
 
-/** Take đã chọn lưu kèm shot ở V1 */
+/** Take lưu kèm shot (V2 hỗ trợ nhiều Take: Take 1 / Take 2 / Final + liên kết file local MP4/ảnh gốc) */
 export interface SavedTake {
   id: string;
+  /** Nhãn hiển thị: vd "Take 1", "Take 2" */
+  label?: string;
+  /** Đánh dấu phiên bản chốt cuối cho shot */
+  isFinal?: boolean;
   savedAt: number;
   mode: CompilerMode;
   target: CompilerTarget;
   promptText: string;
   negativePrompt?: string;
   resultThumbnailMediaId?: string;
+  /** Đường dẫn tương đối tới file gốc (ảnh hoặc MP4) trong thư mục media local */
+  localMediaRelativePath?: string;
+  localMediaFileName?: string;
+  localMediaMimeType?: string;
   notes?: string;
   snapshot: ReferenceSnapshot;
 }
@@ -197,9 +257,25 @@ export interface ActivityShot {
   audioDialogue: string;
   negativePrompt?: string;
   promptOverrides: Partial<Record<CompilerTarget, string>>;
+  /** Take đang chọn / Final (giữ đồng bộ cho tương thích ngược V1) */
   selectedTake?: SavedTake;
+  /** V2: Lịch sử nhiều Take (Take 1 / Take 2 / Final) */
+  takes?: SavedTake[];
   createdAt: number;
   updatedAt: number;
+}
+
+/** Trụ cột 5 (V2): Ghi chú hiệu quả & chuyển đổi affiliate theo từng nền tảng */
+export interface ChannelPerformance {
+  views?: number;
+  likes?: number;
+  comments?: number;
+  shares?: number;
+  saves?: number;
+  affiliateOrders?: number;
+  revenueNote?: string;
+  notes?: string;
+  updatedAt?: number;
 }
 
 /** Thông tin xuất bản & Content Pack riêng từng nền tảng */
@@ -210,6 +286,7 @@ export interface ChannelPublishEntry {
   hashtags: string;
   scheduledAt?: string;
   postUrl?: string;
+  performance?: ChannelPerformance;
 }
 
 /** Hoạt động trong ngày — đơn vị trung tâm của Persona OS */
@@ -222,11 +299,15 @@ export interface Activity {
   timeSlot: string;
   title: string;
   summary?: string;
+  /** V2: Gắn vào tuyến chuyện dài kỳ (Story Arc) */
+  storyArcId?: string;
+  /** V2: Nguồn Routine Template nếu được tạo từ mẫu lặp tuần */
+  routineTemplateId?: string;
   productionStatus: ProductionStatus;
   aspectRatio: AspectRatio;
   /** Outfit, Location, Prop, Supporting Cast gắn ở cấp hoạt động */
   attachedVaultItemIds: string[];
-  /** Trụ cột 2 (V1): Ghi chú continuity cho tập sau */
+  /** Trụ cột 2: Ghi chú continuity cho tập sau */
   continuityNote: string;
   shots: ActivityShot[];
   publishing: Record<SocialPlatform, ChannelPublishEntry>;
@@ -243,7 +324,7 @@ export interface CompiledPromptOutput {
   hints: string[];
 }
 
-/** Schema cho file Export / Import Backup JSON */
+/** Schema cho file Export / Import Backup JSON (hỗ trợ cả V1 và V2) */
 export interface SerializedMedia {
   id: string;
   mimeType: string;
@@ -254,12 +335,15 @@ export interface SerializedMedia {
 }
 
 export interface PersonaOSExportPayload {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   exportedAt: string;
   app: 'PersonaOS';
   persona: Persona;
   vaultItems: VaultItem[];
   activities: Activity[];
+  storyArcs?: StoryArc[];
+  continuityEntries?: ContinuityEntry[];
+  routineTemplates?: RoutineTemplate[];
   media: SerializedMedia[];
 }
 

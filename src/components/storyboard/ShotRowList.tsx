@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, BookmarkCheck, Copy, Trash2 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
+import { getFinalShotTake, getShotTakes } from '../../store/helpers';
 import type { ActivityShot, ShotRole } from '../../types/models';
 import { formatDuration, formatShotCode } from '../../utils/format';
 import { MediaImage } from '../common/MediaImage';
@@ -35,7 +36,9 @@ export function ShotRowList({
   onDelete,
 }: ShotRowListProps) {
   const { t } = useTranslation();
-  const previewMediaId = shot.keyframeImageId ?? shot.selectedTake?.resultThumbnailMediaId;
+  const takes = getShotTakes(shot);
+  const finalTake = getFinalShotTake(shot);
+  const previewMediaId = shot.keyframeImageId ?? finalTake?.resultThumbnailMediaId;
 
   return (
     <article
@@ -65,10 +68,10 @@ export function ShotRowList({
             {t.studio.shotRoles[shot.role]}
           </span>
           <h3 className="truncate text-xs font-semibold text-zinc-100">{shot.title}</h3>
-          {shot.selectedTake && (
+          {takes.length > 0 && (
             <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300 ring-1 ring-emerald-500/30">
               <BookmarkCheck className="h-3 w-3" />
-              {t.studio.hasSavedTakeBadge}
+              {takes.length > 1 ? `${t.take.finalBadge} · ${takes.length}` : t.studio.hasSavedTakeBadge}
             </span>
           )}
         </div>

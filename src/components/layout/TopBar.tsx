@@ -11,6 +11,9 @@ export function TopBar() {
   const persona = usePersonaStore(selectActivePersona);
   const vaultItems = usePersonaStore((s) => s.vaultItems);
   const activities = usePersonaStore((s) => s.activities);
+  const storyArcs = usePersonaStore((s) => s.storyArcs);
+  const continuityEntries = usePersonaStore((s) => s.continuityEntries);
+  const routineTemplates = usePersonaStore((s) => s.routineTemplates);
   const deletePersona = usePersonaStore((s) => s.deletePersona);
   const importPersonaPayload = usePersonaStore((s) => s.importPersonaPayload);
   const addToast = usePersonaStore((s) => s.addToast);
@@ -34,7 +37,11 @@ export function TopBar() {
   const handleExport = async () => {
     if (!persona) return;
     try {
-      const fileName = await exportPersonaToJson(persona, vaultItems, activities);
+      const fileName = await exportPersonaToJson(persona, vaultItems, activities, {
+        storyArcs,
+        continuityEntries,
+        routineTemplates,
+      });
       addToast(t.topBar.exportedToast(fileName), 'success');
     } catch {
       addToast(t.topBar.exportFailed, 'error');
@@ -52,6 +59,11 @@ export function TopBar() {
         bundle.vaultItems,
         bundle.activities,
         bundle.mediaRecords,
+        {
+          storyArcs: bundle.storyArcs,
+          continuityEntries: bundle.continuityEntries,
+          routineTemplates: bundle.routineTemplates,
+        },
       );
     } catch (err) {
       addToast(err instanceof Error ? err.message : t.topBar.importFailed, 'error');

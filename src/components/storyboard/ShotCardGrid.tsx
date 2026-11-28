@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, BookmarkCheck, Copy, Trash2 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
+import { getFinalShotTake, getShotTakes } from '../../store/helpers';
 import type { ActivityShot, AspectRatio, ShotRole } from '../../types/models';
 import { formatDuration, formatShotCode } from '../../utils/format';
 import { MediaImage } from '../common/MediaImage';
@@ -44,7 +45,9 @@ export function ShotCardGrid({
   onDelete,
 }: ShotCardGridProps) {
   const { t } = useTranslation();
-  const previewMediaId = shot.keyframeImageId ?? shot.selectedTake?.resultThumbnailMediaId;
+  const takes = getShotTakes(shot);
+  const finalTake = getFinalShotTake(shot);
+  const previewMediaId = shot.keyframeImageId ?? finalTake?.resultThumbnailMediaId;
 
   return (
     <article
@@ -79,10 +82,10 @@ export function ShotCardGrid({
           {formatDuration(shot.durationSec)}
         </span>
 
-        {shot.selectedTake && (
+        {takes.length > 0 && (
           <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded bg-emerald-600/90 px-1.5 py-0.5 text-[10px] font-medium text-white shadow">
             <BookmarkCheck className="h-3 w-3" />
-            {t.studio.hasSavedTakeBadge}
+            {takes.length > 1 ? `${t.take.finalBadge} · ${takes.length}` : t.studio.hasSavedTakeBadge}
           </span>
         )}
       </div>

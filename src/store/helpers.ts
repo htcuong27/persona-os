@@ -3,7 +3,9 @@ import type {
   ActivityShot,
   Language,
   Persona,
+  PlannerViewMode,
   ReferenceSnapshot,
+  SavedTake,
   VaultItem,
   WorkspaceTab,
 } from '../types/models';
@@ -12,6 +14,7 @@ export const META_ACTIVE_PERSONA = 'activePersonaId';
 export const META_LANGUAGE = 'language';
 export const META_ACTIVE_TAB = 'activeTab';
 export const META_SELECTED_DATE = 'selectedDate';
+export const META_PLANNER_VIEW = 'plannerViewMode';
 export const LANGUAGE_STORAGE_KEY = 'persona-os-language';
 
 export function readInitialLanguage(): Language {
@@ -21,7 +24,23 @@ export function readInitialLanguage(): Language {
 }
 
 export function isWorkspaceTab(value: string): value is WorkspaceTab {
-  return value === 'vault' || value === 'planner' || value === 'studio' || value === 'publishing';
+  return (
+    value === 'vault' ||
+    value === 'memory' ||
+    value === 'planner' ||
+    value === 'studio' ||
+    value === 'publishing'
+  );
+}
+
+export function isPlannerViewMode(value: string): value is PlannerViewMode {
+  return (
+    value === 'day' ||
+    value === 'week' ||
+    value === 'month' ||
+    value === 'kanban' ||
+    value === 'routines'
+  );
 }
 
 export function sortActivitiesChronologically(activities: Activity[]): Activity[] {
@@ -30,6 +49,34 @@ export function sortActivitiesChronologically(activities: Activity[]): Activity[
     if (a.timeSlot !== b.timeSlot) return a.timeSlot.localeCompare(b.timeSlot);
     return a.createdAt - b.createdAt;
   });
+}
+
+/**
+ * Chuẩn hóa danh sách Take trên 1 Shot (tương thích ngược với V1 chỉ có selectedTake).
+ */
+export function getShotTakes(shot: ActivityShot): SavedTake[] {
+  if (shot.takes && shot.takes.length > 0) {
+    return shot.takes;
+  }
+  if (shot.selectedTake) {
+    return [
+      {
+        ...shot.selectedTake,
+        label: shot.selectedTake.label ?? 'Take 1',
+        isFinal: shot.selectedTake.isFinal ?? true,
+      },
+    ];
+  }
+  return [];
+}
+
+/**
+ * Lấy Take đang chốt (Final) hoặc Take mới nhất của Shot.
+ */
+export function getFinalShotTake(shot: ActivityShot): SavedTake | undefined {
+  const takes = getShotTakes(shot);
+  if (takes.length === 0) return undefined;
+  return takes.find((t) => t.isFinal) ?? shot.selectedTake ?? takes[takes.length - 1];
 }
 
 /**

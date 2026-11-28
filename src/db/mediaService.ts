@@ -146,23 +146,29 @@ export function collectPersonaReferencedMediaIds(
     }
   }
 
+  const collectTakeMedia = (take: Activity['shots'][number]['selectedTake']) => {
+    if (!take) return;
+    if (take.resultThumbnailMediaId) {
+      ids.add(take.resultThumbnailMediaId);
+    }
+    if (take.snapshot.keyframeImageId) {
+      ids.add(take.snapshot.keyframeImageId);
+    }
+    for (const snapItem of take.snapshot.usedVaultItems) {
+      if (snapItem.referenceImageId) {
+        ids.add(snapItem.referenceImageId);
+      }
+    }
+  };
+
   for (const activity of activities) {
     for (const shot of activity.shots) {
       if (shot.keyframeImageId) {
         ids.add(shot.keyframeImageId);
       }
-      if (shot.selectedTake) {
-        if (shot.selectedTake.resultThumbnailMediaId) {
-          ids.add(shot.selectedTake.resultThumbnailMediaId);
-        }
-        if (shot.selectedTake.snapshot.keyframeImageId) {
-          ids.add(shot.selectedTake.snapshot.keyframeImageId);
-        }
-        for (const snapItem of shot.selectedTake.snapshot.usedVaultItems) {
-          if (snapItem.referenceImageId) {
-            ids.add(snapItem.referenceImageId);
-          }
-        }
+      collectTakeMedia(shot.selectedTake);
+      for (const take of shot.takes ?? []) {
+        collectTakeMedia(take);
       }
     }
   }

@@ -4,11 +4,13 @@ import type {
   AspectRatio,
   CameraAngle,
   CameraMotion,
+  ChannelPerformance,
   ChannelPublishEntry,
   ChannelPublishStatus,
   CharacterSheetTag,
   CompilerMode,
   CompilerTarget,
+  ContinuityEntry,
   IdentityDNA,
   ImageCompilerTarget,
   LightingStyle,
@@ -16,14 +18,19 @@ import type {
   PersonaOSExportPayload,
   ProductionStatus,
   ReferenceSnapshot,
+  RoutineTemplate,
   SavedTake,
   SerializedMedia,
   ShotRole,
   SocialPlatform,
+  StoryArc,
+  StoryArcColor,
+  StoryArcStatus,
   VaultItem,
   VaultItemSnapshot,
   VaultItemType,
   VideoCompilerTarget,
+  Weekday,
 } from '../../types/models';
 
 const VAULT_TYPES: readonly VaultItemType[] = [
@@ -66,6 +73,15 @@ const VIDEO_TARGETS: readonly VideoCompilerTarget[] = [
   'wan-ltx',
 ];
 const ASPECT_RATIOS: readonly AspectRatio[] = ['9:16', '16:9', '1:1', '2.39:1'];
+const ARC_STATUSES: readonly StoryArcStatus[] = ['active', 'paused', 'completed'];
+const ARC_COLORS: readonly StoryArcColor[] = [
+  'indigo',
+  'emerald',
+  'amber',
+  'rose',
+  'sky',
+  'violet',
+];
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -79,8 +95,16 @@ function isOptionalString(value: unknown): value is string | undefined {
   return value === undefined || typeof value === 'string';
 }
 
+function isOptionalBoolean(value: unknown): value is boolean | undefined {
+  return value === undefined || typeof value === 'boolean';
+}
+
 function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isOptionalNumber(value: unknown): value is number | undefined {
+  return value === undefined || isNumber(value);
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -89,6 +113,15 @@ function isStringArray(value: unknown): value is string[] {
 
 function isOneOf<T extends string>(value: unknown, list: readonly T[]): value is T {
   return typeof value === 'string' && list.includes(value as T);
+}
+
+function isWeekday(value: unknown): value is Weekday {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 6
+  );
 }
 
 function isCompilerMode(value: unknown): value is CompilerMode {
@@ -146,6 +179,55 @@ function isVaultItem(value: unknown): value is VaultItem {
   );
 }
 
+function isStoryArc(value: unknown): value is StoryArc {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.id) &&
+    isString(value.personaId) &&
+    isString(value.title) &&
+    isString(value.description) &&
+    isOneOf(value.status, ARC_STATUSES) &&
+    isOneOf(value.color, ARC_COLORS) &&
+    isOptionalString(value.startDate) &&
+    isOptionalString(value.endDate) &&
+    isNumber(value.createdAt) &&
+    isNumber(value.updatedAt)
+  );
+}
+
+function isContinuityEntry(value: unknown): value is ContinuityEntry {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.id) &&
+    isString(value.personaId) &&
+    isString(value.date) &&
+    isOptionalString(value.storyArcId) &&
+    isString(value.title) &&
+    isString(value.content) &&
+    isNumber(value.createdAt) &&
+    isNumber(value.updatedAt)
+  );
+}
+
+function isRoutineTemplate(value: unknown): value is RoutineTemplate {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.id) &&
+    isString(value.personaId) &&
+    isString(value.title) &&
+    isOptionalString(value.summary) &&
+    isString(value.timeSlot) &&
+    Array.isArray(value.weekdays) &&
+    value.weekdays.every(isWeekday) &&
+    isOneOf(value.aspectRatio, ASPECT_RATIOS) &&
+    isOptionalString(value.storyArcId) &&
+    isStringArray(value.attachedVaultItemIds) &&
+    typeof value.isActive === 'boolean' &&
+    isNumber(value.createdAt) &&
+    isNumber(value.updatedAt)
+  );
+}
+
 function isVaultItemSnapshot(value: unknown): value is VaultItemSnapshot {
   if (!isRecord(value)) return false;
   return (
@@ -175,12 +257,17 @@ function isSavedTake(value: unknown): value is SavedTake {
   if (!isRecord(value)) return false;
   return (
     isString(value.id) &&
+    isOptionalString(value.label) &&
+    isOptionalBoolean(value.isFinal) &&
     isNumber(value.savedAt) &&
     isCompilerMode(value.mode) &&
     isCompilerTarget(value.target) &&
     isString(value.promptText) &&
     isOptionalString(value.negativePrompt) &&
     isOptionalString(value.resultThumbnailMediaId) &&
+    isOptionalString(value.localMediaRelativePath) &&
+    isOptionalString(value.localMediaFileName) &&
+    isOptionalString(value.localMediaMimeType) &&
     isOptionalString(value.notes) &&
     isReferenceSnapshot(value.snapshot)
   );
@@ -206,8 +293,25 @@ function isActivityShot(value: unknown): value is ActivityShot {
     isOptionalString(value.negativePrompt) &&
     isRecord(value.promptOverrides) &&
     (value.selectedTake === undefined || isSavedTake(value.selectedTake)) &&
+    (value.takes === undefined ||
+      (Array.isArray(value.takes) && value.takes.every(isSavedTake))) &&
     isNumber(value.createdAt) &&
     isNumber(value.updatedAt)
+  );
+}
+
+function isChannelPerformance(value: unknown): value is ChannelPerformance {
+  if (!isRecord(value)) return false;
+  return (
+    isOptionalNumber(value.views) &&
+    isOptionalNumber(value.likes) &&
+    isOptionalNumber(value.comments) &&
+    isOptionalNumber(value.shares) &&
+    isOptionalNumber(value.saves) &&
+    isOptionalNumber(value.affiliateOrders) &&
+    isOptionalString(value.revenueNote) &&
+    isOptionalString(value.notes) &&
+    isOptionalNumber(value.updatedAt)
   );
 }
 
@@ -219,7 +323,8 @@ function isChannelPublishEntry(value: unknown): value is ChannelPublishEntry {
     isString(value.caption) &&
     isString(value.hashtags) &&
     isOptionalString(value.scheduledAt) &&
-    isOptionalString(value.postUrl)
+    isOptionalString(value.postUrl) &&
+    (value.performance === undefined || isChannelPerformance(value.performance))
   );
 }
 
@@ -237,6 +342,8 @@ function isActivity(value: unknown): value is Activity {
     isString(value.timeSlot) &&
     isString(value.title) &&
     isOptionalString(value.summary) &&
+    isOptionalString(value.storyArcId) &&
+    isOptionalString(value.routineTemplateId) &&
     isOneOf(value.productionStatus, PROD_STATUSES) &&
     isOneOf(value.aspectRatio, ASPECT_RATIOS) &&
     isStringArray(value.attachedVaultItemIds) &&
@@ -265,7 +372,7 @@ function isSerializedMedia(value: unknown): value is SerializedMedia {
 export function isPersonaOSExportPayload(value: unknown): value is PersonaOSExportPayload {
   if (!isRecord(value)) return false;
   return (
-    value.schemaVersion === 1 &&
+    (value.schemaVersion === 1 || value.schemaVersion === 2) &&
     value.app === 'PersonaOS' &&
     isString(value.exportedAt) &&
     isPersona(value.persona) &&
@@ -273,6 +380,14 @@ export function isPersonaOSExportPayload(value: unknown): value is PersonaOSExpo
     value.vaultItems.every(isVaultItem) &&
     Array.isArray(value.activities) &&
     value.activities.every(isActivity) &&
+    (value.storyArcs === undefined ||
+      (Array.isArray(value.storyArcs) && value.storyArcs.every(isStoryArc))) &&
+    (value.continuityEntries === undefined ||
+      (Array.isArray(value.continuityEntries) &&
+        value.continuityEntries.every(isContinuityEntry))) &&
+    (value.routineTemplates === undefined ||
+      (Array.isArray(value.routineTemplates) &&
+        value.routineTemplates.every(isRoutineTemplate))) &&
     Array.isArray(value.media) &&
     value.media.every(isSerializedMedia)
   );

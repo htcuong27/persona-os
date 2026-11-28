@@ -3,19 +3,22 @@ import {
   ArrowLeft,
   BookOpen,
   Clapperboard,
+  FolderOpen,
   LayoutGrid,
   List,
   Plus,
 } from 'lucide-react';
 import { PRODUCTION_STATUSES } from '../../constants/persona';
+import type { LocalMediaFileEntry } from '../../db/localFolderService';
+import { useLocalMediaFolder } from '../../hooks/useLocalMediaFolder';
 import { useTranslation } from '../../hooks/useTranslation';
-import { resolveEffectiveVaultItems } from '../../store/helpers';
+import { getShotTakes, resolveEffectiveVaultItems } from '../../store/helpers';
 import {
   selectActiveActivity,
   selectActivePersona,
   usePersonaStore,
 } from '../../store/usePersonaStore';
-import type { ActivityShot, ProductionStatus, VaultItem } from '../../types/models';
+import type { ActivityShot, ProductionStatus, SavedTake, VaultItem } from '../../types/models';
 import { compileShotPrompt } from '../../utils/compilers';
 import { formatDuration, formatShotCode, getActivityDurationSec } from '../../utils/format';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -26,8 +29,9 @@ import {
 import { ShotEditor } from '../inspector/ShotEditor';
 import { ShotCardGrid } from '../storyboard/ShotCardGrid';
 import { ShotRowList } from '../storyboard/ShotRowList';
-import { SavedTakeCard } from './SavedTakeCard';
+import { LocalMediaFolderDrawer } from './LocalMediaFolderDrawer';
 import { SaveTakeModal } from './SaveTakeModal';
+import { SavedTakeCard } from './SavedTakeCard';
 import { TakeSnapshotModal } from './TakeSnapshotModal';
 
 export function StudioView() {
@@ -47,12 +51,19 @@ export function StudioView() {
   const duplicateShot = usePersonaStore((s) => s.duplicateShot);
   const deleteShot = usePersonaStore((s) => s.deleteShot);
   const reorderShot = usePersonaStore((s) => s.reorderShot);
-  const deleteTake = usePersonaStore((s) => s.deleteTake);
+  const setFinalTake = usePersonaStore((s) => s.setFinalTake);
+  const deleteTakeById = usePersonaStore((s) => s.deleteTakeById);
   const { t } = useTranslation();
+
+  const localFolder = useLocalMediaFolder(persona?.id ?? null);
 
   const [pendingDeleteShot, setPendingDeleteShot] = useState<ActivityShot | null>(null);
   const [saveTakeDraft, setSaveTakeDraft] = useState<ActiveCompiledPrompt | null>(null);
-  const [snapshotModalOpen, setSnapshotModalOpen] = useState(false);
+  const [preselectedLocalEntry, setPreselectedLocalEntry] = useState<LocalMediaFileEntry | null>(
+    null,
+  );
+  const [viewingTake, setViewingTake] = useState<SavedTake | null>(null);
+  const [folderDrawerOpen, setFolderDrawerOpen] = useState(false);
 
   const vaultMap = useMemo(
     () => new Map(vaultItems.map((item) => [item.id, item])),
@@ -83,12 +94,13 @@ export function StudioView() {
   const selectedShot =
     selectedShotIndex >= 0 ? activity.shots[selectedShotIndex] : activity.shots[0];
   const resolvedIndex = selectedShotIndex >= 0 ? selectedShotIndex : 0;
+  const selectedShotTakes = selectedShot ? getShotTakes(selectedShot) : [];
 
   const attachedItems = activity.attachedVaultItemIds
     .map((id) => vaultMap.get(id))
     .filter((item): item is VaultItem => Boolean(item));
 
-  const openSaveModalFromCurrent = () => {
+  const openSaveModalFromCurrent = (localEntry?: LocalMediaFileEntry) => {
     if (!selectedShot) return;
     const mode = usePersonaStore.getState().activeCompilerMode;
     const target =
@@ -107,6 +119,7 @@ export function StudioView() {
       aspectRatio: activity.aspectRatio,
     });
     const promptText = selectedShot.promptOverrides[target] ?? compiled.prompt;
+    setPreselectedLocalEntry(localEntry ?? null);
     setSaveTakeDraft({
       mode,
       target,
@@ -150,7 +163,24 @@ export function StudioView() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setFolderDrawerOpen(true)}
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                localFolder.folderName
+                  ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300 hover:bg-emerald-500/20'
+                  : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700'
+              }`}
+            >
+              <FolderOpen className="h-3.5 w-3.5" />
+              <span>
+                {localFolder.folderName
+                  ? `${localFolder.folderName} (${localFolder.files.length})`
+                  : t.localFolder.toolbarButton}
+              </span>
+            </button>
+
             <select
               value={activity.productionStatus}
               onChange={(e) =>
@@ -302,14 +332,18 @@ export function StudioView() {
               activity={activity}
               shot={selectedShot}
               vaultItems={vaultItems}
-              onTriggerSaveTake={(compiled) => setSaveTakeDraft(compiled)}
+              onTriggerSaveTake={(compiled) => {
+                setPreselectedLocalEntry(null);
+                setSaveTakeDraft(compiled);
+              }}
             />
 
             <SavedTakeCard
-              take={selectedShot.selectedTake}
-              onOpenSaveModal={openSaveModalFromCurrent}
-              onOpenSnapshot={() => setSnapshotModalOpen(true)}
-              onDeleteTake={() => void deleteTake(activity.id, selectedShot.id)}
+              takes={selectedShotTakes}
+              onOpenSaveModal={() => openSaveModalFromCurrent()}
+              onOpenSnapshot={(take) => setViewingTake(take)}
+              onSetFinalTake={(takeId) => void setFinalTake(activity.id, selectedShot.id, takeId)}
+              onDeleteTake={(takeId) => void deleteTakeById(activity.id, selectedShot.id, takeId)}
             />
           </>
         ) : (
@@ -341,19 +375,36 @@ export function StudioView() {
           personaId={persona.id}
           activityId={activity.id}
           shotId={selectedShot.id}
+          nextTakeNumber={selectedShotTakes.length + 1}
           mode={saveTakeDraft.mode}
           target={saveTakeDraft.target}
           promptText={saveTakeDraft.promptText}
           negativePrompt={saveTakeDraft.negativePrompt}
-          existingTake={selectedShot.selectedTake}
-          onClose={() => setSaveTakeDraft(null)}
+          localFiles={localFolder.files}
+          preselectedLocalEntry={preselectedLocalEntry}
+          onClose={() => {
+            setSaveTakeDraft(null);
+            setPreselectedLocalEntry(null);
+          }}
         />
       )}
 
       <TakeSnapshotModal
-        open={snapshotModalOpen}
-        take={selectedShot?.selectedTake}
-        onClose={() => setSnapshotModalOpen(false)}
+        open={Boolean(viewingTake)}
+        take={viewingTake ?? undefined}
+        localFiles={localFolder.files}
+        onClose={() => setViewingTake(null)}
+      />
+
+      <LocalMediaFolderDrawer
+        open={folderDrawerOpen}
+        folder={localFolder}
+        hasSelectedShot={Boolean(selectedShot)}
+        onAttachToNewTake={(entry) => {
+          setFolderDrawerOpen(false);
+          openSaveModalFromCurrent(entry);
+        }}
+        onClose={() => setFolderDrawerOpen(false)}
       />
     </div>
   );

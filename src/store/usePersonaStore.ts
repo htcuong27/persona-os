@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Activity, Persona } from '../types/models';
+import { createMemorySlice } from './slices/memorySlice';
 import { createPersonaSlice } from './slices/personaSlice';
 import { createPlannerSlice } from './slices/plannerSlice';
 import { createStudioSlice } from './slices/studioSlice';
@@ -10,6 +11,7 @@ import type { PersonaStoreState } from './types';
 export const usePersonaStore = create<PersonaStoreState>()((...a) => ({
   ...createPersonaSlice(...a),
   ...createVaultSlice(...a),
+  ...createMemorySlice(...a),
   ...createPlannerSlice(...a),
   ...createStudioSlice(...a),
   ...createUiSlice(...a),
@@ -26,10 +28,16 @@ export function selectActiveActivity(state: PersonaStoreState): Activity | undef
 export type {
   ActivityInput,
   ActivityPatch,
+  ContinuityEntryInput,
+  ContinuityEntryPatch,
   CreatePersonaInput,
   PersonaPatch,
   PersonaStoreState,
+  RoutineTemplateInput,
+  RoutineTemplatePatch,
   SaveTakeInput,
   ShotPatch,
+  StoryArcInput,
+  StoryArcPatch,
   VaultItemInput,
 } from './types';

@@ -3,7 +3,7 @@ import { deleteMediaIfUnreferenced } from '../../db/mediaService';
 import { getTranslations } from '../../i18n/translations';
 import type { Activity, ActivityShot, SavedTake } from '../../types/models';
 import { createId } from '../../utils/id';
-import { META_ACTIVE_TAB, createReferenceSnapshot } from '../helpers';
+import { META_ACTIVE_TAB, createReferenceSnapshot, getShotTakes } from '../helpers';
 import type { SliceCreator, StudioSlice } from '../types';
 
 async function persistActivityUpdate(
@@ -14,6 +14,16 @@ async function persistActivityUpdate(
   set((state) => ({
     activities: state.activities.map((a) => (a.id === activity.id ? activity : a)),
   }));
+}
+
+function collectTakeMediaIds(take: SavedTake): Set<string> {
+  const ids = new Set<string>();
+  if (take.resultThumbnailMediaId) ids.add(take.resultThumbnailMediaId);
+  if (take.snapshot.keyframeImageId) ids.add(take.snapshot.keyframeImageId);
+  for (const item of take.snapshot.usedVaultItems) {
+    if (item.referenceImageId) ids.add(item.referenceImageId);
+  }
+  return ids;
 }
 
 export const createStudioSlice: SliceCreator<StudioSlice> = (set, get) => ({
@@ -63,6 +73,7 @@ export const createStudioSlice: SliceCreator<StudioSlice> = (set, get) => ({
       action: '',
       audioDialogue: '',
       promptOverrides: {},
+      takes: [],
       createdAt: now,
       updatedAt: now,
     };
@@ -124,6 +135,7 @@ export const createStudioSlice: SliceCreator<StudioSlice> = (set, get) => ({
       vaultItemIds: [...source.vaultItemIds],
       promptOverrides: { ...source.promptOverrides },
       selectedTake: undefined,
+      takes: [],
       createdAt: now,
       updatedAt: now,
     };
@@ -145,14 +157,10 @@ export const createStudioSlice: SliceCreator<StudioSlice> = (set, get) => ({
 
     const candidateMediaIds = new Set<string>();
     if (target.keyframeImageId) candidateMediaIds.add(target.keyframeImageId);
-    if (target.selectedTake?.resultThumbnailMediaId) {
-      candidateMediaIds.add(target.selectedTake.resultThumbnailMediaId);
-    }
-    if (target.selectedTake?.snapshot.keyframeImageId) {
-      candidateMediaIds.add(target.selectedTake.snapshot.keyframeImageId);
-    }
-    for (const snapItem of target.selectedTake?.snapshot.usedVaultItems ?? []) {
-      if (snapItem.referenceImageId) candidateMediaIds.add(snapItem.referenceImageId);
+    for (const take of getShotTakes(target)) {
+      for (const id of collectTakeMediaIds(take)) {
+        candidateMediaIds.add(id);
+      }
     }
 
     const nextShots = activity.shots
@@ -268,77 +276,141 @@ export const createStudioSlice: SliceCreator<StudioSlice> = (set, get) => ({
     const shot = activity?.shots.find((s) => s.id === shotId);
     if (!persona || !activity || !shot) return;
 
-    const previousTake = shot.selectedTake;
+    const existingTakes = getShotTakes(shot);
+    const shouldBeFinal = existingTakes.length === 0 || Boolean(input.markAsFinal);
     const now = Date.now();
     const snapshot = createReferenceSnapshot(persona, activity, shot, vaultItems);
 
-    const savedTake: SavedTake = {
+    const newTake: SavedTake = {
       id: createId('take'),
+      label: input.label?.trim() || `Take ${existingTakes.length + 1}`,
+      isFinal: shouldBeFinal,
       savedAt: now,
       mode: input.mode,
       target: input.target,
       promptText: input.promptText,
       negativePrompt: input.negativePrompt,
       resultThumbnailMediaId: input.resultThumbnailMediaId,
+      localMediaRelativePath: input.localMediaRelativePath,
+      localMediaFileName: input.localMediaFileName,
+      localMediaMimeType: input.localMediaMimeType,
       notes: input.notes?.trim() || undefined,
       snapshot,
     };
 
+    const nextTakes: SavedTake[] = [
+      ...existingTakes.map((t) => (shouldBeFinal ? { ...t, isFinal: false } : t)),
+      newTake,
+    ];
+    const nextSelectedTake = nextTakes.find((t) => t.isFinal) ?? newTake;
+
     const updated: Activity = {
       ...activity,
       shots: activity.shots.map((s) =>
-        s.id === shotId ? { ...s, selectedTake: savedTake, updatedAt: now } : s,
+        s.id === shotId
+          ? {
+              ...s,
+              takes: nextTakes,
+              selectedTake: nextSelectedTake,
+              updatedAt: now,
+            }
+          : s,
       ),
       updatedAt: now,
     };
 
     await persistActivityUpdate(updated, set);
-
-    // Reference-Safe GC cho media thuộc Take cũ (nếu có và không còn dùng ở đâu khác)
-    if (previousTake) {
-      const oldIds = new Set<string>();
-      if (previousTake.resultThumbnailMediaId) oldIds.add(previousTake.resultThumbnailMediaId);
-      if (previousTake.snapshot.keyframeImageId) oldIds.add(previousTake.snapshot.keyframeImageId);
-      for (const item of previousTake.snapshot.usedVaultItems) {
-        if (item.referenceImageId) oldIds.add(item.referenceImageId);
-      }
-      for (const oldId of oldIds) {
-        await deleteMediaIfUnreferenced(persona.id, oldId);
-      }
-    }
-
     get().addToast(getTranslations(get().language).toast.savedTake, 'success');
   },
 
-  deleteTake: async (activityId, shotId) => {
+  setFinalTake: async (activityId, shotId, takeId) => {
+    const activity = get().activities.find((a) => a.id === activityId);
+    const shot = activity?.shots.find((s) => s.id === shotId);
+    if (!activity || !shot) return;
+
+    const existingTakes = getShotTakes(shot);
+    const target = existingTakes.find((t) => t.id === takeId);
+    if (!target) return;
+
+    const now = Date.now();
+    const nextTakes = existingTakes.map((t) => ({
+      ...t,
+      isFinal: t.id === takeId,
+    }));
+    const finalTake = nextTakes.find((t) => t.id === takeId);
+
+    const updated: Activity = {
+      ...activity,
+      shots: activity.shots.map((s) =>
+        s.id === shotId
+          ? {
+              ...s,
+              takes: nextTakes,
+              selectedTake: finalTake,
+              updatedAt: now,
+            }
+          : s,
+      ),
+      updatedAt: now,
+    };
+
+    await persistActivityUpdate(updated, set);
+    get().addToast(
+      getTranslations(get().language).toast.markedTakeFinal(target.label ?? 'Take'),
+      'success',
+    );
+  },
+
+  deleteTakeById: async (activityId, shotId, takeId) => {
     const personaId = get().activePersonaId;
     const activity = get().activities.find((a) => a.id === activityId);
     const shot = activity?.shots.find((s) => s.id === shotId);
-    if (!personaId || !activity || !shot?.selectedTake) return;
+    if (!personaId || !activity || !shot) return;
 
-    const previousTake = shot.selectedTake;
+    const existingTakes = getShotTakes(shot);
+    const removed = existingTakes.find((t) => t.id === takeId);
+    if (!removed) return;
+
+    const remaining = existingTakes.filter((t) => t.id !== takeId);
+    let nextTakes = remaining;
+    if (remaining.length > 0 && !remaining.some((t) => t.isFinal)) {
+      const lastIdx = remaining.length - 1;
+      nextTakes = remaining.map((t, idx) => (idx === lastIdx ? { ...t, isFinal: true } : t));
+    }
+    const nextSelectedTake = nextTakes.find((t) => t.isFinal) ?? nextTakes[nextTakes.length - 1];
     const now = Date.now();
 
     const updated: Activity = {
       ...activity,
       shots: activity.shots.map((s) =>
-        s.id === shotId ? { ...s, selectedTake: undefined, updatedAt: now } : s,
+        s.id === shotId
+          ? {
+              ...s,
+              takes: nextTakes,
+              selectedTake: nextSelectedTake,
+              updatedAt: now,
+            }
+          : s,
       ),
       updatedAt: now,
     };
 
     await persistActivityUpdate(updated, set);
 
-    const oldIds = new Set<string>();
-    if (previousTake.resultThumbnailMediaId) oldIds.add(previousTake.resultThumbnailMediaId);
-    if (previousTake.snapshot.keyframeImageId) oldIds.add(previousTake.snapshot.keyframeImageId);
-    for (const item of previousTake.snapshot.usedVaultItems) {
-      if (item.referenceImageId) oldIds.add(item.referenceImageId);
-    }
-    for (const oldId of oldIds) {
+    for (const oldId of collectTakeMediaIds(removed)) {
       await deleteMediaIfUnreferenced(personaId, oldId);
     }
 
     get().addToast(getTranslations(get().language).toast.deletedTake, 'info');
+  },
+
+  deleteTake: async (activityId, shotId) => {
+    const activity = get().activities.find((a) => a.id === activityId);
+    const shot = activity?.shots.find((s) => s.id === shotId);
+    if (!shot) return;
+
+    const targetId = shot.selectedTake?.id ?? getShotTakes(shot)[0]?.id;
+    if (!targetId) return;
+    await get().deleteTakeById(activityId, shotId, targetId);
   },
 });

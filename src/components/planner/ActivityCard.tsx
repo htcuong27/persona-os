@@ -1,12 +1,17 @@
 import { ArrowRight, BookOpen, Clock, Pencil, Trash2 } from 'lucide-react';
-import { PRODUCTION_STATUSES, SOCIAL_PLATFORMS } from '../../constants/persona';
+import {
+  PRODUCTION_STATUSES,
+  SOCIAL_PLATFORMS,
+  STORY_ARC_COLOR_STYLES,
+} from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
-import type { Activity, ProductionStatus, VaultItem } from '../../types/models';
+import type { Activity, ProductionStatus, StoryArc, VaultItem } from '../../types/models';
 import { formatDuration, getActivityDurationSec } from '../../utils/format';
 
 interface ActivityCardProps {
   activity: Activity;
   vaultMap: Map<string, VaultItem>;
+  storyArc?: StoryArc;
   onOpenStudio: (activityId: string) => void;
   onEdit: (activity: Activity) => void;
   onDelete: (activity: Activity) => void;
@@ -17,6 +22,7 @@ interface ActivityCardProps {
 export function ActivityCard({
   activity,
   vaultMap,
+  storyArc,
   onOpenStudio,
   onEdit,
   onDelete,
@@ -32,9 +38,14 @@ export function ActivityCard({
   const attachedItems = activity.attachedVaultItemIds
     .map((id) => vaultMap.get(id))
     .filter((item): item is VaultItem => Boolean(item));
+  const arcStyle = storyArc ? STORY_ARC_COLOR_STYLES[storyArc.color] : null;
 
   return (
-    <article className="flex flex-col gap-4 rounded-lg border border-zinc-800/90 bg-zinc-900/65 p-4 transition-colors hover:border-zinc-700/90 md:flex-row">
+    <article
+      className={`flex flex-col gap-4 rounded-lg border border-zinc-800/90 bg-zinc-900/65 p-4 transition-colors hover:border-zinc-700/90 md:flex-row ${
+        arcStyle ? `border-l-4 ${arcStyle.border}` : ''
+      }`}
+    >
       <div className="flex shrink-0 items-center gap-2 md:w-20 md:flex-col md:items-start md:border-r md:border-zinc-800/80 md:pr-4">
         <span className="inline-flex items-center gap-1 rounded bg-indigo-500/15 px-2 py-1 font-mono-code text-xs font-semibold text-indigo-300 ring-1 ring-indigo-500/30">
           <Clock className="h-3 w-3" />
@@ -46,7 +57,16 @@ export function ActivityCard({
       <div className="min-w-0 flex-1 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-zinc-100">{activity.title}</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold text-zinc-100">{activity.title}</h3>
+              {storyArc && arcStyle && (
+                <span
+                  className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${arcStyle.badge}`}
+                >
+                  {storyArc.title}
+                </span>
+              )}
+            </div>
             {activity.summary && (
               <p className="mt-0.5 text-xs text-zinc-400">{activity.summary}</p>
             )}

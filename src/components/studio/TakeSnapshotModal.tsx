@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
-import { Check, Copy, Lock, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Copy, Film, Lock, Star, X } from 'lucide-react';
+import type { LocalMediaFileEntry } from '../../db/localFolderService';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { SavedTake } from '../../types/models';
@@ -10,6 +11,7 @@ import { MediaImage } from '../common/MediaImage';
 interface TakeSnapshotModalProps {
   open: boolean;
   take: SavedTake | undefined;
+  localFiles: LocalMediaFileEntry[];
   onClose: () => void;
 }
 
@@ -17,16 +19,34 @@ interface TakeSnapshotModalProps {
  * Hiển thị bản chụp tham chiếu bất biến của SavedTake.
  * ĐỌC 100% TỪ take.snapshot — không đọc ảnh/mô tả hiện hành từ Media Vault.
  */
-export function TakeSnapshotModal({ open, take, onClose }: TakeSnapshotModalProps) {
+export function TakeSnapshotModal({ open, take, localFiles, onClose }: TakeSnapshotModalProps) {
   const liveVaultItems = usePersonaStore((s) => s.vaultItems);
   const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  const [localMediaUrl, setLocalMediaUrl] = useState<string | null>(null);
 
   const liveVaultMap = useMemo(
     () => new Map(liveVaultItems.map((item) => [item.id, item])),
     [liveVaultItems],
   );
+
+  const matchedLocalFile = useMemo(() => {
+    if (!take?.localMediaRelativePath) return null;
+    return localFiles.find((f) => f.relativePath === take.localMediaRelativePath) ?? null;
+  }, [take, localFiles]);
+
+  useEffect(() => {
+    if (!open || !matchedLocalFile?.file) {
+      setLocalMediaUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(matchedLocalFile.file);
+    setLocalMediaUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [open, matchedLocalFile]);
 
   if (!open || !take) return null;
 
@@ -53,9 +73,17 @@ export function TakeSnapshotModal({ open, take, onClose }: TakeSnapshotModalProp
       <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-lg border border-zinc-800 bg-zinc-900 shadow-2xl">
         <div className="flex items-start justify-between border-b border-zinc-800 px-5 py-4">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Lock className="h-4 w-4 text-emerald-400" />
-              <h2 className="text-sm font-semibold text-zinc-100">{t.take.snapshotModalTitle}</h2>
+              <h2 className="text-sm font-semibold text-zinc-100">
+                {t.take.snapshotModalTitle} · {take.label ?? 'Take'}
+              </h2>
+              {take.isFinal && (
+                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40">
+                  <Star className="h-2.5 w-2.5 fill-current" />
+                  {t.take.finalBadge}
+                </span>
+              )}
               <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono-code text-[10px] text-zinc-300">
                 {meta.label}
               </span>
@@ -76,6 +104,40 @@ export function TakeSnapshotModal({ open, take, onClose }: TakeSnapshotModalProp
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto p-5">
+          {take.localMediaRelativePath && (
+            <div className="rounded-md border border-amber-500/25 bg-zinc-950/90 p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300">
+                  <Film className="h-3.5 w-3.5" />
+                  {t.take.localFileAttachedHeading}
+                </span>
+                <span className="truncate font-mono-code text-[10px] text-zinc-400">
+                  {take.localMediaRelativePath}
+                </span>
+              </div>
+              {localMediaUrl && matchedLocalFile ? (
+                <div className="flex max-h-72 items-center justify-center overflow-hidden rounded border border-zinc-800 bg-black">
+                  {matchedLocalFile.kind === 'video' ? (
+                    <video
+                      src={localMediaUrl}
+                      controls
+                      playsInline
+                      className="max-h-72 w-full object-contain"
+                    />
+                  ) : (
+                    <img
+                      src={localMediaUrl}
+                      alt={matchedLocalFile.name}
+                      className="max-h-72 w-full object-contain"
+                    />
+                  )}
+                </div>
+              ) : (
+                <p className="text-[11px] text-zinc-500">{t.take.localFileReconnectHint}</p>
+              )}
+            </div>
+          )}
+
           {(take.resultThumbnailMediaId || snapshot.keyframeImageId) && (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {take.resultThumbnailMediaId && (
@@ -131,9 +193,7 @@ export function TakeSnapshotModal({ open, take, onClose }: TakeSnapshotModalProp
                 <strong className="text-zinc-300">Negative:</strong> {take.negativePrompt}
               </p>
             )}
-            {take.notes && (
-              <p className="mt-2 text-xs text-zinc-300">{take.notes}</p>
-            )}
+            {take.notes && <p className="mt-2 text-xs text-zinc-300">{take.notes}</p>}
           </div>
 
           <div>

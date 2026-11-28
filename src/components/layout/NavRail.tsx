@@ -1,13 +1,15 @@
-import { CalendarClock, Clapperboard, Share2, UserCheck } from 'lucide-react';
+import { BookOpen, CalendarClock, Clapperboard, Share2, UserCheck } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { WorkspaceTab } from '../../types/models';
+import { PersonaSwitcher } from './PersonaSwitcher';
 
 const NAV_ITEMS: Array<{
   tab: WorkspaceTab;
   icon: typeof UserCheck;
 }> = [
   { tab: 'vault', icon: UserCheck },
+  { tab: 'memory', icon: BookOpen },
   { tab: 'planner', icon: CalendarClock },
   { tab: 'studio', icon: Clapperboard },
   { tab: 'publishing', icon: Share2 },
@@ -19,7 +21,9 @@ export function NavRail() {
   const { t } = useTranslation();
 
   return (
-    <aside className="flex w-52 shrink-0 flex-col border-r border-zinc-800/80 bg-zinc-900/70 p-3">
+    <aside className="flex w-56 shrink-0 flex-col border-r border-zinc-800/80 bg-zinc-900/70 p-3">
+      <PersonaSwitcher />
+
       <nav className="space-y-1">
         {NAV_ITEMS.map(({ tab, icon: Icon }) => {
           const isActive = activeTab === tab;

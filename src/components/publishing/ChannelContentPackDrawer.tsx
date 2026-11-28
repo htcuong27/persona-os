@@ -1,9 +1,14 @@
 import { useState } from 'react';
-import { Check, Copy, ExternalLink, X } from 'lucide-react';
+import { BarChart3, Check, Copy, ExternalLink, X } from 'lucide-react';
 import { CHANNEL_PUBLISH_STATUSES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
-import type { Activity, ChannelPublishStatus, SocialPlatform } from '../../types/models';
+import type {
+  Activity,
+  ChannelPerformance,
+  ChannelPublishStatus,
+  SocialPlatform,
+} from '../../types/models';
 
 interface ChannelContentPackDrawerProps {
   activity: Activity | undefined;
@@ -31,7 +36,20 @@ export function ChannelContentPackDrawer({
   if (!activity || !platform) return null;
 
   const entry = activity.publishing[platform];
+  const perf = entry.performance ?? {};
   const platformLabel = t.publishing.platforms[platform];
+
+  const updatePerf = (patch: Partial<ChannelPerformance>) => {
+    void updateChannelPublish(activity.id, platform, {
+      performance: { ...perf, ...patch },
+    });
+  };
+
+  const parseNumInput = (raw: string): number | undefined => {
+    if (!raw.trim()) return undefined;
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : undefined;
+  };
 
   const handleCopyFullPack = async () => {
     const sections = [entry.hook.trim(), entry.caption.trim(), entry.hashtags.trim()].filter(
@@ -192,6 +210,68 @@ export function ChannelContentPackDrawer({
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
+            </div>
+          </div>
+
+          <div className="space-y-3 border-t border-zinc-800 pt-4">
+            <div className="flex items-center gap-1.5">
+              <BarChart3 className="h-3.5 w-3.5 text-emerald-400" />
+              <h3 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase">
+                {t.publishing.performanceHeading}
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  ['views', t.publishing.perfViews],
+                  ['likes', t.publishing.perfLikes],
+                  ['comments', t.publishing.perfComments],
+                  ['shares', t.publishing.perfShares],
+                  ['saves', t.publishing.perfSaves],
+                  ['affiliateOrders', t.publishing.perfOrders],
+                ] as const
+              ).map(([field, label]) => (
+                <div key={field}>
+                  <label className="mb-1 block text-[10px] font-medium text-zinc-400">
+                    {label}
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={perf[field] ?? ''}
+                    onChange={(e) => updatePerf({ [field]: parseNumInput(e.target.value) })}
+                    placeholder="0"
+                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1.5 font-mono-code text-xs text-zinc-100 placeholder-zinc-700 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-zinc-400">
+                {t.publishing.perfRevenueLabel}
+              </label>
+              <input
+                type="text"
+                value={perf.revenueNote ?? ''}
+                onChange={(e) => updatePerf({ revenueNote: e.target.value || undefined })}
+                placeholder={t.publishing.perfRevenuePlaceholder}
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-medium text-zinc-400">
+                {t.publishing.perfNotesLabel}
+              </label>
+              <textarea
+                rows={3}
+                value={perf.notes ?? ''}
+                onChange={(e) => updatePerf({ notes: e.target.value || undefined })}
+                placeholder={t.publishing.perfNotesPlaceholder}
+                className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              />
             </div>
           </div>
         </div>
