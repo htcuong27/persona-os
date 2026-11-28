@@ -1,91 +1,77 @@
 import type { CompiledPromptOutput } from '../../types/models';
 import {
+  buildPersonaSubjectPhrase,
   capitalizeFirst,
   cleanSentence,
   getCameraAnglePhrase,
   getCameraMotionPhrase,
   getLightingPhrase,
-  groupAssetsByType,
+  groupVaultItemsByType,
 } from './helpers';
 import type { CompilerInput } from './types';
 
-/**
- * Veo 3.1 Compiler:
- * Prefers natural, flowing cinematic prose with explicit subject-action-camera progression
- * and native integrated Audio / Dialogue direction.
- */
 export function compileVeoPrompt({
+  personaName,
+  identity,
   shot,
-  linkedAssets,
+  resolvedVaultItems,
   aspectRatio,
 }: CompilerInput): CompiledPromptOutput {
-  const { characters, environments, styles } = groupAssetsByType(linkedAssets);
-
+  const grouped = groupVaultItemsByType(resolvedVaultItems);
+  const subject = buildPersonaSubjectPhrase(personaName, identity, grouped);
   const anglePhrase = getCameraAnglePhrase(shot.cameraAngle);
   const motionPhrase = getCameraMotionPhrase(shot.cameraMotion);
   const lightingPhrase = getLightingPhrase(shot.lighting);
 
   const paragraphs: string[] = [];
-
-  // Opening framing & camera progression
   const openingParts: string[] = [
-    `A ${anglePhrase} captured with a ${motionPhrase}.`,
+    `A ${aspectRatio} ${anglePhrase} captured with a ${motionPhrase}.`,
+    `Featuring ${subject}.`,
   ];
 
-  if (characters.length > 0) {
-    const charDescriptions = characters
-      .map((c) => `${c.name}: ${cleanSentence(c.promptDescription)}`)
-      .join('; ');
-    openingParts.push(`Featuring ${charDescriptions}.`);
+  if (grouped.locations.length > 0) {
+    openingParts.push(
+      `Set in ${grouped.locations.map((l) => cleanSentence(l.promptDescription)).join(', ')}.`,
+    );
   }
 
-  if (environments.length > 0) {
-    const envDescriptions = environments
-      .map((e) => cleanSentence(e.promptDescription))
-      .join(', ');
-    openingParts.push(`Set in ${envDescriptions}.`);
+  if (grouped.props.length > 0) {
+    openingParts.push(
+      `Key props: ${grouped.props.map((p) => cleanSentence(p.promptDescription)).join(', ')}.`,
+    );
   }
 
   paragraphs.push(openingParts.join(' '));
 
-  // Core physical action
   const actionClean = cleanSentence(shot.action);
   if (actionClean) {
     paragraphs.push(`${capitalizeFirst(actionClean)}.`);
   }
 
-  // Lighting, mood & visual style
   const visualParts: string[] = [`Lit by ${lightingPhrase}`];
   if (shot.lightingNotes && shot.lightingNotes.trim()) {
     visualParts.push(cleanSentence(shot.lightingNotes));
   }
-  const lightingSentence = `${visualParts.join(', ')}.`;
+  const styleClean = cleanSentence(identity.filmingStyle);
+  paragraphs.push(
+    styleClean
+      ? `${visualParts.join(', ')}. ${capitalizeFirst(styleClean)}.`
+      : `${visualParts.join(', ')}.`,
+  );
 
-  const styleDescriptions = styles.map((s) => cleanSentence(s.promptDescription)).join(', ');
-  if (styleDescriptions) {
-    paragraphs.push(`${lightingSentence} ${capitalizeFirst(styleDescriptions)}.`);
-  } else {
-    paragraphs.push(lightingSentence);
-  }
-
-  // Native audio & dialogue (Veo 3.1 strength)
   const audioClean = cleanSentence(shot.audioDialogue);
   if (audioClean) {
-    paragraphs.push(`Audio: ${audioClean}.`);
+    const voiceClean = cleanSentence(identity.voiceAndPacing);
+    paragraphs.push(voiceClean ? `Audio (${voiceClean}): ${audioClean}.` : `Audio: ${audioClean}.`);
   }
 
   const hints: string[] = [
-    `Aspect Ratio: ${aspectRatio}`,
-    `Target Duration: ${shot.durationSec}s (Veo 3.1 native clips work best at 4–8s)`,
+    `Aspect Ratio: ${aspectRatio} · Target Duration: ${shot.durationSec}s`,
+    'Natural cinematic prose with native audio direction for Veo 3.1',
   ];
-  if (shot.keyframeImageId) {
-    hints.push('Keyframe attached — use Ingredients / First-Frame mode in Veo 3.1');
-  }
-  if (audioClean) {
-    hints.push('Native audio & dialogue cues embedded directly in prompt');
-  }
 
   return {
+    mode: 'video',
     target: 'veo-3.1',
     prompt: paragraphs.join('\n\n'),
     hints,

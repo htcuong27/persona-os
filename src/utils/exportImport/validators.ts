@@ -1,184 +1,279 @@
 import type {
+  Activity,
+  ActivityShot,
   AspectRatio,
-  Asset,
-  AssetType,
   CameraAngle,
   CameraMotion,
+  ChannelPublishEntry,
+  ChannelPublishStatus,
+  CharacterSheetTag,
+  CompilerMode,
   CompilerTarget,
+  IdentityDNA,
+  ImageCompilerTarget,
   LightingStyle,
-  Project,
-  Scene,
+  Persona,
+  PersonaOSExportPayload,
+  ProductionStatus,
+  ReferenceSnapshot,
+  SavedTake,
   SerializedMedia,
-  Shot,
-  ShotCraftExportPayload,
+  ShotRole,
+  SocialPlatform,
+  VaultItem,
+  VaultItemSnapshot,
+  VaultItemType,
+  VideoCompilerTarget,
 } from '../../types/models';
-import { createId } from '../id';
+
+const VAULT_TYPES: readonly VaultItemType[] = [
+  'character-sheet',
+  'wardrobe',
+  'location',
+  'prop',
+  'supporting-cast',
+];
+const SHEET_TAGS: readonly CharacterSheetTag[] = [
+  'front',
+  'three-quarter',
+  'profile',
+  'full-body',
+  'happy',
+  'surprised',
+  'focused',
+  'other',
+];
+const PROD_STATUSES: readonly ProductionStatus[] = [
+  'idea',
+  'storyboarding',
+  'generating',
+  'post-production',
+  'ready',
+];
+const SHOT_ROLES: readonly ShotRole[] = ['hook', 'body', 'twist', 'cta'];
+const PLATFORMS: readonly SocialPlatform[] = ['tiktok', 'instagram', 'youtube', 'facebook'];
+const PUBLISH_STATUSES: readonly ChannelPublishStatus[] = [
+  'pending',
+  'scheduled',
+  'published',
+  'skipped',
+];
+const IMAGE_TARGETS: readonly ImageCompilerTarget[] = ['flux', 'midjourney', 'nano-banana'];
+const VIDEO_TARGETS: readonly VideoCompilerTarget[] = [
+  'veo-3.1',
+  'kling-3.0',
+  'runway-gen-4.5',
+  'wan-ltx',
+];
+const ASPECT_RATIOS: readonly AspectRatio[] = ['9:16', '16:9', '1:1', '2.39:1'];
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function isString(value: unknown): value is string {
+function isString(value: unknown): value is string {
   return typeof value === 'string';
 }
 
-const VALID_ASSET_TYPES = new Set<AssetType>(['character', 'environment', 'style']);
-const VALID_ASPECT_RATIOS = new Set<AspectRatio>(['16:9', '9:16', '1:1', '2.39:1']);
-const VALID_COMPILERS = new Set<CompilerTarget>([
-  'veo-3.1',
-  'kling-3.0',
-  'runway-gen-4.5',
-  'wan-ltx',
-]);
-
-function validateAsset(raw: unknown, index: number): Asset {
-  if (!isRecord(raw) || !isString(raw.id) || !isString(raw.name) || !isString(raw.promptDescription)) {
-    throw new Error(`Invalid asset at index ${index}.`);
-  }
-  const type =
-    isString(raw.type) && VALID_ASSET_TYPES.has(raw.type as AssetType)
-      ? (raw.type as AssetType)
-      : 'character';
-
-  return {
-    id: raw.id,
-    type,
-    name: raw.name,
-    promptDescription: raw.promptDescription,
-    notes: isString(raw.notes) ? raw.notes : undefined,
-    referenceImageId: isString(raw.referenceImageId) ? raw.referenceImageId : undefined,
-    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : Date.now(),
-    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : Date.now(),
-  };
+function isOptionalString(value: unknown): value is string | undefined {
+  return value === undefined || typeof value === 'string';
 }
 
-function validateShot(raw: unknown, sceneId: string, index: number): Shot {
-  if (!isRecord(raw) || !isString(raw.id) || !isString(raw.title)) {
-    throw new Error(`Invalid shot at index ${index}.`);
-  }
-
-  const assetIds = Array.isArray(raw.assetIds)
-    ? raw.assetIds.filter((id): id is string => isString(id))
-    : [];
-
-  const overrides: Partial<Record<CompilerTarget, string>> = {};
-  if (isRecord(raw.promptOverrides)) {
-    for (const key of VALID_COMPILERS) {
-      const val = raw.promptOverrides[key];
-      if (isString(val)) {
-        overrides[key] = val;
-      }
-    }
-  }
-
-  return {
-    id: raw.id,
-    sceneId,
-    order: typeof raw.order === 'number' ? raw.order : index,
-    title: raw.title,
-    durationSec: typeof raw.durationSec === 'number' && raw.durationSec > 0 ? raw.durationSec : 5,
-    keyframeImageId: isString(raw.keyframeImageId) ? raw.keyframeImageId : undefined,
-    assetIds,
-    cameraAngle: (isString(raw.cameraAngle) ? raw.cameraAngle : 'medium-shot') as CameraAngle,
-    cameraMotion: (isString(raw.cameraMotion) ? raw.cameraMotion : 'static') as CameraMotion,
-    lighting: (isString(raw.lighting) ? raw.lighting : 'natural-daylight') as LightingStyle,
-    lightingNotes: isString(raw.lightingNotes) ? raw.lightingNotes : undefined,
-    action: isString(raw.action) ? raw.action : '',
-    audioDialogue: isString(raw.audioDialogue) ? raw.audioDialogue : '',
-    negativePrompt: isString(raw.negativePrompt) ? raw.negativePrompt : undefined,
-    promptOverrides: overrides,
-    createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : Date.now(),
-    updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : Date.now(),
-  };
+function isNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
 }
 
-function validateScene(raw: unknown, index: number): Scene {
-  if (!isRecord(raw) || !isString(raw.id) || !isString(raw.title) || !Array.isArray(raw.shots)) {
-    throw new Error(`Invalid scene at index ${index}.`);
-  }
-
-  const sceneId = raw.id;
-  return {
-    id: sceneId,
-    order: typeof raw.order === 'number' ? raw.order : index,
-    title: raw.title,
-    summary: isString(raw.summary) ? raw.summary : undefined,
-    collapsed: typeof raw.collapsed === 'boolean' ? raw.collapsed : false,
-    shots: raw.shots.map((sh, shIdx) => validateShot(sh, sceneId, shIdx)),
-  };
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
-function validateMediaItem(raw: unknown, index: number): SerializedMedia {
-  if (
-    !isRecord(raw) ||
-    !isString(raw.id) ||
-    !isString(raw.mimeType) ||
-    !isString(raw.dataUrl) ||
-    !raw.dataUrl.startsWith('data:')
-  ) {
-    throw new Error(`Invalid media entry at index ${index}.`);
-  }
-
-  return {
-    id: raw.id,
-    mimeType: raw.mimeType,
-    fileName: isString(raw.fileName) ? raw.fileName : 'image.webp',
-    width: typeof raw.width === 'number' ? raw.width : 0,
-    height: typeof raw.height === 'number' ? raw.height : 0,
-    dataUrl: raw.dataUrl,
-  };
+function isOneOf<T extends string>(value: unknown, list: readonly T[]): value is T {
+  return typeof value === 'string' && list.includes(value as T);
 }
 
-export function validateExportPayload(parsed: unknown): ShotCraftExportPayload {
-  if (!isRecord(parsed)) {
-    throw new Error('Invalid ShotCraft export file structure.');
-  }
+function isCompilerMode(value: unknown): value is CompilerMode {
+  return value === 'image' || value === 'video';
+}
 
-  if (parsed.app !== 'ShotCraft' || parsed.schemaVersion !== 1) {
-    throw new Error('Unsupported file format. Expected a ShotCraft v1 JSON backup.');
-  }
+function isCompilerTarget(value: unknown): value is CompilerTarget {
+  return isOneOf(value, IMAGE_TARGETS) || isOneOf(value, VIDEO_TARGETS);
+}
 
-  if (!isRecord(parsed.project)) {
-    throw new Error('Missing project data in JSON file.');
-  }
+function isIdentityDNA(value: unknown): value is IdentityDNA {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.ageRange) &&
+    isString(value.faceAndHair) &&
+    isString(value.bodyAndBuild) &&
+    isString(value.voiceAndPacing) &&
+    isString(value.personality) &&
+    isString(value.catchphrases) &&
+    isString(value.filmingStyle)
+  );
+}
 
-  const rawProj = parsed.project;
-  if (!isString(rawProj.name) || !Array.isArray(rawProj.assets) || !Array.isArray(rawProj.scenes)) {
-    throw new Error('Project data is missing required fields (name, assets, or scenes).');
-  }
+function isPersona(value: unknown): value is Persona {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.id) &&
+    isString(value.name) &&
+    isString(value.niche) &&
+    isString(value.bio) &&
+    isOptionalString(value.avatarMediaId) &&
+    isIdentityDNA(value.identity) &&
+    isStringArray(value.defaultCharacterSheetIds) &&
+    isOneOf(value.defaultImageCompiler, IMAGE_TARGETS) &&
+    isOneOf(value.defaultVideoCompiler, VIDEO_TARGETS) &&
+    isNumber(value.createdAt) &&
+    isNumber(value.updatedAt)
+  );
+}
 
-  const aspectRatio =
-    isString(rawProj.aspectRatio) && VALID_ASPECT_RATIOS.has(rawProj.aspectRatio as AspectRatio)
-      ? (rawProj.aspectRatio as AspectRatio)
-      : '16:9';
+function isVaultItem(value: unknown): value is VaultItem {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.id) &&
+    isString(value.personaId) &&
+    isOneOf(value.type, VAULT_TYPES) &&
+    isString(value.name) &&
+    isString(value.promptDescription) &&
+    isOptionalString(value.notes) &&
+    (value.sheetTag === undefined || isOneOf(value.sheetTag, SHEET_TAGS)) &&
+    isOptionalString(value.referenceImageId) &&
+    isNumber(value.version) &&
+    isNumber(value.createdAt) &&
+    isNumber(value.updatedAt)
+  );
+}
 
-  const defaultCompiler =
-    isString(rawProj.defaultCompiler) &&
-    VALID_COMPILERS.has(rawProj.defaultCompiler as CompilerTarget)
-      ? (rawProj.defaultCompiler as CompilerTarget)
-      : 'veo-3.1';
+function isVaultItemSnapshot(value: unknown): value is VaultItemSnapshot {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.itemId) &&
+    isNumber(value.version) &&
+    isOneOf(value.type, VAULT_TYPES) &&
+    isString(value.name) &&
+    isString(value.promptDescription) &&
+    isOptionalString(value.referenceImageId) &&
+    (value.sheetTag === undefined || isOneOf(value.sheetTag, SHEET_TAGS))
+  );
+}
 
-  const project: Project = {
-    id: isString(rawProj.id) ? rawProj.id : createId('proj'),
-    name: rawProj.name.trim() || 'Imported Project',
-    description: isString(rawProj.description) ? rawProj.description : undefined,
-    aspectRatio,
-    defaultCompiler,
-    assets: rawProj.assets.map((a, idx) => validateAsset(a, idx)),
-    scenes: rawProj.scenes.map((s, idx) => validateScene(s, idx)),
-    createdAt: typeof rawProj.createdAt === 'number' ? rawProj.createdAt : Date.now(),
-    updatedAt: Date.now(),
-  };
+function isReferenceSnapshot(value: unknown): value is ReferenceSnapshot {
+  if (!isRecord(value)) return false;
+  return (
+    isNumber(value.capturedAt) &&
+    isString(value.personaName) &&
+    isIdentityDNA(value.identity) &&
+    Array.isArray(value.usedVaultItems) &&
+    value.usedVaultItems.every(isVaultItemSnapshot) &&
+    isOptionalString(value.keyframeImageId)
+  );
+}
 
-  const media = Array.isArray(parsed.media)
-    ? parsed.media.map((m, idx) => validateMediaItem(m, idx))
-    : [];
+function isSavedTake(value: unknown): value is SavedTake {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.id) &&
+    isNumber(value.savedAt) &&
+    isCompilerMode(value.mode) &&
+    isCompilerTarget(value.target) &&
+    isString(value.promptText) &&
+    isOptionalString(value.negativePrompt) &&
+    isOptionalString(value.resultThumbnailMediaId) &&
+    isOptionalString(value.notes) &&
+    isReferenceSnapshot(value.snapshot)
+  );
+}
 
-  return {
-    schemaVersion: 1,
-    exportedAt: isString(parsed.exportedAt) ? parsed.exportedAt : new Date().toISOString(),
-    app: 'ShotCraft',
-    project,
-    media,
-  };
+function isActivityShot(value: unknown): value is ActivityShot {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.id) &&
+    isNumber(value.order) &&
+    isOneOf(value.role, SHOT_ROLES) &&
+    isString(value.title) &&
+    isNumber(value.durationSec) &&
+    isOptionalString(value.keyframeImageId) &&
+    isStringArray(value.characterSheetIds) &&
+    isStringArray(value.vaultItemIds) &&
+    isString(value.cameraAngle as CameraAngle) &&
+    isString(value.cameraMotion as CameraMotion) &&
+    isString(value.lighting as LightingStyle) &&
+    isOptionalString(value.lightingNotes) &&
+    isString(value.action) &&
+    isString(value.audioDialogue) &&
+    isOptionalString(value.negativePrompt) &&
+    isRecord(value.promptOverrides) &&
+    (value.selectedTake === undefined || isSavedTake(value.selectedTake)) &&
+    isNumber(value.createdAt) &&
+    isNumber(value.updatedAt)
+  );
+}
+
+function isChannelPublishEntry(value: unknown): value is ChannelPublishEntry {
+  if (!isRecord(value)) return false;
+  return (
+    isOneOf(value.status, PUBLISH_STATUSES) &&
+    isString(value.hook) &&
+    isString(value.caption) &&
+    isString(value.hashtags) &&
+    isOptionalString(value.scheduledAt) &&
+    isOptionalString(value.postUrl)
+  );
+}
+
+function isPublishingMap(value: unknown): value is Record<SocialPlatform, ChannelPublishEntry> {
+  if (!isRecord(value)) return false;
+  return PLATFORMS.every((platform) => isChannelPublishEntry(value[platform]));
+}
+
+function isActivity(value: unknown): value is Activity {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.id) &&
+    isString(value.personaId) &&
+    isString(value.date) &&
+    isString(value.timeSlot) &&
+    isString(value.title) &&
+    isOptionalString(value.summary) &&
+    isOneOf(value.productionStatus, PROD_STATUSES) &&
+    isOneOf(value.aspectRatio, ASPECT_RATIOS) &&
+    isStringArray(value.attachedVaultItemIds) &&
+    isString(value.continuityNote) &&
+    Array.isArray(value.shots) &&
+    value.shots.every(isActivityShot) &&
+    isPublishingMap(value.publishing) &&
+    isNumber(value.createdAt) &&
+    isNumber(value.updatedAt)
+  );
+}
+
+function isSerializedMedia(value: unknown): value is SerializedMedia {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.id) &&
+    isString(value.mimeType) &&
+    isString(value.fileName) &&
+    isNumber(value.width) &&
+    isNumber(value.height) &&
+    isString(value.dataUrl) &&
+    value.dataUrl.startsWith('data:')
+  );
+}
+
+export function isPersonaOSExportPayload(value: unknown): value is PersonaOSExportPayload {
+  if (!isRecord(value)) return false;
+  return (
+    value.schemaVersion === 1 &&
+    value.app === 'PersonaOS' &&
+    isString(value.exportedAt) &&
+    isPersona(value.persona) &&
+    Array.isArray(value.vaultItems) &&
+    value.vaultItems.every(isVaultItem) &&
+    Array.isArray(value.activities) &&
+    value.activities.every(isActivity) &&
+    Array.isArray(value.media) &&
+    value.media.every(isSerializedMedia)
+  );
 }

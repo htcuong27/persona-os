@@ -1,35 +1,49 @@
 import { db } from '../../db/database';
-import type { Language, StoryboardViewMode, ToastVariant } from '../../types/models';
 import { createId } from '../../utils/id';
-import { META_LANGUAGE, readInitialLanguage, syncDocumentLanguage } from '../helpers';
+import {
+  LANGUAGE_STORAGE_KEY,
+  META_ACTIVE_TAB,
+  META_LANGUAGE,
+  readInitialLanguage,
+} from '../helpers';
 import type { SliceCreator, UiSlice } from '../types';
 
-export const createUiSlice: SliceCreator<UiSlice> = (set, get) => ({
+export const createUiSlice: SliceCreator<UiSlice> = (set) => ({
+  activeTab: 'planner',
   viewMode: 'grid',
   language: readInitialLanguage(),
   toasts: [],
 
-  setLanguage: async (language: Language) => {
-    syncDocumentLanguage(language);
+  setActiveTab: async (tab) => {
+    set({ activeTab: tab });
+    await db.meta.put({ key: META_ACTIVE_TAB, value: tab });
+  },
+
+  setViewMode: (mode) => {
+    set({ viewMode: mode });
+  },
+
+  setLanguage: async (language) => {
     set({ language });
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    }
     await db.meta.put({ key: META_LANGUAGE, value: language });
   },
 
-  setViewMode: (mode: StoryboardViewMode) => set({ viewMode: mode }),
-
-  selectShot: (shotId: string | null) => set({ selectedShotId: shotId }),
-
-  addToast: (message: string, variant: ToastVariant = 'info') => {
+  addToast: (message, variant = 'info') => {
     const id = createId('toast');
     set((state) => ({
       toasts: [...state.toasts, { id, message, variant }],
     }));
     window.setTimeout(() => {
-      get().dismissToast(id);
+      set((state) => ({
+        toasts: state.toasts.filter((t) => t.id !== id),
+      }));
     }, 3200);
   },
 
-  dismissToast: (id: string) => {
+  dismissToast: (id) => {
     set((state) => ({
       toasts: state.toasts.filter((t) => t.id !== id),
     }));

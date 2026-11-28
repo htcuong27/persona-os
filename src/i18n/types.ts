@@ -1,10 +1,17 @@
 import type {
   AspectRatio,
-  AssetType,
   CameraAngle,
   CameraMotion,
+  ChannelPublishStatus,
+  CharacterSheetTag,
+  CompilerMode,
   CompilerTarget,
   LightingStyle,
+  ProductionStatus,
+  ShotRole,
+  SocialPlatform,
+  VaultItemType,
+  WorkspaceTab,
 } from '../types/models';
 
 export interface Translations {
@@ -12,6 +19,7 @@ export interface Translations {
     confirm: string;
     cancel: string;
     save: string;
+    create: string;
     add: string;
     new: string;
     delete: string;
@@ -22,113 +30,180 @@ export interface Translations {
     copied: string;
     optional: string;
     loadingWorkspace: string;
+    today: string;
+    all: string;
+    none: string;
   };
+  nav: Record<WorkspaceTab, { label: string; shortLabel: string; description: string }>;
   topBar: {
-    sceneCount: (count: number) => string;
-    shotCount: (count: number) => string;
-    viewModeAria: string;
-    gridView: string;
-    listView: string;
+    vaultCount: (count: number) => string;
+    activityCount: (count: number) => string;
+    pendingChannels: (count: number) => string;
     import: string;
     importTitle: string;
     export: string;
     exportTitle: string;
-    printPdf: string;
-    printPdfTitle: string;
     languageAria: string;
+    deletePersonaTitle: string;
+    deletePersonaDesc: (name: string) => string;
+    deletePersonaConfirm: string;
     exportedToast: (fileName: string) => string;
     exportFailed: string;
     importFailed: string;
   };
-  projects: {
-    heading: (count: number) => string;
-    newProject: string;
-    projectNamePlaceholder: string;
-    create: string;
-    saveName: string;
-    renameProject: string;
-    deleteProject: string;
-    deleteTitle: string;
-    deleteDescription: (name: string) => string;
-    deleteConfirm: string;
-    untitledProject: string;
+  onboarding: {
+    badge: string;
+    title: string;
+    subtitle: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    nicheLabel: string;
+    nichePlaceholder: string;
+    bioLabel: string;
+    bioPlaceholder: string;
+    ageRangeLabel: string;
+    ageRangePlaceholder: string;
+    faceHairLabel: string;
+    faceHairPlaceholder: string;
+    filmingStyleLabel: string;
+    filmingStylePlaceholder: string;
+    createButton: string;
+    loadSampleButton: string;
+    importBackupButton: string;
+    validationNameRequired: string;
   };
-  assets: {
+  persona: {
+    profileHeading: string;
+    identityHeading: string;
+    identitySubtitle: string;
+    avatarLabel: string;
+    nameLabel: string;
+    nicheLabel: string;
+    bioLabel: string;
+    ageRange: string;
+    faceAndHair: string;
+    bodyAndBuild: string;
+    voiceAndPacing: string;
+    personality: string;
+    catchphrases: string;
+    filmingStyle: string;
+    placeholders: {
+      ageRange: string;
+      faceAndHair: string;
+      bodyAndBuild: string;
+      voiceAndPacing: string;
+      personality: string;
+      catchphrases: string;
+      filmingStyle: string;
+    };
+    defaultSheetSummary: (count: number) => string;
+  };
+  vault: {
     heading: (count: number) => string;
-    addAsset: string;
-    filterAll: string;
-    filterChar: string;
-    filterEnv: string;
-    filterStyle: string;
-    typeLabels: Record<AssetType, string>;
-    typeShortLabels: Record<AssetType, string>;
+    addItem: string;
+    typeLabels: Record<VaultItemType, string>;
+    typeShortLabels: Record<VaultItemType, string>;
+    sheetTagLabels: Record<CharacterSheetTag, string>;
+    defaultSheetBadge: string;
+    setAsDefaultSheet: string;
+    unsetDefaultSheet: string;
+    versionBadge: (version: number) => string;
     emptyTitle: string;
-    emptyFilteredTitle: string;
     emptyDescription: string;
-    linkToShot: string;
-    unlinkFromShot: string;
-    editAsset: string;
-    deleteAsset: string;
-    deleteTitle: string;
-    deleteDescription: (name: string) => string;
-    deleteConfirm: string;
     modalNewTitle: string;
     modalEditTitle: string;
-    closeModalAria: string;
+    typeLabel: string;
+    sheetTagLabel: string;
     nameLabel: string;
     namePlaceholder: string;
     promptDescLabel: string;
     promptDescPlaceholder: string;
     notesLabel: string;
-    notesHint: string;
     notesPlaceholder: string;
-    saveChanges: string;
-    createAsset: string;
+    imageLabel: string;
+    versionNoteHint: string;
+    deleteTitle: string;
+    deleteDescription: (name: string) => string;
     validationRequired: string;
     saveFailed: string;
   };
-  storyboard: {
-    selectOrCreate: string;
+  planner: {
     heading: string;
-    addScene: string;
-    emptyTitle: string;
-    emptyDescription: string;
-    createFirstScene: string;
-    firstSceneDefaultTitle: string;
-    sceneDefaultTitle: (index: number) => string;
+    subtitle: string;
+    prevDay: string;
+    nextDay: string;
+    addActivity: string;
+    emptyDayTitle: string;
+    emptyDayDescription: string;
+    continuityRecallHeading: string;
+    continuityRecallEmpty: string;
+    fromDateLabel: (date: string, title: string) => string;
+    productionStatusLabel: string;
+    productionStatuses: Record<ProductionStatus, string>;
+    attachedVaultLabel: string;
+    noAttachedVault: string;
+    continuityNoteLabel: string;
+    continuityNotePlaceholder: string;
+    openStudio: string;
+    editActivity: string;
+    deleteActivity: string;
+    deleteTitle: string;
+    deleteDescription: (title: string) => string;
+    modalNewTitle: string;
+    modalEditTitle: string;
+    dateLabel: string;
+    timeSlotLabel: string;
+    titleLabel: string;
+    titlePlaceholder: string;
+    summaryLabel: string;
+    summaryPlaceholder: string;
+    aspectRatioLabel: string;
+    attachVaultHeading: string;
+    noVaultItemsHint: string;
+    shotSummary: (count: number, duration: string) => string;
+    channelSummary: (published: number, total: number) => string;
+  };
+  studio: {
+    noActivityTitle: string;
+    noActivityDescription: string;
+    backToPlanner: string;
+    activitySelectorLabel: string;
+    defaultHookShotTitle: string;
     shotDefaultTitle: (index: number) => string;
     copySuffix: string;
-    expandScene: string;
-    collapseScene: string;
-    shotCount: (count: number) => string;
     addShot: string;
-    renameScene: string;
-    deleteScene: string;
-    noShotsInScene: string;
-    createFirstShot: string;
-    deleteSceneTitle: string;
-    deleteSceneDescription: (title: string, shotCount: number) => string;
-    deleteSceneConfirm: string;
+    shotRoles: Record<ShotRole, string>;
+    viewGrid: string;
+    viewList: string;
+    attachedRefsLabel: string;
+    continuityLabel: string;
+    continuityPlaceholder: string;
+    emptyShotsTitle: string;
+    emptyShotsDescription: string;
     moveEarlier: string;
     moveLater: string;
-    moveUp: string;
-    moveDown: string;
     duplicateShot: string;
     deleteShot: string;
+    deleteShotTitle: string;
+    deleteShotDescription: (title: string) => string;
     noActionYet: string;
-    noActionShort: string;
+    hasSavedTakeBadge: string;
   };
   inspector: {
     heading: string;
     noShotSelected: string;
     noShotDescription: string;
-    compressingKeyframe: string;
-    uploadKeyframeFailed: string;
+    compressingImage: string;
+    uploadFailed: string;
     keyframeLabel: string;
     shotTitle: string;
+    shotRole: string;
     durationSec: string;
-    linkedAssets: (count: number) => string;
-    noAssetsHint: string;
+    characterSheetOverride: string;
+    usingDefaultSheets: (count: number) => string;
+    resetToDefaultSheets: string;
+    extraVaultItems: string;
+    inheritedFromActivity: string;
     cameraAngle: string;
     cameraMotion: string;
     lighting: string;
@@ -143,17 +218,70 @@ export interface Translations {
   };
   compiler: {
     heading: string;
+    modeLabels: Record<CompilerMode, string>;
     customOverride: string;
     copyPrompt: string;
     copied: string;
     copiedMainToast: (label: string) => string;
     copiedNegativeToast: (label: string) => string;
     clipboardDenied: string;
-    overrideActiveTitle: string;
     resetToAuto: string;
     override: string;
     negativePrompt: string;
     taglines: Record<CompilerTarget, string>;
+  };
+  take: {
+    heading: string;
+    saveTakeButton: string;
+    replaceTakeButton: string;
+    noTakeYet: string;
+    noTakeHint: string;
+    savedAtLabel: (time: string) => string;
+    viewSnapshotButton: string;
+    deleteTakeButton: string;
+    deleteTakeTitle: string;
+    deleteTakeDescription: string;
+    saveModalTitle: string;
+    thumbnailLabel: string;
+    notesLabel: string;
+    notesPlaceholder: string;
+    snapshotFreezeHint: string;
+    confirmSaveButton: string;
+    snapshotModalTitle: string;
+    snapshotModalSubtitle: string;
+    snapshotIdentityHeading: string;
+    snapshotPromptHeading: string;
+    snapshotRefsHeading: (count: number) => string;
+    snapshotNoRefs: string;
+    snapshotKeyframeHeading: string;
+    snapshotResultHeading: string;
+    snapshotOutdatedBadge: (savedVersion: number, currentVersion: number) => string;
+    snapshotDeletedBadge: string;
+  };
+  publishing: {
+    heading: string;
+    subtitle: string;
+    filterAll: string;
+    filterPendingOnly: string;
+    platforms: Record<SocialPlatform, string>;
+    statuses: Record<ChannelPublishStatus, string>;
+    columnActivity: string;
+    columnStatus: string;
+    emptyTitle: string;
+    emptyDescription: string;
+    drawerTitle: (platform: string) => string;
+    statusLabel: string;
+    hookLabel: string;
+    hookPlaceholder: string;
+    captionLabel: string;
+    captionPlaceholder: string;
+    hashtagsLabel: string;
+    hashtagsPlaceholder: string;
+    scheduledAtLabel: string;
+    postUrlLabel: string;
+    postUrlPlaceholder: string;
+    copyFullPack: string;
+    copiedPackToast: (platform: string) => string;
   };
   imageUploader: {
     defaultLabel: string;
@@ -175,35 +303,23 @@ export interface Translations {
     closeLightbox: string;
     lightboxHint: string;
   };
-  print: {
-    subtitle: string;
-    aspect: string;
-    compiler: string;
-    assetBible: (count: number) => string;
-    noShotsInScene: string;
-    camera: string;
-    lighting: string;
-    assets: string;
-    action: string;
-    audioDialogue: string;
-    promptTitle: (label: string, isOverridden: boolean) => string;
-    negative: string;
-  };
   toast: {
     dismissAria: string;
     loadFailed: string;
-    createdProject: (name: string) => string;
-    renamedProject: (name: string) => string;
-    deletedProject: (name: string) => string;
-    addedAsset: (name: string) => string;
-    updatedAsset: (name: string) => string;
-    deletedAsset: (name: string) => string;
-    addedScene: (title: string) => string;
-    deletedScene: (title: string) => string;
+    createdPersona: (name: string) => string;
+    deletedPersona: (name: string) => string;
+    loadedSamplePersona: string;
+    importedPersona: (name: string) => string;
+    addedVaultItem: (name: string) => string;
+    updatedVaultItem: (name: string, version: number) => string;
+    deletedVaultItem: (name: string) => string;
+    addedActivity: (title: string) => string;
+    deletedActivity: (title: string) => string;
     duplicatedShot: (title: string) => string;
     deletedShot: (title: string) => string;
     resetPrompt: string;
-    importedProject: (name: string) => string;
+    savedTake: string;
+    deletedTake: string;
   };
   cinematography: {
     cameraAngles: Record<CameraAngle, string>;

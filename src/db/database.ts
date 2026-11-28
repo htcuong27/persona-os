@@ -1,24 +1,28 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { MediaRecord, Project } from '../types/models';
+import type { Activity, MediaRecord, Persona, VaultItem } from '../types/models';
 
 export interface MetaRecord {
   key: string;
   value: string;
 }
 
-class ShotCraftDatabase extends Dexie {
-  projects!: EntityTable<Project, 'id'>;
+class PersonaOSDatabase extends Dexie {
+  personas!: EntityTable<Persona, 'id'>;
+  vaultItems!: EntityTable<VaultItem, 'id'>;
+  activities!: EntityTable<Activity, 'id'>;
   media!: EntityTable<MediaRecord, 'id'>;
   meta!: EntityTable<MetaRecord, 'key'>;
 
   constructor() {
-    super('ShotCraftDB');
+    super('PersonaOSDB');
     this.version(1).stores({
-      projects: 'id, updatedAt, createdAt',
-      media: 'id, projectId, createdAt',
+      personas: 'id, updatedAt, createdAt',
+      vaultItems: 'id, personaId, type, [personaId+type], updatedAt',
+      activities: 'id, personaId, date, [personaId+date], updatedAt',
+      media: 'id, personaId, createdAt',
       meta: 'key',
     });
   }
 }
 
-export const db = new ShotCraftDatabase();
+export const db = new PersonaOSDatabase();

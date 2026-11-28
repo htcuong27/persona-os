@@ -1,95 +1,60 @@
 import type { CompiledPromptOutput } from '../../types/models';
 import {
-  capitalizeFirst,
+  buildPersonaSubjectPhrase,
   cleanSentence,
   getCameraAnglePhrase,
   getCameraMotionPhrase,
   getLightingPhrase,
-  groupAssetsByType,
+  groupVaultItemsByType,
   mergeNegativePrompts,
 } from './helpers';
 import type { CompilerInput } from './types';
 
-const WAN_LTX_DEFAULT_NEGATIVES = [
+const WAN_DEFAULT_NEGATIVES = [
   'blurry',
-  'out of focus',
-  'low quality',
-  'jpeg artifacts',
-  'overexposed',
-  'deformed hands',
+  'distorted face',
   'extra fingers',
-  'mutated face',
   'static frozen frame',
-  'temporal flicker',
-  'text overlay',
+  'flicker',
   'watermark',
-  'cgi plastic skin',
+  'low quality',
 ];
 
-/**
- * Wan 2.2 / LTX-2.5 Compiler:
- * High-detail descriptive prompt tailored for open-weight diffusion video models.
- * Emphasizes concrete visual textures, lens & lighting keywords, explicit motion flow,
- * and a comprehensive negative prompt.
- */
 export function compileWanLtxPrompt({
+  personaName,
+  identity,
   shot,
-  linkedAssets,
+  resolvedVaultItems,
   aspectRatio,
 }: CompilerInput): CompiledPromptOutput {
-  const { characters, environments, styles } = groupAssetsByType(linkedAssets);
+  const grouped = groupVaultItemsByType(resolvedVaultItems);
+  const subject = buildPersonaSubjectPhrase(personaName, identity, grouped);
 
-  const clauses: string[] = [];
-
-  clauses.push(
-    `Cinematic ${aspectRatio} live-action footage, ${getCameraAnglePhrase(shot.cameraAngle)}, ${getCameraMotionPhrase(shot.cameraMotion)}`,
-  );
-
-  if (characters.length > 0) {
-    clauses.push(
-      characters.map((c) => cleanSentence(c.promptDescription)).join('; '),
-    );
-  }
-
-  if (environments.length > 0) {
-    clauses.push(
-      `environment: ${environments.map((e) => cleanSentence(e.promptDescription)).join(', ')}`,
-    );
-  }
+  const clauses: string[] = [
+    `${aspectRatio} photorealistic video`,
+    getCameraAnglePhrase(shot.cameraAngle),
+    getCameraMotionPhrase(shot.cameraMotion),
+    subject,
+  ];
 
   const actionClean = cleanSentence(shot.action);
-  if (actionClean) {
-    clauses.push(`continuous fluid motion: ${actionClean}`);
+  if (actionClean) clauses.push(actionClean);
+  if (grouped.locations.length > 0) {
+    clauses.push(grouped.locations.map((l) => cleanSentence(l.promptDescription)).join(', '));
   }
-
-  const lightingParts: string[] = [getLightingPhrase(shot.lighting)];
-  if (shot.lightingNotes && shot.lightingNotes.trim()) {
-    lightingParts.push(cleanSentence(shot.lightingNotes));
+  if (grouped.props.length > 0) {
+    clauses.push(grouped.props.map((p) => cleanSentence(p.promptDescription)).join(', '));
   }
-  clauses.push(`lighting: ${lightingParts.join(', ')}`);
-
-  if (styles.length > 0) {
-    clauses.push(styles.map((s) => cleanSentence(s.promptDescription)).join(', '));
-  } else {
-    clauses.push(
-      'naturalistic film texture, crisp micro-details, realistic cloth and atmospheric physics, 24fps cinema motion blur',
-    );
-  }
-
-  const positivePrompt = `${capitalizeFirst(clauses.join('. '))}.`;
-
-  const hints: string[] = [
-    `Aspect Ratio: ${aspectRatio} · Duration: ${shot.durationSec}s (approx. ${Math.round(shot.durationSec * 24)} frames @ 24fps)`,
-    'Paste both Positive and Negative prompts into ComfyUI / Wan 2.2 / LTX-2.5 workflow',
-  ];
-  if (shot.keyframeImageId) {
-    hints.push('Keyframe attached — route into I2V conditioning node');
+  clauses.push(getLightingPhrase(shot.lighting));
+  if (identity.filmingStyle.trim()) {
+    clauses.push(cleanSentence(identity.filmingStyle));
   }
 
   return {
+    mode: 'video',
     target: 'wan-ltx',
-    prompt: positivePrompt,
-    negativePrompt: mergeNegativePrompts(WAN_LTX_DEFAULT_NEGATIVES, shot.negativePrompt),
-    hints,
+    prompt: clauses.join(', '),
+    negativePrompt: mergeNegativePrompts(WAN_DEFAULT_NEGATIVES, shot.negativePrompt),
+    hints: [`Aspect Ratio: ${aspectRatio} · Detailed open-weight positive + negative prompt`],
   };
 }

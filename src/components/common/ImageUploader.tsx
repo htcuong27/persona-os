@@ -3,7 +3,7 @@ import { ClipboardPaste, Trash2, Upload, ZoomIn } from 'lucide-react';
 import { readImageFromClipboard, useImagePaste } from '../../hooks/useImagePaste';
 import { useMediaUrl } from '../../hooks/useMediaUrl';
 import { useTranslation } from '../../hooks/useTranslation';
-import { useShotCraftStore } from '../../store/useShotCraftStore';
+import { usePersonaStore } from '../../store/usePersonaStore';
 import { ImageLightbox } from './ImageLightbox';
 
 interface ImageUploaderProps {
@@ -30,7 +30,7 @@ export function ImageUploader({
   enablePaste = true,
 }: ImageUploaderProps) {
   const { t } = useTranslation();
-  const addToast = useShotCraftStore((s) => s.addToast);
+  const addToast = usePersonaStore((s) => s.addToast);
   const resolvedLabel = label ?? t.imageUploader.defaultLabel;
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);

@@ -1,17 +1,21 @@
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ToastContainer } from './components/common/ToastContainer';
-import { LeftSidebar } from './components/layout/LeftSidebar';
-import { RightInspector } from './components/layout/RightInspector';
+import { NavRail } from './components/layout/NavRail';
 import { TopBar } from './components/layout/TopBar';
-import { PrintStoryboard } from './components/print/PrintStoryboard';
-import { StoryboardCanvas } from './components/storyboard/StoryboardCanvas';
+import { CreatePersonaScreen } from './components/onboarding/CreatePersonaScreen';
+import { DailyPlannerView } from './components/planner/DailyPlannerView';
+import { PublishingMatrixView } from './components/publishing/PublishingMatrixView';
+import { StudioView } from './components/studio/StudioView';
+import { MediaVaultView } from './components/vault/MediaVaultView';
 import { useTranslation } from './hooks/useTranslation';
-import { useShotCraftStore } from './store/useShotCraftStore';
+import { selectActivePersona, usePersonaStore } from './store/usePersonaStore';
 
 export default function App() {
-  const hydrate = useShotCraftStore((s) => s.hydrate);
-  const isHydrated = useShotCraftStore((s) => s.isHydrated);
+  const hydrate = usePersonaStore((s) => s.hydrate);
+  const isHydrated = usePersonaStore((s) => s.isHydrated);
+  const activePersona = usePersonaStore(selectActivePersona);
+  const activeTab = usePersonaStore((s) => s.activeTab);
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -29,21 +33,29 @@ export default function App() {
     );
   }
 
-  return (
-    <>
-      <div className="flex h-screen w-screen flex-col overflow-hidden bg-zinc-950 text-zinc-100 print:hidden">
-        <TopBar />
-
-        <div className="flex min-h-0 flex-1 overflow-hidden">
-          <LeftSidebar />
-          <StoryboardCanvas />
-          <RightInspector />
-        </div>
-
+  if (!activePersona) {
+    return (
+      <>
+        <CreatePersonaScreen />
         <ToastContainer />
+      </>
+    );
+  }
+
+  return (
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-zinc-950 text-zinc-100">
+      <TopBar />
+
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <NavRail />
+
+        {activeTab === 'vault' && <MediaVaultView />}
+        {activeTab === 'planner' && <DailyPlannerView />}
+        {activeTab === 'studio' && <StudioView />}
+        {activeTab === 'publishing' && <PublishingMatrixView />}
       </div>
 
-      <PrintStoryboard />
-    </>
+      <ToastContainer />
+    </div>
   );
 }

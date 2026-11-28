@@ -1,119 +1,46 @@
-# ShotCraft
+# Persona OS (V1 Local MVP)
 
-**ShotCraft** is a local-first web application for AI Video Creators to plan visual storyboards, maintain character/environment/style consistency, and compile model-specific English video prompts — all in the browser with zero backend required.
-
-> ShotCraft focuses on pre-production, continuity, and prompt engineering (`Scene → Shot`), rather than rendering video itself.
+**Persona OS** is a local-first web application (evolved from **ShotCraft**) for creators and small agencies to create, maintain, and operate **AI Personas** like real people — connecting Identity DNA, Media Vault, Daily Timeline, Continuity Notes, Short-Form 9:16 Studio, Dual Prompt Compilers (Image + Video), Immutable Saved Take Snapshots, and a 4-Channel Publishing Matrix — 100% locally in the browser with IndexedDB.
 
 ---
 
-## Key Features
+## Core V1 Features (5 Pillars + Multi-Persona Foundation)
 
-- **Asset & Character Bible**
-  - Organize reusable **Character**, **Environment**, and **Style** assets with reference images and locked English prompt descriptions.
-  - Attach assets to any shot to keep visual details consistent across scenes.
-- **Visual Storyboard (`Scene → Shot`)**
-  - Organize shots into collapsible scenes with automatic shot numbering (`S01-SH01`) and total duration tracking.
-  - Switch between **Grid View** (16:9 visual storyboard cards) and **List View** (compact timeline layout).
-  - Add, duplicate, delete, and reorder shots via drag-and-drop or up/down controls.
-- **Shot Inspector & Cinematography Controls**
-  - Upload per-shot keyframe reference images and set shot duration.
-  - Structured controls for **Camera Angle** (12 presets), **Camera Motion** (14 presets), and **Lighting Style** (10 presets + custom notes), alongside **Action**, **Audio / Dialogue / SFX**, and **Negative Prompt**.
-- **Live Model-Agnostic Prompt Compiler**
-  - Pure-function compilers that transform structured shot data into tailored English prompts for 4 AI video models:
-    - **Veo 3.1** — Cinematic prose with native audio & dialogue support.
-    - **Kling 3.0** — Structured physics, camera control, and negative prompts.
-    - **Runway Gen-4.5** — Concise, motion-first prompts for image-to-video continuity.
-    - **Wan 2.2 / LTX-2.5** — Detailed open-weight positive + negative prompt formatting.
-  - Supports manual per-model **Override** with **Reset to Auto**, model-specific technical hints, and **1-Click Copy**.
-- **Local-First Storage (IndexedDB)**
-  - Powered by **Dexie** (`IndexedDB`), storing project metadata separately from binary image blobs.
-  - Uploaded images are automatically resized and compressed client-side via Canvas API (max `1280px` long edge, WebP/JPEG) to keep the workspace fast and lightweight.
-  - Ships with a pre-seeded cyberpunk demo project on first launch.
-- **JSON Export / Import & Print-to-PDF**
-  - Export any project as a portable `.json` bundle (embedding only referenced media as Data URLs).
-  - Import validates the schema before writing and always creates a new project ID to avoid overwriting existing work.
-  - Built-in **Print-to-PDF** (`@media print`) renders a clean, white-background storyboard sheet with `break-inside-avoid` shot cards.
-- **Dark Mode & Bilingual UI (EN / VI)**
-  - Minimalist Linear / NLE-inspired dark interface (`zinc-950` / `indigo-500`) with instant **English** and **Vietnamese** language switching.
+1. **Identity DNA & Media Vault (Pillar 1)**
+   - **Identity DNA:** Locked appearance (age, face & hair, body/build), voice & pacing, personality, catchphrases, and signature filming style.
+   - **Media Vault (5 Categories):** Character Sheet (with angle/expression tags + default sheet selection), Wardrobe, World/Locations, Props & Affiliate Products, and Supporting Cast.
+   - **Versioned References:** Updating an item's image or prompt increments its version (`v+1`) while preserving older media blobs referenced by saved takes.
+2. **Continuity Notes (Pillar 2 — V1)**
+   - Per-activity continuity notes with automatic **Recent Continuity Recall** banner so details from earlier episodes carry into new activities.
+3. **Daily Life Planner (Pillar 3 — V1)**
+   - Chronological **Daily Timeline** (`07:30 → 12:30 → 19:00`), quick Vault attachment (Outfit, Location, Prop), and 5-step **Production Status** (`Idea → Storyboarding → Generating AI → Post-Production → Ready`).
+4. **Short-Form Studio 9:16, Dual Compiler & Immutable Saved Take (Pillar 4 — V1)**
+   - Vertical **9:16** storyboard with shot roles (`Hook 3s`, `Body`, `Twist`, `CTA`), per-shot Character Sheet overrides, and cinematography controls.
+   - **Dual Prompt Compiler:** Live pure-function compilation for **Image** (`Flux`) and **Video** (`Kling 3.0`) with extensible registry (`Midjourney`, `Nano Banana`, `Veo 3.1`, `Runway Gen-4.5`, `Wan/LTX`), manual Override, Reset to Auto, and 1-Click Copy.
+   - **Immutable Saved Take Snapshot:** Pin 1 selected take per shot with result thumbnail, prompt, and a frozen `ReferenceSnapshot`. Updating or replacing images in Media Vault later never alters a previously saved take.
+5. **Multi-Platform Publishing Matrix (Pillar 5 — V1)**
+   - Track per-channel status (`Pending`, `Scheduled`, `Published`, `Skipped`) across **TikTok**, **Instagram**, **YouTube Shorts**, and **Facebook**, with channel-specific **Content Packs** (Hook, Caption, Hashtags, Schedule Time, Post URL) and 1-click copy.
+6. **Local-First Storage, JSON Backup & Bilingual UI (VI / EN)**
+   - Stored locally in **IndexedDB (`PersonaOSDB` via Dexie)** with client-side Canvas image compression (`≤ 1280px` WebP) and Reference-Safe Media GC.
+   - Full `.json` Backup Export / Import (including frozen snapshot media) and instant Vietnamese / English switching.
 
 ---
 
-## Tech Stack
-
-| Category | Technology |
-| --- | --- |
-| Framework | [React 19](https://react.dev/) + [TypeScript 5.7](https://www.typescriptlang.org/) (`strict: true`) |
-| Build Tool | [Vite 6](https://vite.dev/) |
-| Styling | [Tailwind CSS v4](https://tailwindcss.com/) (`@tailwindcss/vite`) |
-| State Management | [Zustand 5](https://zustand.docs.pmnd.rs/) (modular slices) |
-| Local Database | [Dexie 4](https://dexie.org/) (IndexedDB wrapper) |
-| Icons | [Lucide React](https://lucide.dev/) |
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- **Node.js** `>= 18` (recommended `20+`)
-- **npm** `>= 9`
-
-### Installation & Development
+## Development & Build
 
 ```bash
-# Install dependencies
 npm install
-
-# Start the development server
 npm run dev
-```
 
-### Type-Checking & Production Build
-
-```bash
-# Run strict TypeScript check
+# Strict TypeScript check & production build
 npx tsc --noEmit
-
-# Type-check and build for production
 npm run build
-
-# Preview the production build locally
-npm run preview
-```
-
----
-
-## Project Structure
-
-```text
-shot-craft/
-├── docs/guides/          # Modular technical guides (architecture, storage, compilers, UI/i18n)
-├── src/
-│   ├── components/
-│   │   ├── assets/       # Asset & Character Bible panel, cards, modal
-│   │   ├── common/       # ConfirmDialog, ImageUploader, MediaImage, ToastContainer
-│   │   ├── inspector/    # ShotEditor, cinematography fields, PromptCompilerPanel
-│   │   ├── layout/       # TopBar, LeftSidebar, RightInspector
-│   │   ├── print/        # Print-to-PDF storyboard layout
-│   │   ├── projects/     # ProjectSwitcher
-│   │   └── storyboard/   # StoryboardCanvas, SceneSection, Grid & List views
-│   ├── constants/        # Camera angle, motion, and lighting presets
-│   ├── db/               # Dexie schema, media compression service, seed data
-│   ├── hooks/            # useMediaUrl (safe ObjectURL lifecycle), useTranslation
-│   ├── i18n/             # English (en) & Vietnamese (vi) dictionaries
-│   ├── store/            # Zustand store & slices (project, asset, storyboard, compiler, ui)
-│   ├── types/            # Core domain TypeScript interfaces (models.ts)
-│   └── utils/
-│       ├── compilers/    # Pure prompt compilers (veo, kling, runway, wanLtx)
-│       └── exportImport/ # JSON serialization & runtime schema validators
-├── AGENTS.md             # Engineering rules & coding conventions
-└── PLAN.md               # Architecture specification & MVP implementation plan
 ```
 
 ---
 
 ## Documentation
 
-- [Architecture & MVP Plan](./PLAN.md)
-- [Engineering Guidelines (`AGENTS.md`)](./AGENTS.md)
-- [Developer Guides Index (`docs/guides/README.md`)](./docs/guides/README.md)
+- [Architecture & Implementation Plan (`PLAN.md`)](./PLAN.md)
+- [AI Agent Engineering Guidelines (`AGENTS.md`)](./AGENTS.md)
+- [Developer Guides (`docs/guides/README.md`)](./docs/guides/README.md)

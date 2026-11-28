@@ -4,11 +4,11 @@ import {
   LIGHTING_STYLE_OPTIONS,
 } from '../../constants/cinematography';
 import { useTranslation } from '../../hooks/useTranslation';
-import type { ShotPatch } from '../../store/useShotCraftStore';
-import type { CameraAngle, CameraMotion, LightingStyle, Shot } from '../../types/models';
+import type { ShotPatch } from '../../store/usePersonaStore';
+import type { ActivityShot, CameraAngle, CameraMotion, LightingStyle } from '../../types/models';
 
 interface ShotCinematographyFieldsProps {
-  shot: Shot;
+  shot: ActivityShot;
   onPatch: (patch: ShotPatch) => void;
 }
 

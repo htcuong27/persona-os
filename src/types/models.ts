@@ -1,5 +1,3 @@
-export type AssetType = 'character' | 'environment' | 'style';
-
 export type CameraMotion =
   | 'static'
   | 'pan-left'
@@ -42,22 +40,56 @@ export type LightingStyle =
   | 'candlelight-warm'
   | 'harsh-noir';
 
-export type CompilerTarget =
-  | 'veo-3.1'
-  | 'kling-3.0'
-  | 'runway-gen-4.5'
-  | 'wan-ltx';
-
-export type AspectRatio = '16:9' | '9:16' | '1:1' | '2.39:1';
+export type AspectRatio = '9:16' | '16:9' | '1:1' | '2.39:1';
 
 export type StoryboardViewMode = 'grid' | 'list';
 
 export type Language = 'en' | 'vi';
 
-/** Ảnh tham chiếu/keyframe lưu tách biệt trong bảng IndexedDB `media` */
+export type WorkspaceTab = 'vault' | 'planner' | 'studio' | 'publishing';
+
+export type VaultItemType =
+  | 'character-sheet'
+  | 'wardrobe'
+  | 'location'
+  | 'prop'
+  | 'supporting-cast';
+
+export type CharacterSheetTag =
+  | 'front'
+  | 'three-quarter'
+  | 'profile'
+  | 'full-body'
+  | 'happy'
+  | 'surprised'
+  | 'focused'
+  | 'other';
+
+export type ProductionStatus =
+  | 'idea'
+  | 'storyboarding'
+  | 'generating'
+  | 'post-production'
+  | 'ready';
+
+export type ShotRole = 'hook' | 'body' | 'twist' | 'cta';
+
+export type SocialPlatform = 'tiktok' | 'instagram' | 'youtube' | 'facebook';
+
+export type ChannelPublishStatus = 'pending' | 'scheduled' | 'published' | 'skipped';
+
+export type ImageCompilerTarget = 'flux' | 'midjourney' | 'nano-banana';
+
+export type VideoCompilerTarget = 'veo-3.1' | 'kling-3.0' | 'runway-gen-4.5' | 'wan-ltx';
+
+export type CompilerTarget = ImageCompilerTarget | VideoCompilerTarget;
+
+export type CompilerMode = 'image' | 'video';
+
+/** Ảnh tham chiếu/keyframe/thumbnail lưu tách biệt trong bảng IndexedDB `media` */
 export interface MediaRecord {
   id: string;
-  projectId: string;
+  personaId: string;
   blob: Blob;
   mimeType: string;
   fileName: string;
@@ -67,85 +99,151 @@ export interface MediaRecord {
   createdAt: number;
 }
 
-/** Thẻ Asset trong Asset & Character Bible */
-export interface Asset {
+/** Hồ sơ ngoại hình & tính cách xuyên suốt của Persona */
+export interface IdentityDNA {
+  ageRange: string;
+  faceAndHair: string;
+  bodyAndBuild: string;
+  voiceAndPacing: string;
+  personality: string;
+  catchphrases: string;
+  filmingStyle: string;
+}
+
+/** Nhân vật AI trung tâm (nền Multi-Persona ngay từ V1) */
+export interface Persona {
   id: string;
-  type: AssetType;
   name: string;
-  /** Mô tả tiếng Anh cố định dùng trực tiếp khi biên dịch prompt */
-  promptDescription: string;
-  /** Ghi chú nội bộ (không đưa vào prompt) */
-  notes?: string;
-  /** Tham chiếu tới MediaRecord.id trong IndexedDB */
-  referenceImageId?: string;
+  niche: string;
+  bio: string;
+  avatarMediaId?: string;
+  identity: IdentityDNA;
+  /** Danh sách VaultItem.id (loại character-sheet) làm bộ ảnh mặc định */
+  defaultCharacterSheetIds: string[];
+  defaultImageCompiler: ImageCompilerTarget;
+  defaultVideoCompiler: VideoCompilerTarget;
   createdAt: number;
   updatedAt: number;
 }
 
-/** Một cảnh quay đơn lẻ thuộc Scene */
-export interface Shot {
+/** Tài nguyên trong Media Vault của một Persona */
+export interface VaultItem {
   id: string;
-  sceneId: string;
-  order: number;
-  title: string;
-  /** Thời lượng dự kiến tính bằng giây (ví dụ: 4, 5, 8, 10) */
-  durationSec: number;
-  /** Ảnh keyframe/tham chiếu của shot (MediaRecord.id) */
+  personaId: string;
+  type: VaultItemType;
+  name: string;
+  /** Mô tả tiếng Anh cố định đưa vào compiler */
+  promptDescription: string;
+  /** Ghi chú nội bộ / nguồn ảnh / link affiliate */
+  notes?: string;
+  sheetTag?: CharacterSheetTag;
+  referenceImageId?: string;
+  /** Tăng +1 mỗi khi sửa ảnh hoặc promptDescription */
+  version: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Bản chụp bất biến của 1 tài nguyên tại thời điểm lưu Take */
+export interface VaultItemSnapshot {
+  itemId: string;
+  version: number;
+  type: VaultItemType;
+  name: string;
+  promptDescription: string;
+  referenceImageId?: string;
+  sheetTag?: CharacterSheetTag;
+}
+
+/** Bản chụp bất biến toàn bộ tham chiếu đã dùng khi tạo Take */
+export interface ReferenceSnapshot {
+  capturedAt: number;
+  personaName: string;
+  identity: IdentityDNA;
+  usedVaultItems: VaultItemSnapshot[];
   keyframeImageId?: string;
-  /** Danh sách Asset.id gắn vào shot để giữ tính nhất quán */
-  assetIds: string[];
+}
+
+/** Take đã chọn lưu kèm shot ở V1 */
+export interface SavedTake {
+  id: string;
+  savedAt: number;
+  mode: CompilerMode;
+  target: CompilerTarget;
+  promptText: string;
+  negativePrompt?: string;
+  resultThumbnailMediaId?: string;
+  notes?: string;
+  snapshot: ReferenceSnapshot;
+}
+
+/** Một shot trong Storyboard của Activity (mặc định 9:16) */
+export interface ActivityShot {
+  id: string;
+  order: number;
+  role: ShotRole;
+  title: string;
+  durationSec: number;
+  keyframeImageId?: string;
+  /** Nếu có phần tử -> ghi đè bộ Character Sheet mặc định của Persona cho shot này */
+  characterSheetIds: string[];
+  /** Tài nguyên bổ sung gắn riêng ở cấp shot */
+  vaultItemIds: string[];
   cameraAngle: CameraAngle;
   cameraMotion: CameraMotion;
   lighting: LightingStyle;
-  /** Mô tả ánh sáng tùy chỉnh thêm (optional, tiếng Anh) */
   lightingNotes?: string;
-  /** Hành động chính trong shot (tiếng Anh) */
   action: string;
-  /** Lời thoại, SFX, ambient sound hoặc hướng dẫn âm thanh */
   audioDialogue: string;
-  /** Negative prompt tùy chọn cho model hỗ trợ (vd: Wan/LTX, Kling) */
   negativePrompt?: string;
-  /** Cho phép người dùng chỉnh tay prompt đã biên dịch theo từng model */
   promptOverrides: Partial<Record<CompilerTarget, string>>;
+  selectedTake?: SavedTake;
   createdAt: number;
   updatedAt: number;
 }
 
-/** Phân cảnh nhóm các Shot liên tiếp */
-export interface Scene {
-  id: string;
-  order: number;
-  title: string;
-  summary?: string;
-  collapsed?: boolean;
-  shots: Shot[];
+/** Thông tin xuất bản & Content Pack riêng từng nền tảng */
+export interface ChannelPublishEntry {
+  status: ChannelPublishStatus;
+  hook: string;
+  caption: string;
+  hashtags: string;
+  scheduledAt?: string;
+  postUrl?: string;
 }
 
-/** Dự án video hoàn chỉnh */
-export interface Project {
+/** Hoạt động trong ngày — đơn vị trung tâm của Persona OS */
+export interface Activity {
   id: string;
-  name: string;
-  description?: string;
+  personaId: string;
+  /** Ngày định dạng YYYY-MM-DD */
+  date: string;
+  /** Khung giờ trong ngày định dạng HH:mm */
+  timeSlot: string;
+  title: string;
+  summary?: string;
+  productionStatus: ProductionStatus;
   aspectRatio: AspectRatio;
-  defaultCompiler: CompilerTarget;
-  assets: Asset[];
-  scenes: Scene[];
+  /** Outfit, Location, Prop, Supporting Cast gắn ở cấp hoạt động */
+  attachedVaultItemIds: string[];
+  /** Trụ cột 2 (V1): Ghi chú continuity cho tập sau */
+  continuityNote: string;
+  shots: ActivityShot[];
+  publishing: Record<SocialPlatform, ChannelPublishEntry>;
   createdAt: number;
   updatedAt: number;
 }
 
 /** Kết quả trả về từ mỗi Prompt Compiler */
 export interface CompiledPromptOutput {
+  mode: CompilerMode;
   target: CompilerTarget;
-  /** Prompt chính đã biên dịch */
   prompt: string;
-  /** Negative prompt (nếu model hỗ trợ/cần thiết) */
   negativePrompt?: string;
-  /** Ghi chú/khuyến nghị kỹ thuật ngắn cho model đó (vd: duration, motion strength) */
   hints: string[];
 }
 
-/** Schema cho file Export / Import JSON */
+/** Schema cho file Export / Import Backup JSON */
 export interface SerializedMedia {
   id: string;
   mimeType: string;
@@ -155,11 +253,13 @@ export interface SerializedMedia {
   dataUrl: string;
 }
 
-export interface ShotCraftExportPayload {
+export interface PersonaOSExportPayload {
   schemaVersion: 1;
   exportedAt: string;
-  app: 'ShotCraft';
-  project: Project;
+  app: 'PersonaOS';
+  persona: Persona;
+  vaultItems: VaultItem[];
+  activities: Activity[];
   media: SerializedMedia[];
 }
 

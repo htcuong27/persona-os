@@ -1,24 +1,28 @@
 import type {
+  ActivityShot,
   AspectRatio,
-  Asset,
   CompiledPromptOutput,
+  CompilerMode,
   CompilerTarget,
-  Shot,
+  IdentityDNA,
+  VaultItem,
 } from '../../types/models';
 
 export interface CompilerInput {
-  shot: Shot;
-  linkedAssets: Asset[];
+  personaName: string;
+  identity: IdentityDNA;
+  shot: ActivityShot;
+  resolvedVaultItems: VaultItem[];
   aspectRatio: AspectRatio;
 }
 
 export type PromptCompilerFn = (input: CompilerInput) => CompiledPromptOutput;
 
 export interface CompilerMeta {
+  mode: CompilerMode;
   target: CompilerTarget;
   label: string;
   shortLabel: string;
-  tagline: string;
   supportsNativeAudio: boolean;
   supportsNegativePrompt: boolean;
 }

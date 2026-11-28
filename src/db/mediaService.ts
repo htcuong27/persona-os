@@ -1,5 +1,5 @@
 import { db } from './database';
-import type { MediaRecord } from '../types/models';
+import type { Activity, MediaRecord, Persona, VaultItem } from '../types/models';
 import { createId } from '../utils/id';
 
 const MAX_DIMENSION = 1280;
@@ -76,11 +76,11 @@ export async function compressImageFile(file: File): Promise<CompressedImageResu
   };
 }
 
-export async function saveMediaFile(projectId: string, file: File): Promise<MediaRecord> {
+export async function saveMediaFile(personaId: string, file: File): Promise<MediaRecord> {
   const compressed = await compressImageFile(file);
   const record: MediaRecord = {
     id: createId('media'),
-    projectId,
+    personaId,
     blob: compressed.blob,
     mimeType: compressed.mimeType,
     fileName: file.name,
@@ -94,16 +94,106 @@ export async function saveMediaFile(projectId: string, file: File): Promise<Medi
   return record;
 }
 
+export async function saveMediaBlob(
+  personaId: string,
+  blob: Blob,
+  fileName: string,
+  width: number,
+  height: number,
+): Promise<MediaRecord> {
+  const record: MediaRecord = {
+    id: createId('media'),
+    personaId,
+    blob,
+    mimeType: blob.type || 'image/webp',
+    fileName,
+    width,
+    height,
+    sizeBytes: blob.size,
+    createdAt: Date.now(),
+  };
+
+  await db.media.put(record);
+  return record;
+}
+
 export async function getMediaRecord(mediaId: string): Promise<MediaRecord | undefined> {
   return db.media.get(mediaId);
 }
 
-export async function deleteMediaRecord(mediaId: string): Promise<void> {
-  await db.media.delete(mediaId);
+export async function deletePersonaMedia(personaId: string): Promise<void> {
+  await db.media.where('personaId').equals(personaId).delete();
 }
 
-export async function deleteProjectMedia(projectId: string): Promise<void> {
-  await db.media.where('projectId').equals(projectId).delete();
+/**
+ * Thu thập toàn bộ mediaId đang được tham chiếu bởi một Persona,
+ * BAO GỒM cả các mediaId lịch sử nằm trong SavedTake.snapshot.
+ */
+export function collectPersonaReferencedMediaIds(
+  persona: Persona | undefined,
+  vaultItems: VaultItem[],
+  activities: Activity[],
+): Set<string> {
+  const ids = new Set<string>();
+
+  if (persona?.avatarMediaId) {
+    ids.add(persona.avatarMediaId);
+  }
+
+  for (const item of vaultItems) {
+    if (item.referenceImageId) {
+      ids.add(item.referenceImageId);
+    }
+  }
+
+  for (const activity of activities) {
+    for (const shot of activity.shots) {
+      if (shot.keyframeImageId) {
+        ids.add(shot.keyframeImageId);
+      }
+      if (shot.selectedTake) {
+        if (shot.selectedTake.resultThumbnailMediaId) {
+          ids.add(shot.selectedTake.resultThumbnailMediaId);
+        }
+        if (shot.selectedTake.snapshot.keyframeImageId) {
+          ids.add(shot.selectedTake.snapshot.keyframeImageId);
+        }
+        for (const snapItem of shot.selectedTake.snapshot.usedVaultItems) {
+          if (snapItem.referenceImageId) {
+            ids.add(snapItem.referenceImageId);
+          }
+        }
+      }
+    }
+  }
+
+  return ids;
+}
+
+/**
+ * Reference-Safe Media GC:
+ * Chỉ xóa MediaRecord khỏi IndexedDB nếu KHÔNG còn bất kỳ tham chiếu nào
+ * trong Persona, Media Vault, ActivityShot hay SavedTake.snapshot.
+ */
+export async function deleteMediaIfUnreferenced(
+  personaId: string,
+  mediaId: string | undefined,
+): Promise<boolean> {
+  if (!mediaId) return false;
+
+  const [persona, vaultItems, activities] = await Promise.all([
+    db.personas.get(personaId),
+    db.vaultItems.where('personaId').equals(personaId).toArray(),
+    db.activities.where('personaId').equals(personaId).toArray(),
+  ]);
+
+  const referencedIds = collectPersonaReferencedMediaIds(persona, vaultItems, activities);
+  if (referencedIds.has(mediaId)) {
+    return false;
+  }
+
+  await db.media.delete(mediaId);
+  return true;
 }
 
 export function blobToDataUrl(blob: Blob): Promise<string> {

@@ -1,0 +1,35 @@
+import { create } from 'zustand';
+import type { Activity, Persona } from '../types/models';
+import { createPersonaSlice } from './slices/personaSlice';
+import { createPlannerSlice } from './slices/plannerSlice';
+import { createStudioSlice } from './slices/studioSlice';
+import { createUiSlice } from './slices/uiSlice';
+import { createVaultSlice } from './slices/vaultSlice';
+import type { PersonaStoreState } from './types';
+
+export const usePersonaStore = create<PersonaStoreState>()((...a) => ({
+  ...createPersonaSlice(...a),
+  ...createVaultSlice(...a),
+  ...createPlannerSlice(...a),
+  ...createStudioSlice(...a),
+  ...createUiSlice(...a),
+}));
+
+export function selectActivePersona(state: PersonaStoreState): Persona | undefined {
+  return state.personas.find((p) => p.id === state.activePersonaId);
+}
+
+export function selectActiveActivity(state: PersonaStoreState): Activity | undefined {
+  return state.activities.find((a) => a.id === state.activeActivityId);
+}
+
+export type {
+  ActivityInput,
+  ActivityPatch,
+  CreatePersonaInput,
+  PersonaPatch,
+  PersonaStoreState,
+  SaveTakeInput,
+  ShotPatch,
+  VaultItemInput,
+} from './types';

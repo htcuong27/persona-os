@@ -1,11 +1,11 @@
 import type { Language } from '../types/models';
-import { en } from './en';
+import { EN_TRANSLATIONS } from './en';
 import type { Translations } from './types';
-import { vi } from './vi';
+import { VI_TRANSLATIONS } from './vi';
 
 export const TRANSLATIONS: Record<Language, Translations> = {
-  en,
-  vi,
+  en: EN_TRANSLATIONS,
+  vi: VI_TRANSLATIONS,
 };
 
 export function getTranslations(language: Language): Translations {

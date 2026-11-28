@@ -1,9 +1,9 @@
-import { useShotCraftStore } from '../store/useShotCraftStore';
 import { getTranslations } from '../i18n/translations';
+import { usePersonaStore } from '../store/usePersonaStore';
 
 export function useTranslation() {
-  const language = useShotCraftStore((s) => s.language);
-  const setLanguage = useShotCraftStore((s) => s.setLanguage);
+  const language = usePersonaStore((s) => s.language);
+  const setLanguage = usePersonaStore((s) => s.setLanguage);
 
   return {
     t: getTranslations(language),

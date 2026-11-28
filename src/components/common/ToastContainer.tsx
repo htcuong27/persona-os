@@ -1,10 +1,10 @@
 import { CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
-import { useShotCraftStore } from '../../store/useShotCraftStore';
+import { usePersonaStore } from '../../store/usePersonaStore';
 
 export function ToastContainer() {
-  const toasts = useShotCraftStore((s) => s.toasts);
-  const dismissToast = useShotCraftStore((s) => s.dismissToast);
+  const toasts = usePersonaStore((s) => s.toasts);
+  const dismissToast = usePersonaStore((s) => s.dismissToast);
   const { t } = useTranslation();
 
   if (toasts.length === 0) return null;

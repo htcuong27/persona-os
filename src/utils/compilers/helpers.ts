@@ -3,26 +3,84 @@ import {
   CAMERA_MOTION_OPTIONS,
   LIGHTING_STYLE_OPTIONS,
 } from '../../constants/cinematography';
-import type { Asset, CameraAngle, CameraMotion, LightingStyle } from '../../types/models';
+import type {
+  CameraAngle,
+  CameraMotion,
+  IdentityDNA,
+  LightingStyle,
+  VaultItem,
+} from '../../types/models';
 
-export interface GroupedAssets {
-  characters: Asset[];
-  environments: Asset[];
-  styles: Asset[];
+export interface GroupedVaultItems {
+  characterSheets: VaultItem[];
+  wardrobes: VaultItem[];
+  locations: VaultItem[];
+  props: VaultItem[];
+  supportingCast: VaultItem[];
 }
 
-export function groupAssetsByType(assets: Asset[]): GroupedAssets {
-  const characters: Asset[] = [];
-  const environments: Asset[] = [];
-  const styles: Asset[] = [];
+export function groupVaultItemsByType(items: VaultItem[]): GroupedVaultItems {
+  const characterSheets: VaultItem[] = [];
+  const wardrobes: VaultItem[] = [];
+  const locations: VaultItem[] = [];
+  const props: VaultItem[] = [];
+  const supportingCast: VaultItem[] = [];
 
-  for (const asset of assets) {
-    if (asset.type === 'character') characters.push(asset);
-    else if (asset.type === 'environment') environments.push(asset);
-    else if (asset.type === 'style') styles.push(asset);
+  for (const item of items) {
+    switch (item.type) {
+      case 'character-sheet':
+        characterSheets.push(item);
+        break;
+      case 'wardrobe':
+        wardrobes.push(item);
+        break;
+      case 'location':
+        locations.push(item);
+        break;
+      case 'prop':
+        props.push(item);
+        break;
+      case 'supporting-cast':
+        supportingCast.push(item);
+        break;
+    }
   }
 
-  return { characters, environments, styles };
+  return { characterSheets, wardrobes, locations, props, supportingCast };
+}
+
+export function buildPersonaSubjectPhrase(
+  personaName: string,
+  identity: IdentityDNA,
+  grouped: GroupedVaultItems,
+): string {
+  const traits = [identity.ageRange, identity.faceAndHair, identity.bodyAndBuild]
+    .map(cleanSentence)
+    .filter(Boolean);
+
+  const sheetTraits = grouped.characterSheets
+    .map((s) => cleanSentence(s.promptDescription))
+    .filter(Boolean);
+
+  const wardrobeTraits = grouped.wardrobes
+    .map((w) => cleanSentence(w.promptDescription))
+    .filter(Boolean);
+
+  const segments: string[] = [];
+  if (traits.length > 0) {
+    segments.push(`${personaName} (${traits.join(', ')})`);
+  } else {
+    segments.push(personaName);
+  }
+
+  if (sheetTraits.length > 0) {
+    segments.push(sheetTraits.join(', '));
+  }
+  if (wardrobeTraits.length > 0) {
+    segments.push(`wearing ${wardrobeTraits.join('; ')}`);
+  }
+
+  return segments.join(', ');
 }
 
 export function getCameraAnglePhrase(angle: CameraAngle): string {

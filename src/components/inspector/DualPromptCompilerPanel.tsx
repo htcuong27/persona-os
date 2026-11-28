@@ -1,41 +1,73 @@
 import { useMemo, useState } from 'react';
-import { Check, Copy, Pencil, RotateCcw, Sparkles } from 'lucide-react';
+import { Check, Copy, Film, Image as ImageIcon, Pencil, RotateCcw, Sparkles } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
-import { useShotCraftStore } from '../../store/useShotCraftStore';
-import type { AspectRatio, Asset, Shot } from '../../types/models';
+import { resolveEffectiveVaultItems } from '../../store/helpers';
+import { usePersonaStore } from '../../store/usePersonaStore';
+import type {
+  Activity,
+  ActivityShot,
+  CompilerMode,
+  CompilerTarget,
+  Persona,
+  VaultItem,
+} from '../../types/models';
 import { COMPILER_METADATA, compileShotPrompt } from '../../utils/compilers';
-import { CompilerModelTabs } from './CompilerModelTabs';
 
-interface PromptCompilerPanelProps {
-  shot: Shot;
-  assets: Asset[];
-  aspectRatio: AspectRatio;
+export interface ActiveCompiledPrompt {
+  mode: CompilerMode;
+  target: CompilerTarget;
+  promptText: string;
+  negativePrompt?: string;
 }
 
-export function PromptCompilerPanel({ shot, assets, aspectRatio }: PromptCompilerPanelProps) {
-  const activeCompiler = useShotCraftStore((s) => s.activeCompiler);
-  const setActiveCompiler = useShotCraftStore((s) => s.setActiveCompiler);
-  const setShotPromptOverride = useShotCraftStore((s) => s.setShotPromptOverride);
-  const clearShotPromptOverride = useShotCraftStore((s) => s.clearShotPromptOverride);
-  const addToast = useShotCraftStore((s) => s.addToast);
+interface DualPromptCompilerPanelProps {
+  persona: Persona;
+  activity: Activity;
+  shot: ActivityShot;
+  vaultItems: VaultItem[];
+  onTriggerSaveTake: (compiled: ActiveCompiledPrompt) => void;
+}
+
+export function DualPromptCompilerPanel({
+  persona,
+  activity,
+  shot,
+  vaultItems,
+  onTriggerSaveTake,
+}: DualPromptCompilerPanelProps) {
+  const activeCompilerMode = usePersonaStore((s) => s.activeCompilerMode);
+  const setActiveCompilerMode = usePersonaStore((s) => s.setActiveCompilerMode);
+  const setShotPromptOverride = usePersonaStore((s) => s.setShotPromptOverride);
+  const clearShotPromptOverride = usePersonaStore((s) => s.clearShotPromptOverride);
+  const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
 
   const [copiedKey, setCopiedKey] = useState<'main' | 'negative' | null>(null);
 
-  const linkedAssets = useMemo(() => {
-    const idSet = new Set(shot.assetIds);
-    return assets.filter((a) => idSet.has(a.id));
-  }, [assets, shot.assetIds]);
+  const activeTarget: CompilerTarget =
+    activeCompilerMode === 'image' ? persona.defaultImageCompiler : persona.defaultVideoCompiler;
 
-  const compiled = useMemo(
-    () => compileShotPrompt(activeCompiler, { shot, linkedAssets, aspectRatio }),
-    [activeCompiler, shot, linkedAssets, aspectRatio],
+  const resolvedVaultItems = useMemo(
+    () => resolveEffectiveVaultItems(persona, activity, shot, vaultItems),
+    [persona, activity, shot, vaultItems],
   );
 
-  const overrideValue = shot.promptOverrides[activeCompiler];
+  const compiled = useMemo(
+    () =>
+      compileShotPrompt(activeTarget, {
+        personaName: persona.name,
+        identity: persona.identity,
+        shot,
+        resolvedVaultItems,
+        aspectRatio: activity.aspectRatio,
+      }),
+    [activeTarget, persona.name, persona.identity, shot, resolvedVaultItems, activity.aspectRatio],
+  );
+
+  const overrideValue = shot.promptOverrides[activeTarget];
   const isOverridden = overrideValue !== undefined;
   const displayedPrompt = isOverridden ? overrideValue : compiled.prompt;
-  const meta = COMPILER_METADATA[activeCompiler];
+  const meta = COMPILER_METADATA[activeTarget];
 
   const handleCopy = async (text: string, key: 'main' | 'negative') => {
     try {
@@ -55,16 +87,10 @@ export function PromptCompilerPanel({ shot, assets, aspectRatio }: PromptCompile
     }
   };
 
-  const handleEnableOverride = () => {
-    if (!isOverridden) {
-      void setShotPromptOverride(shot.id, activeCompiler, compiled.prompt);
-    }
-  };
-
   return (
     <section className="flex flex-col border-t border-zinc-800/90 bg-zinc-950/90">
-      <div className="flex items-center justify-between border-b border-zinc-800/80 px-4 py-2.5">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 border-b border-zinc-800/80 px-4 py-2.5">
+        <div className="flex items-center gap-1.5">
           <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
           <h3 className="text-[11px] font-semibold tracking-wider text-zinc-300 uppercase">
             {t.compiler.heading}
@@ -96,19 +122,46 @@ export function PromptCompilerPanel({ shot, assets, aspectRatio }: PromptCompile
       </div>
 
       <div className="space-y-3 p-4">
-        <CompilerModelTabs
-          activeCompiler={activeCompiler}
-          promptOverrides={shot.promptOverrides}
-          onSelectCompiler={(target) => void setActiveCompiler(target)}
-        />
+        <div className="grid grid-cols-2 gap-1.5">
+          {(
+            [
+              { mode: 'image', icon: ImageIcon, target: persona.defaultImageCompiler },
+              { mode: 'video', icon: Film, target: persona.defaultVideoCompiler },
+            ] as const
+          ).map(({ mode, icon: Icon, target }) => {
+            const active = activeCompilerMode === mode;
+            const hasOverride = shot.promptOverrides[target] !== undefined;
+            return (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setActiveCompilerMode(mode)}
+                className={`flex items-center justify-between rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
+                  active
+                    ? 'border-indigo-500/60 bg-indigo-500/15 text-zinc-100'
+                    : 'border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  <Icon className="h-3.5 w-3.5 text-indigo-400" />
+                  {t.compiler.modeLabels[mode]}
+                </span>
+                <span className="font-mono-code text-[10px] text-zinc-400">
+                  {COMPILER_METADATA[target].shortLabel}
+                  {hasOverride ? ' *' : ''}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
         <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500">
-          <span className="truncate">{t.compiler.taglines[activeCompiler]}</span>
+          <span className="truncate">{t.compiler.taglines[activeTarget]}</span>
           <div className="flex shrink-0 items-center gap-1.5">
             {isOverridden ? (
               <button
                 type="button"
-                onClick={() => void clearShotPromptOverride(shot.id, activeCompiler)}
+                onClick={() => void clearShotPromptOverride(activity.id, shot.id, activeTarget)}
                 className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] font-medium text-zinc-300 hover:bg-zinc-800"
               >
                 <RotateCcw className="h-2.5 w-2.5" />
@@ -117,7 +170,9 @@ export function PromptCompilerPanel({ shot, assets, aspectRatio }: PromptCompile
             ) : (
               <button
                 type="button"
-                onClick={handleEnableOverride}
+                onClick={() =>
+                  void setShotPromptOverride(activity.id, shot.id, activeTarget, compiled.prompt)
+                }
                 className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] font-medium text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
               >
                 <Pencil className="h-2.5 w-2.5" />
@@ -131,7 +186,9 @@ export function PromptCompilerPanel({ shot, assets, aspectRatio }: PromptCompile
           <textarea
             rows={7}
             value={displayedPrompt}
-            onChange={(e) => void setShotPromptOverride(shot.id, activeCompiler, e.target.value)}
+            onChange={(e) =>
+              void setShotPromptOverride(activity.id, shot.id, activeTarget, e.target.value)
+            }
             className="w-full resize-y rounded-md border border-amber-500/40 bg-zinc-900/90 p-3 font-mono-code text-[11px] leading-relaxed text-zinc-100 focus:border-amber-400 focus:outline-none"
           />
         ) : (
@@ -170,13 +227,30 @@ export function PromptCompilerPanel({ shot, assets, aspectRatio }: PromptCompile
           </div>
         )}
 
-        {compiled.hints.length > 0 && (
-          <ul className="space-y-0.5 border-t border-zinc-800/70 pt-2 text-[10px] text-zinc-500">
+        <div className="flex items-center justify-between gap-2 border-t border-zinc-800/70 pt-2.5">
+          <ul className="min-w-0 flex-1 space-y-0.5 text-[10px] text-zinc-500">
             {compiled.hints.map((hint) => (
-              <li key={hint}>• {hint}</li>
+              <li key={hint} className="truncate">
+                • {hint}
+              </li>
             ))}
           </ul>
-        )}
+
+          <button
+            type="button"
+            onClick={() =>
+              onTriggerSaveTake({
+                mode: activeCompilerMode,
+                target: activeTarget,
+                promptText: displayedPrompt,
+                negativePrompt: compiled.negativePrompt,
+              })
+            }
+            className="shrink-0 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/25"
+          >
+            {shot.selectedTake ? t.take.replaceTakeButton : t.take.saveTakeButton}
+          </button>
+        </div>
       </div>
     </section>
   );

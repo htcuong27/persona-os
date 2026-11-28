@@ -1,9 +1,7 @@
 import type {
   AspectRatio,
-  AssetType,
   CameraAngle,
   CameraMotion,
-  CompilerTarget,
   LightingStyle,
 } from '../types/models';
 
@@ -13,28 +11,11 @@ export interface OptionMeta<T extends string> {
   promptPhrase: string;
 }
 
-export const ASSET_TYPE_OPTIONS: ReadonlyArray<{ value: AssetType; label: string }> = [
-  { value: 'character', label: 'Character' },
-  { value: 'environment', label: 'Environment' },
-  { value: 'style', label: 'Style' },
-];
-
 export const ASPECT_RATIO_OPTIONS: ReadonlyArray<{ value: AspectRatio; label: string }> = [
-  { value: '16:9', label: '16:9 Widescreen' },
   { value: '9:16', label: '9:16 Vertical' },
+  { value: '16:9', label: '16:9 Widescreen' },
   { value: '1:1', label: '1:1 Square' },
   { value: '2.39:1', label: '2.39:1 Anamorphic' },
-];
-
-export const COMPILER_TARGETS: ReadonlyArray<{
-  value: CompilerTarget;
-  label: string;
-  shortLabel: string;
-}> = [
-  { value: 'veo-3.1', label: 'Veo 3.1', shortLabel: 'Veo 3.1' },
-  { value: 'kling-3.0', label: 'Kling 3.0', shortLabel: 'Kling 3.0' },
-  { value: 'runway-gen-4.5', label: 'Runway Gen-4.5', shortLabel: 'Runway 4.5' },
-  { value: 'wan-ltx', label: 'Wan 2.2 / LTX-2.5', shortLabel: 'Wan / LTX' },
 ];
 
 export const CAMERA_ANGLE_OPTIONS: ReadonlyArray<OptionMeta<CameraAngle>> = [

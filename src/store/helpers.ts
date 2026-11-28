@@ -1,118 +1,96 @@
-import { db } from '../db/database';
-import type { Language, Project, Scene, Shot } from '../types/models';
-import type { ShotCraftState } from './types';
+import type {
+  Activity,
+  ActivityShot,
+  Language,
+  Persona,
+  ReferenceSnapshot,
+  VaultItem,
+  WorkspaceTab,
+} from '../types/models';
 
-export const META_ACTIVE_PROJECT = 'activeProjectId';
-export const META_SEEDED = 'seeded';
+export const META_ACTIVE_PERSONA = 'activePersonaId';
 export const META_LANGUAGE = 'language';
-const STORAGE_LANGUAGE_KEY = 'shotcraft-language';
+export const META_ACTIVE_TAB = 'activeTab';
+export const META_SELECTED_DATE = 'selectedDate';
+export const LANGUAGE_STORAGE_KEY = 'persona-os-language';
 
-const PERSIST_DEBOUNCE_MS = 180;
-const pendingWrites = new Map<string, { project: Project; timerId: number }>();
-
-export function flushPendingProjectWrites(): void {
-  for (const [projectId, entry] of pendingWrites.entries()) {
-    window.clearTimeout(entry.timerId);
-    pendingWrites.delete(projectId);
-    void db.projects.put(entry.project);
-  }
+export function readInitialLanguage(): Language {
+  if (typeof window === 'undefined') return 'vi';
+  const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+  return stored === 'en' || stored === 'vi' ? stored : 'vi';
 }
 
-export function cancelPendingProjectWrite(projectId: string): void {
-  const entry = pendingWrites.get(projectId);
-  if (entry) {
-    window.clearTimeout(entry.timerId);
-    pendingWrites.delete(projectId);
-  }
+export function isWorkspaceTab(value: string): value is WorkspaceTab {
+  return value === 'vault' || value === 'planner' || value === 'studio' || value === 'publishing';
 }
 
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeunload', flushPendingProjectWrites);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') {
-      flushPendingProjectWrites();
-    }
+export function sortActivitiesChronologically(activities: Activity[]): Activity[] {
+  return [...activities].sort((a, b) => {
+    if (a.date !== b.date) return a.date.localeCompare(b.date);
+    if (a.timeSlot !== b.timeSlot) return a.timeSlot.localeCompare(b.timeSlot);
+    return a.createdAt - b.createdAt;
   });
 }
 
-export function readInitialLanguage(): Language {
-  try {
-    const saved = window.localStorage.getItem(STORAGE_LANGUAGE_KEY);
-    if (saved === 'en' || saved === 'vi') {
-      return saved;
-    }
-  } catch {
-    // Ignore storage errors (e.g. private browsing)
-  }
-  return 'vi';
-}
+/**
+ * Resolve toàn bộ VaultItem đang có hiệu lực cho một Shot:
+ * 1. Character Sheet hiệu lực (ưu tiên shot.characterSheetIds, fallback persona.defaultCharacterSheetIds)
+ * 2. Vault items gắn ở cấp Activity (attachedVaultItemIds)
+ * 3. Vault items bổ sung ở cấp Shot (vaultItemIds)
+ */
+export function resolveEffectiveVaultItems(
+  persona: Persona,
+  activity: Activity,
+  shot: ActivityShot,
+  allVaultItems: VaultItem[],
+): VaultItem[] {
+  const itemMap = new Map(allVaultItems.map((item) => [item.id, item]));
+  const effectiveSheetIds =
+    shot.characterSheetIds.length > 0 ? shot.characterSheetIds : persona.defaultCharacterSheetIds;
 
-export function syncDocumentLanguage(language: Language): void {
-  if (typeof document !== 'undefined') {
-    document.documentElement.lang = language;
-  }
-  try {
-    window.localStorage.setItem(STORAGE_LANGUAGE_KEY, language);
-  } catch {
-    // Ignore storage errors
-  }
-}
+  const combinedIds = [
+    ...effectiveSheetIds,
+    ...activity.attachedVaultItemIds,
+    ...shot.vaultItemIds,
+  ];
 
-export function getActiveProject(state: ShotCraftState): Project | undefined {
-  return state.projects.find((p) => p.id === state.activeProjectId);
-}
-
-export function getFirstShotId(project: Project | undefined): string | null {
-  if (!project) return null;
-  for (const scene of project.scenes) {
-    if (scene.shots.length > 0) {
-      return scene.shots[0].id;
+  const seen = new Set<string>();
+  const resolved: VaultItem[] = [];
+  for (const id of combinedIds) {
+    if (seen.has(id)) continue;
+    const found = itemMap.get(id);
+    if (found) {
+      seen.add(id);
+      resolved.push(found);
     }
   }
-  return null;
+  return resolved;
 }
 
-export function isMediaUsedInProject(project: Project, mediaId: string): boolean {
-  if (project.assets.some((a) => a.referenceImageId === mediaId)) return true;
-  for (const scene of project.scenes) {
-    if (scene.shots.some((s) => s.keyframeImageId === mediaId)) return true;
-  }
-  return false;
-}
+/**
+ * Tạo ReferenceSnapshot bất biến tại thời điểm lưu Take.
+ */
+export function createReferenceSnapshot(
+  persona: Persona,
+  activity: Activity,
+  shot: ActivityShot,
+  allVaultItems: VaultItem[],
+): ReferenceSnapshot {
+  const resolvedItems = resolveEffectiveVaultItems(persona, activity, shot, allVaultItems);
 
-export function normalizeShotOrder(shots: Shot[]): Shot[] {
-  return shots.map((shot, idx) => ({ ...shot, order: idx }));
-}
-
-export function normalizeSceneOrder(scenes: Scene[]): Scene[] {
-  return scenes.map((scene, idx) => ({ ...scene, order: idx }));
-}
-
-interface PersistOptions {
-  extraState?: Partial<ShotCraftState>;
-  debounce?: boolean;
-}
-
-export async function persistProjectUpdate(
-  updatedProject: Project,
-  set: (fn: (s: ShotCraftState) => Partial<ShotCraftState>) => void,
-  options?: PersistOptions,
-): Promise<void> {
-  set((s) => ({
-    projects: s.projects.map((p) => (p.id === updatedProject.id ? updatedProject : p)),
-    ...options?.extraState,
-  }));
-
-  if (options?.debounce) {
-    cancelPendingProjectWrite(updatedProject.id);
-    const timerId = window.setTimeout(() => {
-      pendingWrites.delete(updatedProject.id);
-      void db.projects.put(updatedProject);
-    }, PERSIST_DEBOUNCE_MS);
-    pendingWrites.set(updatedProject.id, { project: updatedProject, timerId });
-    return;
-  }
-
-  cancelPendingProjectWrite(updatedProject.id);
-  await db.projects.put(updatedProject);
+  return {
+    capturedAt: Date.now(),
+    personaName: persona.name,
+    identity: { ...persona.identity },
+    keyframeImageId: shot.keyframeImageId,
+    usedVaultItems: resolvedItems.map((item) => ({
+      itemId: item.id,
+      version: item.version,
+      type: item.type,
+      name: item.name,
+      promptDescription: item.promptDescription,
+      referenceImageId: item.referenceImageId,
+      sheetTag: item.sheetTag,
+    })),
+  };
 }
