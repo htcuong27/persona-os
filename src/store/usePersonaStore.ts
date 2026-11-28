@@ -1,10 +1,11 @@
 import { create } from 'zustand';
-import type { Activity, Persona } from '../types/models';
+import type { Activity, Persona, TeamMember } from '../types/models';
 import { createMemorySlice } from './slices/memorySlice';
 import { createPersonaSlice } from './slices/personaSlice';
 import { createPlannerSlice } from './slices/plannerSlice';
 import { createStudioSlice } from './slices/studioSlice';
 import { createUiSlice } from './slices/uiSlice';
+import { createV3Slice } from './slices/v3Slice';
 import { createVaultSlice } from './slices/vaultSlice';
 import type { PersonaStoreState } from './types';
 
@@ -15,6 +16,7 @@ export const usePersonaStore = create<PersonaStoreState>()((...a) => ({
   ...createPlannerSlice(...a),
   ...createStudioSlice(...a),
   ...createUiSlice(...a),
+  ...createV3Slice(...a),
 }));
 
 export function selectActivePersona(state: PersonaStoreState): Persona | undefined {
@@ -23,6 +25,10 @@ export function selectActivePersona(state: PersonaStoreState): Persona | undefin
 
 export function selectActiveActivity(state: PersonaStoreState): Activity | undefined {
   return state.activities.find((a) => a.id === state.activeActivityId);
+}
+
+export function selectActiveMember(state: PersonaStoreState): TeamMember | undefined {
+  return state.teamMembers.find((m) => m.id === state.activeMemberId);
 }
 
 export type {

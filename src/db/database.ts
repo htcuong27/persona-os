@@ -2,10 +2,12 @@ import Dexie, { type EntityTable } from 'dexie';
 import type {
   Activity,
   ContinuityEntry,
+  CopilotRunRecord,
   MediaRecord,
   Persona,
   RoutineTemplate,
   StoryArc,
+  TeamMember,
   VaultItem,
 } from '../types/models';
 
@@ -31,6 +33,8 @@ class PersonaOSDatabase extends Dexie {
   continuityEntries!: EntityTable<ContinuityEntry, 'id'>;
   routineTemplates!: EntityTable<RoutineTemplate, 'id'>;
   localFolders!: EntityTable<LocalFolderRecord, 'personaId'>;
+  teamMembers!: EntityTable<TeamMember, 'id'>;
+  copilotRuns!: EntityTable<CopilotRunRecord, 'id'>;
 
   constructor() {
     super('PersonaOSDB');
@@ -52,6 +56,20 @@ class PersonaOSDatabase extends Dexie {
       continuityEntries: 'id, personaId, date, storyArcId, createdAt',
       routineTemplates: 'id, personaId, isActive, updatedAt',
       localFolders: 'personaId',
+    });
+
+    this.version(3).stores({
+      personas: 'id, updatedAt, createdAt',
+      vaultItems: 'id, personaId, type, [personaId+type], updatedAt',
+      activities: 'id, personaId, date, storyArcId, [personaId+date], updatedAt',
+      media: 'id, personaId, createdAt',
+      meta: 'key',
+      storyArcs: 'id, personaId, status, updatedAt',
+      continuityEntries: 'id, personaId, date, storyArcId, createdAt',
+      routineTemplates: 'id, personaId, isActive, updatedAt',
+      localFolders: 'personaId',
+      teamMembers: 'id, role, isActive, updatedAt',
+      copilotRuns: 'id, personaId, createdAt',
     });
   }
 }

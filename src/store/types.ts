@@ -5,9 +5,16 @@ import type {
   AspectRatio,
   ChannelPublishEntry,
   CharacterSheetTag,
+  CloudSyncConfig,
+  CloudSyncLog,
+  CloudSyncStatus,
   CompilerMode,
   CompilerTarget,
   ContinuityEntry,
+  CopilotActivitySuggestion,
+  CopilotRunRecord,
+  CopilotSettings,
+  CopilotSuggestionKind,
   IdentityDNA,
   ImageCompilerTarget,
   Language,
@@ -22,12 +29,15 @@ import type {
   StoryArcColor,
   StoryArcStatus,
   StoryboardViewMode,
+  TeamMember,
+  TeamRole,
   ToastMessage,
   ToastVariant,
   VaultItem,
   VaultItemType,
   VideoCompilerTarget,
   Weekday,
+  WorkflowStage,
   WorkspaceTab,
 } from '../types/models';
 
@@ -112,12 +122,26 @@ export type ActivityPatch = Partial<
     | 'title'
     | 'summary'
     | 'storyArcId'
+    | 'workflowStage'
+    | 'stageAssignees'
+    | 'handoffLogs'
     | 'productionStatus'
     | 'aspectRatio'
     | 'attachedVaultItemIds'
     | 'continuityNote'
   >
 >;
+
+export interface TeamMemberInput {
+  name: string;
+  email?: string;
+  role: TeamRole;
+  avatarColor: StoryArcColor;
+}
+
+export type TeamMemberPatch = Partial<TeamMemberInput> & {
+  isActive?: boolean;
+};
 
 export type ShotPatch = Partial<
   Pick<
@@ -178,6 +202,7 @@ export interface PersonaSlice {
       storyArcs?: StoryArc[];
       continuityEntries?: ContinuityEntry[];
       routineTemplates?: RoutineTemplate[];
+      teamMembers?: TeamMember[];
     },
   ) => Promise<void>;
 }
@@ -264,11 +289,51 @@ export interface UiSlice {
   dismissToast: (id: string) => void;
 }
 
+export interface V3Slice {
+  teamMembers: TeamMember[];
+  activeMemberId: string | null;
+  copilotSettings: CopilotSettings;
+  copilotRuns: CopilotRunRecord[];
+  isCopilotGenerating: boolean;
+  cloudSyncConfig: CloudSyncConfig;
+  cloudSyncStatus: CloudSyncStatus;
+  lastSyncedAt: number | null;
+  cloudSyncLogs: CloudSyncLog[];
+  cloudSyncModalOpen: boolean;
+
+  setCloudSyncModalOpen: (open: boolean) => void;
+  setActiveMember: (memberId: string) => Promise<void>;
+  addTeamMember: (input: TeamMemberInput) => Promise<void>;
+  updateTeamMember: (memberId: string, patch: TeamMemberPatch) => Promise<void>;
+  deleteTeamMember: (memberId: string) => Promise<void>;
+  assignActivityStageOwner: (
+    activityId: string,
+    stage: WorkflowStage,
+    memberId: string | undefined,
+  ) => Promise<void>;
+  handoffActivityStage: (
+    activityId: string,
+    toStage: WorkflowStage,
+    note?: string,
+  ) => Promise<boolean>;
+
+  updateCopilotSettings: (patch: Partial<CopilotSettings>) => Promise<void>;
+  runCopilot: (kind: CopilotSuggestionKind, promptInput: string) => Promise<CopilotRunRecord | null>;
+  applyCopilotSuggestion: (suggestion: CopilotActivitySuggestion) => Promise<Activity | null>;
+  deleteCopilotRun: (runId: string) => Promise<void>;
+
+  updateCloudSyncConfig: (patch: Partial<CloudSyncConfig>) => Promise<void>;
+  testCloudSyncConnection: () => Promise<boolean>;
+  pushPersonaToCloud: () => Promise<boolean>;
+  pullPersonaFromCloud: () => Promise<boolean>;
+}
+
 export type PersonaStoreState = PersonaSlice &
   VaultSlice &
   MemorySlice &
   PlannerSlice &
   StudioSlice &
-  UiSlice;
+  UiSlice &
+  V3Slice;
 
 export type SliceCreator<T> = StateCreator<PersonaStoreState, [], [], T>;

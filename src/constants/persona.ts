@@ -2,6 +2,10 @@ import type {
   ChannelPublishEntry,
   ChannelPublishStatus,
   CharacterSheetTag,
+  CloudSyncConfig,
+  CloudSyncProvider,
+  CopilotProvider,
+  CopilotSettings,
   IdentityDNA,
   ImageCompilerTarget,
   ProductionStatus,
@@ -9,9 +13,11 @@ import type {
   SocialPlatform,
   StoryArcColor,
   StoryArcStatus,
+  TeamRole,
   VaultItemType,
   VideoCompilerTarget,
   Weekday,
+  WorkflowStage,
 } from '../types/models';
 
 export const VAULT_ITEM_TYPES: readonly VaultItemType[] = [
@@ -129,3 +135,63 @@ export function createEmptyPublishingMap(): Record<SocialPlatform, ChannelPublis
     facebook: { status: 'pending', hook: '', caption: '', hashtags: '' },
   };
 }
+
+export const TEAM_ROLES: readonly TeamRole[] = ['admin', 'script', 'gen-ai', 'publisher'];
+
+export const WORKFLOW_STAGES: readonly WorkflowStage[] = ['script', 'gen-ai', 'publishing'];
+
+export const COPILOT_PROVIDERS: readonly CopilotProvider[] = [
+  'offline-heuristic',
+  'gemini',
+  'openai-compatible',
+];
+
+export const CLOUD_SYNC_PROVIDERS: readonly CloudSyncProvider[] = [
+  'none',
+  'supabase-rest',
+  'custom-rest',
+];
+
+export const TEAM_ROLE_STYLES: Record<TeamRole, string> = {
+  admin: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300',
+  script: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+  'gen-ai': 'border-sky-500/40 bg-sky-500/15 text-sky-300',
+  publisher: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+};
+
+export const WORKFLOW_STAGE_STYLES: Record<
+  WorkflowStage,
+  { badge: string; headerBorder: string; accent: string }
+> = {
+  script: {
+    badge: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
+    headerBorder: 'border-t-2 border-t-amber-500/70',
+    accent: 'text-amber-300',
+  },
+  'gen-ai': {
+    badge: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
+    headerBorder: 'border-t-2 border-t-sky-500/70',
+    accent: 'text-sky-300',
+  },
+  publishing: {
+    badge: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
+    headerBorder: 'border-t-2 border-t-emerald-500/70',
+    accent: 'text-emerald-300',
+  },
+};
+
+export const DEFAULT_COPILOT_SETTINGS: CopilotSettings = {
+  provider: 'offline-heuristic',
+  apiKey: '',
+  model: 'gemini-2.5-flash',
+  baseUrl: 'https://api.openai.com/v1',
+};
+
+export const DEFAULT_CLOUD_SYNC_CONFIG: CloudSyncConfig = {
+  provider: 'none',
+  endpointUrl: '',
+  apiKey: '',
+  tableName: 'persona_os_snapshots',
+  workspaceKey: 'default-workspace',
+  includeMedia: false,
+};

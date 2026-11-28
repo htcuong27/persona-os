@@ -1,19 +1,29 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { Download, Trash2, Upload } from 'lucide-react';
-import { SOCIAL_PLATFORMS } from '../../constants/persona';
+import { Cloud, Download, Trash2, Upload, Users } from 'lucide-react';
+import { SOCIAL_PLATFORMS, TEAM_ROLE_STYLES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
-import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStore';
+import {
+  selectActiveMember,
+  selectActivePersona,
+  usePersonaStore,
+} from '../../store/usePersonaStore';
 import { exportPersonaToJson, parseAndPreparePersonaImport } from '../../utils/exportImport';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { MediaImage } from '../common/MediaImage';
 
 export function TopBar() {
   const persona = usePersonaStore(selectActivePersona);
+  const activeMember = usePersonaStore(selectActiveMember);
   const vaultItems = usePersonaStore((s) => s.vaultItems);
   const activities = usePersonaStore((s) => s.activities);
   const storyArcs = usePersonaStore((s) => s.storyArcs);
   const continuityEntries = usePersonaStore((s) => s.continuityEntries);
   const routineTemplates = usePersonaStore((s) => s.routineTemplates);
+  const teamMembers = usePersonaStore((s) => s.teamMembers);
+  const cloudSyncConfig = usePersonaStore((s) => s.cloudSyncConfig);
+  const cloudSyncStatus = usePersonaStore((s) => s.cloudSyncStatus);
+  const setCloudSyncModalOpen = usePersonaStore((s) => s.setCloudSyncModalOpen);
+  const setActiveTab = usePersonaStore((s) => s.setActiveTab);
   const deletePersona = usePersonaStore((s) => s.deletePersona);
   const importPersonaPayload = usePersonaStore((s) => s.importPersonaPayload);
   const addToast = usePersonaStore((s) => s.addToast);
@@ -41,6 +51,7 @@ export function TopBar() {
         storyArcs,
         continuityEntries,
         routineTemplates,
+        teamMembers,
       });
       addToast(t.topBar.exportedToast(fileName), 'success');
     } catch {
@@ -63,6 +74,7 @@ export function TopBar() {
           storyArcs: bundle.storyArcs,
           continuityEntries: bundle.continuityEntries,
           routineTemplates: bundle.routineTemplates,
+          teamMembers: bundle.teamMembers,
         },
       );
     } catch (err) {
@@ -116,6 +128,43 @@ export function TopBar() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {activeMember && (
+            <button
+              type="button"
+              onClick={() => void setActiveTab('team')}
+              title={`${activeMember.name} · ${t.v3.roles[activeMember.role]}`}
+              className={`hidden items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors md:inline-flex ${TEAM_ROLE_STYLES[activeMember.role]}`}
+            >
+              <Users className="h-3 w-3" />
+              <span className="max-w-[110px] truncate">{activeMember.name}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setCloudSyncModalOpen(true)}
+            title={t.v3.sync.modalTitle}
+            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950/70 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:border-indigo-500/40 hover:text-zinc-100"
+          >
+            <Cloud className="h-3.5 w-3.5 text-indigo-400" />
+            <span className="hidden sm:inline">
+              {cloudSyncConfig.provider === 'none'
+                ? t.v3.sync.topBarLocal
+                : t.v3.sync.topBarLabel}
+            </span>
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                cloudSyncStatus === 'syncing'
+                  ? 'animate-pulse bg-amber-400'
+                  : cloudSyncStatus === 'error'
+                    ? 'bg-red-400'
+                    : cloudSyncConfig.provider !== 'none'
+                      ? 'bg-emerald-400'
+                      : 'bg-zinc-600'
+              }`}
+            />
+          </button>
+
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}

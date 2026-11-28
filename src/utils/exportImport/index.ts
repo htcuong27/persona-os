@@ -14,6 +14,7 @@ import type {
   SavedTake,
   SerializedMedia,
   StoryArc,
+  TeamMember,
   VaultItem,
 } from '../../types/models';
 import { createId } from '../id';
@@ -30,45 +31,62 @@ function slugifyName(name: string): string {
   );
 }
 
-export async function exportPersonaToJson(
+export interface ExportExtras {
+  storyArcs?: StoryArc[];
+  continuityEntries?: ContinuityEntry[];
+  routineTemplates?: RoutineTemplate[];
+  teamMembers?: TeamMember[];
+  includeMedia?: boolean;
+}
+
+export async function buildPersonaExportPayload(
   persona: Persona,
   vaultItems: VaultItem[],
   activities: Activity[],
-  v2Extras?: {
-    storyArcs?: StoryArc[];
-    continuityEntries?: ContinuityEntry[];
-    routineTemplates?: RoutineTemplate[];
-  },
-): Promise<string> {
-  const referencedIds = collectPersonaReferencedMediaIds(persona, vaultItems, activities);
+  extras?: ExportExtras,
+): Promise<PersonaOSExportPayload> {
+  const includeMedia = extras?.includeMedia ?? true;
   const serializedMedia: SerializedMedia[] = [];
 
-  for (const mediaId of referencedIds) {
-    const record = await getMediaRecord(mediaId);
-    if (!record) continue;
-    const dataUrl = await blobToDataUrl(record.blob);
-    serializedMedia.push({
-      id: record.id,
-      mimeType: record.mimeType,
-      fileName: record.fileName,
-      width: record.width,
-      height: record.height,
-      dataUrl,
-    });
+  if (includeMedia) {
+    const referencedIds = collectPersonaReferencedMediaIds(persona, vaultItems, activities);
+    for (const mediaId of referencedIds) {
+      const record = await getMediaRecord(mediaId);
+      if (!record) continue;
+      const dataUrl = await blobToDataUrl(record.blob);
+      serializedMedia.push({
+        id: record.id,
+        mimeType: record.mimeType,
+        fileName: record.fileName,
+        width: record.width,
+        height: record.height,
+        dataUrl,
+      });
+    }
   }
 
-  const payload: PersonaOSExportPayload = {
-    schemaVersion: 2,
+  return {
+    schemaVersion: 3,
     exportedAt: new Date().toISOString(),
     app: 'PersonaOS',
     persona,
     vaultItems,
     activities,
-    storyArcs: v2Extras?.storyArcs ?? [],
-    continuityEntries: v2Extras?.continuityEntries ?? [],
-    routineTemplates: v2Extras?.routineTemplates ?? [],
+    storyArcs: extras?.storyArcs ?? [],
+    continuityEntries: extras?.continuityEntries ?? [],
+    routineTemplates: extras?.routineTemplates ?? [],
+    teamMembers: extras?.teamMembers ?? [],
     media: serializedMedia,
   };
+}
+
+export async function exportPersonaToJson(
+  persona: Persona,
+  vaultItems: VaultItem[],
+  activities: Activity[],
+  extras?: ExportExtras,
+): Promise<string> {
+  const payload = await buildPersonaExportPayload(persona, vaultItems, activities, extras);
 
   const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
@@ -93,22 +111,13 @@ export interface ImportedPersonaBundle {
   storyArcs: StoryArc[];
   continuityEntries: ContinuityEntry[];
   routineTemplates: RoutineTemplate[];
+  teamMembers: TeamMember[];
   mediaRecords: MediaRecord[];
 }
 
-export async function parseAndPreparePersonaImport(file: File): Promise<ImportedPersonaBundle> {
-  const rawText = await file.text();
-  let parsed: unknown;
-
-  try {
-    parsed = JSON.parse(rawText);
-  } catch {
-    throw new Error('Invalid JSON file.');
-  }
-
-  if (!isPersonaOSExportPayload(parsed)) {
-    throw new Error('Unsupported or corrupted Persona OS backup schema.');
-  }
+export async function preparePersonaImportFromPayload(
+  parsed: PersonaOSExportPayload,
+): Promise<ImportedPersonaBundle> {
 
   const now = Date.now();
   const newPersonaId = createId('persona');
@@ -270,6 +279,24 @@ export async function parseAndPreparePersonaImport(file: File): Promise<Imported
     storyArcs,
     continuityEntries,
     routineTemplates,
+    teamMembers: parsed.teamMembers ?? [],
     mediaRecords,
   };
+}
+
+export async function parseAndPreparePersonaImport(file: File): Promise<ImportedPersonaBundle> {
+  const rawText = await file.text();
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    throw new Error('Invalid JSON file.');
+  }
+
+  if (!isPersonaOSExportPayload(parsed)) {
+    throw new Error('Unsupported or corrupted Persona OS backup schema.');
+  }
+
+  return preparePersonaImportFromPayload(parsed);
 }

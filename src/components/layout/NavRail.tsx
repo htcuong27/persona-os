@@ -1,4 +1,12 @@
-import { BookOpen, CalendarClock, Clapperboard, Share2, UserCheck } from 'lucide-react';
+import {
+  BookOpen,
+  CalendarClock,
+  Clapperboard,
+  Share2,
+  Sparkles,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { WorkspaceTab } from '../../types/models';
@@ -13,6 +21,8 @@ const NAV_ITEMS: Array<{
   { tab: 'planner', icon: CalendarClock },
   { tab: 'studio', icon: Clapperboard },
   { tab: 'publishing', icon: Share2 },
+  { tab: 'copilot', icon: Sparkles },
+  { tab: 'team', icon: Users },
 ];
 
 export function NavRail() {

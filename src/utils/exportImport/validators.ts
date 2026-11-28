@@ -23,14 +23,18 @@ import type {
   SerializedMedia,
   ShotRole,
   SocialPlatform,
+  StageHandoffLog,
   StoryArc,
   StoryArcColor,
   StoryArcStatus,
+  TeamMember,
+  TeamRole,
   VaultItem,
   VaultItemSnapshot,
   VaultItemType,
   VideoCompilerTarget,
   Weekday,
+  WorkflowStage,
 } from '../../types/models';
 
 const VAULT_TYPES: readonly VaultItemType[] = [
@@ -82,6 +86,8 @@ const ARC_COLORS: readonly StoryArcColor[] = [
   'sky',
   'violet',
 ];
+const TEAM_ROLES_LIST: readonly TeamRole[] = ['admin', 'script', 'gen-ai', 'publisher'];
+const WORKFLOW_STAGES_LIST: readonly WorkflowStage[] = ['script', 'gen-ai', 'publishing'];
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -333,6 +339,40 @@ function isPublishingMap(value: unknown): value is Record<SocialPlatform, Channe
   return PLATFORMS.every((platform) => isChannelPublishEntry(value[platform]));
 }
 
+function isTeamMember(value: unknown): value is TeamMember {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.id) &&
+    isString(value.name) &&
+    isOptionalString(value.email) &&
+    isOneOf(value.role, TEAM_ROLES_LIST) &&
+    isOneOf(value.avatarColor, ARC_COLORS) &&
+    typeof value.isActive === 'boolean' &&
+    isNumber(value.createdAt) &&
+    isNumber(value.updatedAt)
+  );
+}
+
+function isStageHandoffLog(value: unknown): value is StageHandoffLog {
+  if (!isRecord(value)) return false;
+  return (
+    isString(value.id) &&
+    isOneOf(value.fromStage, WORKFLOW_STAGES_LIST) &&
+    isOneOf(value.toStage, WORKFLOW_STAGES_LIST) &&
+    isString(value.actorName) &&
+    isOneOf(value.actorRole, TEAM_ROLES_LIST) &&
+    isOptionalString(value.note) &&
+    isNumber(value.createdAt)
+  );
+}
+
+function isStageAssignees(value: unknown): value is Partial<Record<WorkflowStage, string>> {
+  if (!isRecord(value)) return false;
+  return Object.entries(value).every(
+    ([k, v]) => isOneOf(k, WORKFLOW_STAGES_LIST) && (v === undefined || isString(v)),
+  );
+}
+
 function isActivity(value: unknown): value is Activity {
   if (!isRecord(value)) return false;
   return (
@@ -344,6 +384,10 @@ function isActivity(value: unknown): value is Activity {
     isOptionalString(value.summary) &&
     isOptionalString(value.storyArcId) &&
     isOptionalString(value.routineTemplateId) &&
+    (value.workflowStage === undefined || isOneOf(value.workflowStage, WORKFLOW_STAGES_LIST)) &&
+    (value.stageAssignees === undefined || isStageAssignees(value.stageAssignees)) &&
+    (value.handoffLogs === undefined ||
+      (Array.isArray(value.handoffLogs) && value.handoffLogs.every(isStageHandoffLog))) &&
     isOneOf(value.productionStatus, PROD_STATUSES) &&
     isOneOf(value.aspectRatio, ASPECT_RATIOS) &&
     isStringArray(value.attachedVaultItemIds) &&
@@ -372,7 +416,7 @@ function isSerializedMedia(value: unknown): value is SerializedMedia {
 export function isPersonaOSExportPayload(value: unknown): value is PersonaOSExportPayload {
   if (!isRecord(value)) return false;
   return (
-    (value.schemaVersion === 1 || value.schemaVersion === 2) &&
+    (value.schemaVersion === 1 || value.schemaVersion === 2 || value.schemaVersion === 3) &&
     value.app === 'PersonaOS' &&
     isString(value.exportedAt) &&
     isPersona(value.persona) &&
@@ -388,6 +432,8 @@ export function isPersonaOSExportPayload(value: unknown): value is PersonaOSExpo
     (value.routineTemplates === undefined ||
       (Array.isArray(value.routineTemplates) &&
         value.routineTemplates.every(isRoutineTemplate))) &&
+    (value.teamMembers === undefined ||
+      (Array.isArray(value.teamMembers) && value.teamMembers.every(isTeamMember))) &&
     Array.isArray(value.media) &&
     value.media.every(isSerializedMedia)
   );

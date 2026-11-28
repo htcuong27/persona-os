@@ -1,4 +1,6 @@
 import {
+  DEFAULT_CLOUD_SYNC_CONFIG,
+  DEFAULT_COPILOT_SETTINGS,
   DEFAULT_IMAGE_COMPILER,
   DEFAULT_VIDEO_COMPILER,
 } from '../../constants/persona';
@@ -9,19 +11,28 @@ import { buildSamplePersonaBundle } from '../../db/samplePersona';
 import { getTranslations } from '../../i18n/translations';
 import type {
   Activity,
+  CloudSyncConfig,
   ContinuityEntry,
+  CopilotRunRecord,
+  CopilotSettings,
   Persona,
   RoutineTemplate,
   StoryArc,
+  TeamMember,
   VaultItem,
 } from '../../types/models';
+import { isRecord } from '../../utils/exportImport/validators';
 import { getTodayDateString } from '../../utils/format';
 import { createId } from '../../utils/id';
 import {
   LANGUAGE_STORAGE_KEY,
+  META_ACTIVE_MEMBER,
   META_ACTIVE_PERSONA,
   META_ACTIVE_TAB,
+  META_CLOUD_SYNC_CONFIG,
+  META_COPILOT_SETTINGS,
   META_LANGUAGE,
+  META_LAST_SYNCED_AT,
   META_PLANNER_VIEW,
   META_SELECTED_DATE,
   isPlannerViewMode,
@@ -30,20 +41,117 @@ import {
 } from '../helpers';
 import type { PersonaSlice, SliceCreator } from '../types';
 
+function parseCopilotSettings(raw?: string): CopilotSettings {
+  if (!raw) return { ...DEFAULT_COPILOT_SETTINGS };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return { ...DEFAULT_COPILOT_SETTINGS };
+    const provider =
+      parsed.provider === 'gemini' ||
+      parsed.provider === 'openai-compatible' ||
+      parsed.provider === 'offline-heuristic'
+        ? parsed.provider
+        : DEFAULT_COPILOT_SETTINGS.provider;
+    return {
+      provider,
+      apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
+      model: typeof parsed.model === 'string' ? parsed.model : DEFAULT_COPILOT_SETTINGS.model,
+      baseUrl:
+        typeof parsed.baseUrl === 'string' ? parsed.baseUrl : DEFAULT_COPILOT_SETTINGS.baseUrl,
+    };
+  } catch {
+    return { ...DEFAULT_COPILOT_SETTINGS };
+  }
+}
+
+function parseCloudSyncConfig(raw?: string): CloudSyncConfig {
+  if (!raw) return { ...DEFAULT_CLOUD_SYNC_CONFIG };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return { ...DEFAULT_CLOUD_SYNC_CONFIG };
+    const provider =
+      parsed.provider === 'supabase-rest' ||
+      parsed.provider === 'custom-rest' ||
+      parsed.provider === 'none'
+        ? parsed.provider
+        : DEFAULT_CLOUD_SYNC_CONFIG.provider;
+    return {
+      provider,
+      endpointUrl: typeof parsed.endpointUrl === 'string' ? parsed.endpointUrl : '',
+      apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
+      tableName:
+        typeof parsed.tableName === 'string' && parsed.tableName.trim()
+          ? parsed.tableName
+          : DEFAULT_CLOUD_SYNC_CONFIG.tableName,
+      workspaceKey:
+        typeof parsed.workspaceKey === 'string' && parsed.workspaceKey.trim()
+          ? parsed.workspaceKey
+          : DEFAULT_CLOUD_SYNC_CONFIG.workspaceKey,
+      includeMedia: Boolean(parsed.includeMedia),
+    };
+  } catch {
+    return { ...DEFAULT_CLOUD_SYNC_CONFIG };
+  }
+}
+
+function createDefaultTeamRoster(): TeamMember[] {
+  const now = Date.now();
+  return [
+    {
+      id: createId('member'),
+      name: 'Founder (Admin)',
+      role: 'admin',
+      avatarColor: 'indigo',
+      isActive: true,
+      createdAt: now,
+      updatedAt: now,
+    },
+    {
+      id: createId('member'),
+      name: 'Script Lead',
+      role: 'script',
+      avatarColor: 'amber',
+      isActive: true,
+      createdAt: now + 1,
+      updatedAt: now + 1,
+    },
+    {
+      id: createId('member'),
+      name: 'Gen AI Artist',
+      role: 'gen-ai',
+      avatarColor: 'sky',
+      isActive: true,
+      createdAt: now + 2,
+      updatedAt: now + 2,
+    },
+    {
+      id: createId('member'),
+      name: 'Channel Ops',
+      role: 'publisher',
+      avatarColor: 'emerald',
+      isActive: true,
+      createdAt: now + 3,
+      updatedAt: now + 3,
+    },
+  ];
+}
+
 async function loadPersonaWorkspaceData(personaId: string): Promise<{
   vaultItems: VaultItem[];
   activities: Activity[];
   storyArcs: StoryArc[];
   continuityEntries: ContinuityEntry[];
   routineTemplates: RoutineTemplate[];
+  copilotRuns: CopilotRunRecord[];
 }> {
-  const [vaultItems, activities, storyArcs, continuityEntries, routineTemplates] =
+  const [vaultItems, activities, storyArcs, continuityEntries, routineTemplates, copilotRuns] =
     await Promise.all([
       db.vaultItems.where('personaId').equals(personaId).toArray(),
       db.activities.where('personaId').equals(personaId).toArray(),
       db.storyArcs.where('personaId').equals(personaId).toArray(),
       db.continuityEntries.where('personaId').equals(personaId).toArray(),
       db.routineTemplates.where('personaId').equals(personaId).toArray(),
+      db.copilotRuns.where('personaId').equals(personaId).toArray(),
     ]);
 
   vaultItems.sort((a, b) => b.createdAt - a.createdAt);
@@ -52,6 +160,7 @@ async function loadPersonaWorkspaceData(personaId: string): Promise<{
     b.date !== a.date ? b.date.localeCompare(a.date) : b.createdAt - a.createdAt,
   );
   routineTemplates.sort((a, b) => a.timeSlot.localeCompare(b.timeSlot));
+  copilotRuns.sort((a, b) => b.createdAt - a.createdAt);
 
   return {
     vaultItems,
@@ -59,6 +168,7 @@ async function loadPersonaWorkspaceData(personaId: string): Promise<{
     storyArcs,
     continuityEntries,
     routineTemplates,
+    copilotRuns,
   };
 }
 
@@ -76,15 +186,48 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
   hydrate: async () => {
     set({ isLoading: true });
     try {
-      const [personas, activeMeta, langMeta, tabMeta, dateMeta, plannerViewMeta] =
-        await Promise.all([
-          db.personas.orderBy('updatedAt').reverse().toArray(),
-          db.meta.get(META_ACTIVE_PERSONA),
-          db.meta.get(META_LANGUAGE),
-          db.meta.get(META_ACTIVE_TAB),
-          db.meta.get(META_SELECTED_DATE),
-          db.meta.get(META_PLANNER_VIEW),
-        ]);
+      const [
+        personas,
+        activeMeta,
+        langMeta,
+        tabMeta,
+        dateMeta,
+        plannerViewMeta,
+        existingMembers,
+        activeMemberMeta,
+        copilotSettingsMeta,
+        cloudSyncConfigMeta,
+        lastSyncedMeta,
+      ] = await Promise.all([
+        db.personas.orderBy('updatedAt').reverse().toArray(),
+        db.meta.get(META_ACTIVE_PERSONA),
+        db.meta.get(META_LANGUAGE),
+        db.meta.get(META_ACTIVE_TAB),
+        db.meta.get(META_SELECTED_DATE),
+        db.meta.get(META_PLANNER_VIEW),
+        db.teamMembers.orderBy('createdAt').toArray(),
+        db.meta.get(META_ACTIVE_MEMBER),
+        db.meta.get(META_COPILOT_SETTINGS),
+        db.meta.get(META_CLOUD_SYNC_CONFIG),
+        db.meta.get(META_LAST_SYNCED_AT),
+      ]);
+
+      let teamMembers = existingMembers;
+      if (teamMembers.length === 0) {
+        teamMembers = createDefaultTeamRoster();
+        await db.teamMembers.bulkPut(teamMembers);
+      }
+      const resolvedActiveMemberId =
+        teamMembers.find((m) => m.id === activeMemberMeta?.value)?.id ?? teamMembers[0]?.id ?? null;
+      if (resolvedActiveMemberId) {
+        await db.meta.put({ key: META_ACTIVE_MEMBER, value: resolvedActiveMemberId });
+      }
+      const resolvedCopilotSettings = parseCopilotSettings(copilotSettingsMeta?.value);
+      const resolvedCloudSyncConfig = parseCloudSyncConfig(cloudSyncConfigMeta?.value);
+      const resolvedLastSyncedAt =
+        lastSyncedMeta?.value && Number.isFinite(Number(lastSyncedMeta.value))
+          ? Number(lastSyncedMeta.value)
+          : null;
 
       const resolvedLanguage =
         langMeta?.value === 'en' || langMeta?.value === 'vi' ? langMeta.value : get().language;
@@ -109,6 +252,12 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
           storyArcs: [],
           continuityEntries: [],
           routineTemplates: [],
+          copilotRuns: [],
+          teamMembers,
+          activeMemberId: resolvedActiveMemberId,
+          copilotSettings: resolvedCopilotSettings,
+          cloudSyncConfig: resolvedCloudSyncConfig,
+          lastSyncedAt: resolvedLastSyncedAt,
           activeActivityId: null,
           selectedShotId: null,
           language: resolvedLanguage,
@@ -131,6 +280,11 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
         personas,
         activePersonaId: chosen.id,
         ...workspaceData,
+        teamMembers,
+        activeMemberId: resolvedActiveMemberId,
+        copilotSettings: resolvedCopilotSettings,
+        cloudSyncConfig: resolvedCloudSyncConfig,
+        lastSyncedAt: resolvedLastSyncedAt,
         activeActivityId: firstActivity?.id ?? null,
         selectedShotId: firstActivity?.shots[0]?.id ?? null,
         language: resolvedLanguage,
@@ -206,6 +360,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
       storyArcs: [],
       continuityEntries: [],
       routineTemplates: [],
+      copilotRuns: [],
       activeActivityId: null,
       selectedShotId: null,
       activeTab: 'vault',
@@ -267,6 +422,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
       db.storyArcs.where('personaId').equals(personaId).delete(),
       db.continuityEntries.where('personaId').equals(personaId).delete(),
       db.routineTemplates.where('personaId').equals(personaId).delete(),
+      db.copilotRuns.where('personaId').equals(personaId).delete(),
       disconnectLocalMediaFolder(personaId),
       deletePersonaMedia(personaId),
     ]);
@@ -364,6 +520,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
     const storyArcs = v2Extras?.storyArcs ?? [];
     const continuityEntries = v2Extras?.continuityEntries ?? [];
     const routineTemplates = v2Extras?.routineTemplates ?? [];
+    const importedMembers = v2Extras?.teamMembers ?? [];
 
     await db.transaction(
       'rw',
@@ -374,6 +531,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
         db.storyArcs,
         db.continuityEntries,
         db.routineTemplates,
+        db.teamMembers,
         db.media,
         db.meta,
       ],
@@ -384,11 +542,17 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
         if (storyArcs.length > 0) await db.storyArcs.bulkPut(storyArcs);
         if (continuityEntries.length > 0) await db.continuityEntries.bulkPut(continuityEntries);
         if (routineTemplates.length > 0) await db.routineTemplates.bulkPut(routineTemplates);
+        if (importedMembers.length > 0) {
+          const existingIds = new Set(get().teamMembers.map((m) => m.id));
+          const newMembers = importedMembers.filter((m) => !existingIds.has(m.id));
+          if (newMembers.length > 0) await db.teamMembers.bulkPut(newMembers);
+        }
         if (mediaRecords.length > 0) await db.media.bulkPut(mediaRecords);
         await db.meta.put({ key: META_ACTIVE_PERSONA, value: persona.id });
       },
     );
 
+    const allTeamMembers = await db.teamMembers.orderBy('createdAt').toArray();
     const sortedActivities = sortActivitiesChronologically(activities);
     const latestActivity = sortedActivities[sortedActivities.length - 1] ?? null;
 
@@ -400,6 +564,8 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
       storyArcs,
       continuityEntries,
       routineTemplates,
+      copilotRuns: [],
+      teamMembers: allTeamMembers,
       activeActivityId: latestActivity?.id ?? null,
       selectedShotId: latestActivity?.shots[0]?.id ?? null,
       selectedDate: latestActivity?.date ?? getTodayDateString(),

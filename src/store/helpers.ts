@@ -15,6 +15,10 @@ export const META_LANGUAGE = 'language';
 export const META_ACTIVE_TAB = 'activeTab';
 export const META_SELECTED_DATE = 'selectedDate';
 export const META_PLANNER_VIEW = 'plannerViewMode';
+export const META_ACTIVE_MEMBER = 'activeTeamMemberId';
+export const META_COPILOT_SETTINGS = 'copilotSettings';
+export const META_CLOUD_SYNC_CONFIG = 'cloudSyncConfig';
+export const META_LAST_SYNCED_AT = 'lastSyncedAt';
 export const LANGUAGE_STORAGE_KEY = 'persona-os-language';
 
 export function readInitialLanguage(): Language {
@@ -29,7 +33,9 @@ export function isWorkspaceTab(value: string): value is WorkspaceTab {
     value === 'memory' ||
     value === 'planner' ||
     value === 'studio' ||
-    value === 'publishing'
+    value === 'publishing' ||
+    value === 'copilot' ||
+    value === 'team'
   );
 }
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ToastContainer } from './components/common/ToastContainer';
+import { CopilotView } from './components/copilot/CopilotView';
 import { NavRail } from './components/layout/NavRail';
 import { TopBar } from './components/layout/TopBar';
 import { MemoryAndArcsView } from './components/memory/MemoryAndArcsView';
@@ -8,6 +9,8 @@ import { CreatePersonaScreen } from './components/onboarding/CreatePersonaScreen
 import { DailyPlannerView } from './components/planner/DailyPlannerView';
 import { PublishingMatrixView } from './components/publishing/PublishingMatrixView';
 import { StudioView } from './components/studio/StudioView';
+import { CloudSyncModal } from './components/sync/CloudSyncModal';
+import { TeamWorkflowView } from './components/team/TeamWorkflowView';
 import { MediaVaultView } from './components/vault/MediaVaultView';
 import { useTranslation } from './hooks/useTranslation';
 import { selectActivePersona, usePersonaStore } from './store/usePersonaStore';
@@ -55,8 +58,11 @@ export default function App() {
         {activeTab === 'planner' && <DailyPlannerView />}
         {activeTab === 'studio' && <StudioView />}
         {activeTab === 'publishing' && <PublishingMatrixView />}
+        {activeTab === 'copilot' && <CopilotView />}
+        {activeTab === 'team' && <TeamWorkflowView />}
       </div>
 
+      <CloudSyncModal />
       <ToastContainer />
     </div>
   );
