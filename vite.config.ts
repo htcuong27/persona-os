@@ -4,4 +4,15 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-state-db': ['zustand', 'dexie'],
+          'vendor-icons': ['lucide-react'],
+        },
+      },
+    },
+  },
 });

@@ -61,7 +61,7 @@ async function generatePlaceholderBlob(
 
   ctx.fillStyle = '#71717a';
   ctx.font = '16px monospace';
-  ctx.fillText('PERSONA OS V2 · SAMPLE REF', 48, height - 56);
+  ctx.fillText('PERSONA OS · SAMPLE REF', 48, height - 56);
 
   return new Promise<Blob | null>((resolve) => {
     canvas.toBlob((blob) => resolve(blob), 'image/webp', 0.85);
@@ -166,7 +166,7 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
     id: personaId,
     name: 'Linh An (Sample)',
     niche: 'Lifestyle & Slow Morning',
-    bio: 'Nhân vật mẫu V2 để kiểm thử trọn luồng: Identity DNA → Story Arcs & Continuity Log → Calendar/Kanban/Routines → Multi-Take Studio → Performance Insights.',
+    bio: 'Nhân vật mẫu trọn luồng: Identity DNA → Story Arcs & Continuity Log → Calendar/Kanban/Routines → Multi-Take Studio → AI Copilot & Team Workflow → Performance Insights.',
     avatarMediaId: avatarId,
     identity,
     defaultCharacterSheetIds: [sheetFrontItemId],

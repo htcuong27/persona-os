@@ -7,7 +7,6 @@ import {
 import { db } from '../../db/database';
 import { disconnectLocalMediaFolder } from '../../db/localFolderService';
 import { deleteMediaIfUnreferenced, deletePersonaMedia } from '../../db/mediaService';
-import { buildSamplePersonaBundle } from '../../db/samplePersona';
 import { getTranslations } from '../../i18n/translations';
 import type {
   Activity,
@@ -205,14 +204,14 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
         db.meta.get(META_ACTIVE_TAB),
         db.meta.get(META_SELECTED_DATE),
         db.meta.get(META_PLANNER_VIEW),
-        db.teamMembers.orderBy('createdAt').toArray(),
+        db.teamMembers.toArray(),
         db.meta.get(META_ACTIVE_MEMBER),
         db.meta.get(META_COPILOT_SETTINGS),
         db.meta.get(META_CLOUD_SYNC_CONFIG),
         db.meta.get(META_LAST_SYNCED_AT),
       ]);
 
-      let teamMembers = existingMembers;
+      let teamMembers = [...existingMembers].sort((a, b) => a.createdAt - b.createdAt);
       if (teamMembers.length === 0) {
         teamMembers = createDefaultTeamRoster();
         await db.teamMembers.bulkPut(teamMembers);
@@ -294,7 +293,8 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
         isHydrated: true,
         isLoading: false,
       });
-    } catch {
+    } catch (err) {
+      console.error('[PersonaOS] Failed to hydrate from IndexedDB:', err);
       set({ isHydrated: true, isLoading: false });
       get().addToast(getTranslations(get().language).toast.loadFailed, 'error');
     }
@@ -438,6 +438,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
         storyArcs: [],
         continuityEntries: [],
         routineTemplates: [],
+        copilotRuns: [],
         activeActivityId: null,
         selectedShotId: null,
       });
@@ -461,6 +462,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
   loadSamplePersona: async () => {
     set({ isLoading: true });
     try {
+      const { buildSamplePersonaBundle } = await import('../../db/samplePersona');
       const bundle = await buildSamplePersonaBundle();
       await db.transaction(
         'rw',
@@ -502,6 +504,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
         storyArcs: bundle.storyArcs,
         continuityEntries: bundle.continuityEntries,
         routineTemplates: bundle.routineTemplates,
+        copilotRuns: [],
         activeActivityId: todayActivity?.id ?? null,
         selectedShotId: todayActivity?.shots[0]?.id ?? null,
         selectedDate: getTodayDateString(),
@@ -552,7 +555,9 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
       },
     );
 
-    const allTeamMembers = await db.teamMembers.orderBy('createdAt').toArray();
+    const allTeamMembers = (await db.teamMembers.toArray()).sort(
+      (a, b) => a.createdAt - b.createdAt,
+    );
     const sortedActivities = sortActivitiesChronologically(activities);
     const latestActivity = sortedActivities[sortedActivities.length - 1] ?? null;
 

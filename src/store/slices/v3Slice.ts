@@ -14,16 +14,6 @@ import type {
   StageHandoffLog,
   TeamMember,
 } from '../../types/models';
-import {
-  pullSnapshotFromCloud,
-  pushSnapshotToCloud,
-  testCloudSyncEndpoint,
-} from '../../utils/cloudSyncService';
-import { generateCopilotSuggestions } from '../../utils/copilotService';
-import {
-  buildPersonaExportPayload,
-  preparePersonaImportFromPayload,
-} from '../../utils/exportImport';
 import { createId } from '../../utils/id';
 import {
   canRoleOperateStage,
@@ -218,6 +208,7 @@ export const createV3Slice: SliceCreator<V3Slice> = (set, get) => ({
 
     set({ isCopilotGenerating: true });
     try {
+      const { generateCopilotSuggestions } = await import('../../utils/copilotService');
       const result = await generateCopilotSuggestions(copilotSettings, kind, promptInput, {
         persona,
         vaultItems,
@@ -368,6 +359,7 @@ export const createV3Slice: SliceCreator<V3Slice> = (set, get) => ({
   testCloudSyncConnection: async () => {
     const { cloudSyncConfig, language } = get();
     set({ cloudSyncStatus: 'syncing' });
+    const { testCloudSyncEndpoint } = await import('../../utils/cloudSyncService');
     const result = await testCloudSyncEndpoint(cloudSyncConfig);
     const log: CloudSyncLog = {
       id: createId('sync'),
@@ -407,6 +399,10 @@ export const createV3Slice: SliceCreator<V3Slice> = (set, get) => ({
 
     set({ cloudSyncStatus: 'syncing' });
     try {
+      const [{ buildPersonaExportPayload }, { pushSnapshotToCloud }] = await Promise.all([
+        import('../../utils/exportImport'),
+        import('../../utils/cloudSyncService'),
+      ]);
       const payload = await buildPersonaExportPayload(persona, vaultItems, activities, {
         storyArcs,
         continuityEntries,
@@ -460,6 +456,7 @@ export const createV3Slice: SliceCreator<V3Slice> = (set, get) => ({
   pullPersonaFromCloud: async () => {
     const { cloudSyncConfig, language } = get();
     set({ cloudSyncStatus: 'syncing' });
+    const { pullSnapshotFromCloud } = await import('../../utils/cloudSyncService');
     const result = await pullSnapshotFromCloud(cloudSyncConfig);
     const now = Date.now();
 
@@ -479,6 +476,7 @@ export const createV3Slice: SliceCreator<V3Slice> = (set, get) => ({
     }
 
     try {
+      const { preparePersonaImportFromPayload } = await import('../../utils/exportImport');
       const bundle = await preparePersonaImportFromPayload(result.payload);
       await get().importPersonaPayload(
         bundle.persona,

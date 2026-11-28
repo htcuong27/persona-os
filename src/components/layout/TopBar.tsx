@@ -7,7 +7,6 @@ import {
   selectActivePersona,
   usePersonaStore,
 } from '../../store/usePersonaStore';
-import { exportPersonaToJson, parseAndPreparePersonaImport } from '../../utils/exportImport';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { MediaImage } from '../common/MediaImage';
 
@@ -47,6 +46,7 @@ export function TopBar() {
   const handleExport = async () => {
     if (!persona) return;
     try {
+      const { exportPersonaToJson } = await import('../../utils/exportImport');
       const fileName = await exportPersonaToJson(persona, vaultItems, activities, {
         storyArcs,
         continuityEntries,
@@ -64,6 +64,7 @@ export function TopBar() {
     e.target.value = '';
     if (!file) return;
     try {
+      const { parseAndPreparePersonaImport } = await import('../../utils/exportImport');
       const bundle = await parseAndPreparePersonaImport(file);
       await importPersonaPayload(
         bundle.persona,

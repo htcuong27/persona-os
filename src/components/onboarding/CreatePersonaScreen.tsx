@@ -3,7 +3,6 @@ import { Sparkles, Upload, UserPlus } from 'lucide-react';
 import { EMPTY_IDENTITY_DNA } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
-import { parseAndPreparePersonaImport } from '../../utils/exportImport';
 
 export function CreatePersonaScreen() {
   const createPersona = usePersonaStore((s) => s.createPersona);
@@ -47,6 +46,7 @@ export function CreatePersonaScreen() {
     e.target.value = '';
     if (!file) return;
     try {
+      const { parseAndPreparePersonaImport } = await import('../../utils/exportImport');
       const bundle = await parseAndPreparePersonaImport(file);
       await importPersonaPayload(
         bundle.persona,
@@ -57,6 +57,7 @@ export function CreatePersonaScreen() {
           storyArcs: bundle.storyArcs,
           continuityEntries: bundle.continuityEntries,
           routineTemplates: bundle.routineTemplates,
+          teamMembers: bundle.teamMembers,
         },
       );
     } catch (err) {
@@ -72,9 +73,6 @@ export function CreatePersonaScreen() {
             P
           </span>
           <span className="text-sm font-semibold tracking-tight text-zinc-100">Persona OS</span>
-          <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono-code text-[10px] text-indigo-300 ring-1 ring-indigo-500/30">
-            V2
-          </span>
         </div>
 
         <div
