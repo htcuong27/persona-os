@@ -1,6 +1,4 @@
 import {
-  DEFAULT_CLOUD_SYNC_CONFIG,
-  DEFAULT_COPILOT_SETTINGS,
   DEFAULT_IMAGE_COMPILER,
   DEFAULT_VIDEO_COMPILER,
 } from '../../constants/persona';
@@ -8,19 +6,7 @@ import { db } from '../../db/database';
 import { disconnectLocalMediaFolder } from '../../db/localFolderService';
 import { deleteMediaIfUnreferenced, deletePersonaMedia } from '../../db/mediaService';
 import { getTranslations } from '../../i18n/translations';
-import type {
-  Activity,
-  CloudSyncConfig,
-  ContinuityEntry,
-  CopilotRunRecord,
-  CopilotSettings,
-  Persona,
-  RoutineTemplate,
-  StoryArc,
-  TeamMember,
-  VaultItem,
-} from '../../types/models';
-import { isRecord } from '../../utils/exportImport/validators';
+import type { Persona } from '../../types/models';
 import { getTodayDateString } from '../../utils/format';
 import { createId } from '../../utils/id';
 import {
@@ -36,142 +22,17 @@ import {
   META_SELECTED_DATE,
   isPlannerViewMode,
   isWorkspaceTab,
-  sortActivitiesChronologically,
 } from '../helpers';
 import type { PersonaSlice, SliceCreator } from '../types';
+import {
+  createDefaultTeamRoster,
+  loadPersonaWorkspaceData,
+  parseCloudSyncConfig,
+  parseCopilotSettings,
+} from './persona/hydrateHelpers';
+import { createPersonaImportSamplePart } from './persona/importSampleActions';
 
-function parseCopilotSettings(raw?: string): CopilotSettings {
-  if (!raw) return { ...DEFAULT_COPILOT_SETTINGS };
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) return { ...DEFAULT_COPILOT_SETTINGS };
-    const provider =
-      parsed.provider === 'gemini' ||
-      parsed.provider === 'openai-compatible' ||
-      parsed.provider === 'offline-heuristic'
-        ? parsed.provider
-        : DEFAULT_COPILOT_SETTINGS.provider;
-    return {
-      provider,
-      apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
-      model: typeof parsed.model === 'string' ? parsed.model : DEFAULT_COPILOT_SETTINGS.model,
-      baseUrl:
-        typeof parsed.baseUrl === 'string' ? parsed.baseUrl : DEFAULT_COPILOT_SETTINGS.baseUrl,
-    };
-  } catch {
-    return { ...DEFAULT_COPILOT_SETTINGS };
-  }
-}
-
-function parseCloudSyncConfig(raw?: string): CloudSyncConfig {
-  if (!raw) return { ...DEFAULT_CLOUD_SYNC_CONFIG };
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) return { ...DEFAULT_CLOUD_SYNC_CONFIG };
-    const provider =
-      parsed.provider === 'supabase-rest' ||
-      parsed.provider === 'custom-rest' ||
-      parsed.provider === 'none'
-        ? parsed.provider
-        : DEFAULT_CLOUD_SYNC_CONFIG.provider;
-    return {
-      provider,
-      endpointUrl: typeof parsed.endpointUrl === 'string' ? parsed.endpointUrl : '',
-      apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
-      tableName:
-        typeof parsed.tableName === 'string' && parsed.tableName.trim()
-          ? parsed.tableName
-          : DEFAULT_CLOUD_SYNC_CONFIG.tableName,
-      workspaceKey:
-        typeof parsed.workspaceKey === 'string' && parsed.workspaceKey.trim()
-          ? parsed.workspaceKey
-          : DEFAULT_CLOUD_SYNC_CONFIG.workspaceKey,
-      includeMedia: Boolean(parsed.includeMedia),
-    };
-  } catch {
-    return { ...DEFAULT_CLOUD_SYNC_CONFIG };
-  }
-}
-
-function createDefaultTeamRoster(): TeamMember[] {
-  const now = Date.now();
-  return [
-    {
-      id: createId('member'),
-      name: 'Founder (Admin)',
-      role: 'admin',
-      avatarColor: 'indigo',
-      isActive: true,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: createId('member'),
-      name: 'Script Lead',
-      role: 'script',
-      avatarColor: 'amber',
-      isActive: true,
-      createdAt: now + 1,
-      updatedAt: now + 1,
-    },
-    {
-      id: createId('member'),
-      name: 'Gen AI Artist',
-      role: 'gen-ai',
-      avatarColor: 'sky',
-      isActive: true,
-      createdAt: now + 2,
-      updatedAt: now + 2,
-    },
-    {
-      id: createId('member'),
-      name: 'Channel Ops',
-      role: 'publisher',
-      avatarColor: 'emerald',
-      isActive: true,
-      createdAt: now + 3,
-      updatedAt: now + 3,
-    },
-  ];
-}
-
-async function loadPersonaWorkspaceData(personaId: string): Promise<{
-  vaultItems: VaultItem[];
-  activities: Activity[];
-  storyArcs: StoryArc[];
-  continuityEntries: ContinuityEntry[];
-  routineTemplates: RoutineTemplate[];
-  copilotRuns: CopilotRunRecord[];
-}> {
-  const [vaultItems, activities, storyArcs, continuityEntries, routineTemplates, copilotRuns] =
-    await Promise.all([
-      db.vaultItems.where('personaId').equals(personaId).toArray(),
-      db.activities.where('personaId').equals(personaId).toArray(),
-      db.storyArcs.where('personaId').equals(personaId).toArray(),
-      db.continuityEntries.where('personaId').equals(personaId).toArray(),
-      db.routineTemplates.where('personaId').equals(personaId).toArray(),
-      db.copilotRuns.where('personaId').equals(personaId).toArray(),
-    ]);
-
-  vaultItems.sort((a, b) => b.createdAt - a.createdAt);
-  storyArcs.sort((a, b) => b.updatedAt - a.updatedAt);
-  continuityEntries.sort((a, b) =>
-    b.date !== a.date ? b.date.localeCompare(a.date) : b.createdAt - a.createdAt,
-  );
-  routineTemplates.sort((a, b) => a.timeSlot.localeCompare(b.timeSlot));
-  copilotRuns.sort((a, b) => b.createdAt - a.createdAt);
-
-  return {
-    vaultItems,
-    activities: sortActivitiesChronologically(activities),
-    storyArcs,
-    continuityEntries,
-    routineTemplates,
-    copilotRuns,
-  };
-}
-
-export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
+export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) => ({
   personas: [],
   activePersonaId: null,
   vaultItems: [],
@@ -459,123 +320,5 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get) => ({
     get().addToast(getTranslations(get().language).toast.deletedPersona(target.name), 'info');
   },
 
-  loadSamplePersona: async () => {
-    set({ isLoading: true });
-    try {
-      const { buildSamplePersonaBundle } = await import('../../db/samplePersona');
-      const bundle = await buildSamplePersonaBundle();
-      await db.transaction(
-        'rw',
-        [
-          db.personas,
-          db.vaultItems,
-          db.activities,
-          db.storyArcs,
-          db.continuityEntries,
-          db.routineTemplates,
-          db.media,
-          db.meta,
-        ],
-        async () => {
-          await db.personas.put(bundle.persona);
-          if (bundle.vaultItems.length > 0) await db.vaultItems.bulkPut(bundle.vaultItems);
-          if (bundle.activities.length > 0) await db.activities.bulkPut(bundle.activities);
-          if (bundle.storyArcs.length > 0) await db.storyArcs.bulkPut(bundle.storyArcs);
-          if (bundle.continuityEntries.length > 0) {
-            await db.continuityEntries.bulkPut(bundle.continuityEntries);
-          }
-          if (bundle.routineTemplates.length > 0) {
-            await db.routineTemplates.bulkPut(bundle.routineTemplates);
-          }
-          if (bundle.mediaRecords.length > 0) await db.media.bulkPut(bundle.mediaRecords);
-          await db.meta.put({ key: META_ACTIVE_PERSONA, value: bundle.persona.id });
-          await db.meta.put({ key: META_ACTIVE_TAB, value: 'planner' });
-        },
-      );
-
-      const sortedActivities = sortActivitiesChronologically(bundle.activities);
-      const todayActivity = sortedActivities[1] ?? sortedActivities[0] ?? null;
-
-      set((state) => ({
-        personas: [bundle.persona, ...state.personas],
-        activePersonaId: bundle.persona.id,
-        vaultItems: bundle.vaultItems,
-        activities: sortedActivities,
-        storyArcs: bundle.storyArcs,
-        continuityEntries: bundle.continuityEntries,
-        routineTemplates: bundle.routineTemplates,
-        copilotRuns: [],
-        activeActivityId: todayActivity?.id ?? null,
-        selectedShotId: todayActivity?.shots[0]?.id ?? null,
-        selectedDate: getTodayDateString(),
-        activeTab: 'planner',
-        isLoading: false,
-      }));
-
-      get().addToast(getTranslations(get().language).toast.loadedSamplePersona, 'success');
-    } catch {
-      set({ isLoading: false });
-      get().addToast(getTranslations(get().language).toast.loadFailed, 'error');
-    }
-  },
-
-  importPersonaPayload: async (persona, vaultItems, activities, mediaRecords, v2Extras) => {
-    const storyArcs = v2Extras?.storyArcs ?? [];
-    const continuityEntries = v2Extras?.continuityEntries ?? [];
-    const routineTemplates = v2Extras?.routineTemplates ?? [];
-    const importedMembers = v2Extras?.teamMembers ?? [];
-
-    await db.transaction(
-      'rw',
-      [
-        db.personas,
-        db.vaultItems,
-        db.activities,
-        db.storyArcs,
-        db.continuityEntries,
-        db.routineTemplates,
-        db.teamMembers,
-        db.media,
-        db.meta,
-      ],
-      async () => {
-        await db.personas.put(persona);
-        if (vaultItems.length > 0) await db.vaultItems.bulkPut(vaultItems);
-        if (activities.length > 0) await db.activities.bulkPut(activities);
-        if (storyArcs.length > 0) await db.storyArcs.bulkPut(storyArcs);
-        if (continuityEntries.length > 0) await db.continuityEntries.bulkPut(continuityEntries);
-        if (routineTemplates.length > 0) await db.routineTemplates.bulkPut(routineTemplates);
-        if (importedMembers.length > 0) {
-          const existingIds = new Set(get().teamMembers.map((m) => m.id));
-          const newMembers = importedMembers.filter((m) => !existingIds.has(m.id));
-          if (newMembers.length > 0) await db.teamMembers.bulkPut(newMembers);
-        }
-        if (mediaRecords.length > 0) await db.media.bulkPut(mediaRecords);
-        await db.meta.put({ key: META_ACTIVE_PERSONA, value: persona.id });
-      },
-    );
-
-    const allTeamMembers = (await db.teamMembers.toArray()).sort(
-      (a, b) => a.createdAt - b.createdAt,
-    );
-    const sortedActivities = sortActivitiesChronologically(activities);
-    const latestActivity = sortedActivities[sortedActivities.length - 1] ?? null;
-
-    set((state) => ({
-      personas: [persona, ...state.personas],
-      activePersonaId: persona.id,
-      vaultItems,
-      activities: sortedActivities,
-      storyArcs,
-      continuityEntries,
-      routineTemplates,
-      copilotRuns: [],
-      teamMembers: allTeamMembers,
-      activeActivityId: latestActivity?.id ?? null,
-      selectedShotId: latestActivity?.shots[0]?.id ?? null,
-      selectedDate: latestActivity?.date ?? getTodayDateString(),
-    }));
-
-    get().addToast(getTranslations(get().language).toast.importedPersona(persona.name), 'success');
-  },
+  ...createPersonaImportSamplePart(set, get, store),
 });
