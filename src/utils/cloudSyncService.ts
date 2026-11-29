@@ -1,147 +1,156 @@
-import type { CloudSyncConfig, PersonaOSExportPayload } from '../types/models';
+import type { PersonaOSExportPayload } from '../types/models';
 import { isPersonaOSExportPayload, isRecord } from './exportImport/validators';
 
-export const SUPABASE_SYNC_SQL = `create table if not exists public.persona_os_snapshots (
-  workspace_key text primary key,
-  payload jsonb not null,
-  updated_at timestamptz not null default now()
-);
-
--- Optional: allow anon key read/write for personal/team workspace
-alter table public.persona_os_snapshots enable row level security;
-create policy "Allow workspace sync" on public.persona_os_snapshots
-  for all using (true) with check (true);`;
-
-function normalizeBaseUrl(url: string): string {
-  return url.trim().replace(/\/+$/, '');
-}
-
-function buildSupabaseTableUrl(config: CloudSyncConfig): string {
-  const base = normalizeBaseUrl(config.endpointUrl);
-  const table = encodeURIComponent(config.tableName.trim() || 'persona_os_snapshots');
-  return `${base}/rest/v1/${table}`;
-}
-
-function buildSupabaseHeaders(config: CloudSyncConfig, extra?: Record<string, string>): HeadersInit {
-  const apiKey = config.apiKey.trim();
-  return {
-    'Content-Type': 'application/json',
-    apikey: apiKey,
-    Authorization: `Bearer ${apiKey}`,
-    ...extra,
-  };
-}
-
-function buildCustomHeaders(config: CloudSyncConfig): HeadersInit {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (config.apiKey.trim()) {
-    headers.Authorization = `Bearer ${config.apiKey.trim()}`;
-  }
-  return headers;
-}
-
-export async function testCloudSyncEndpoint(config: CloudSyncConfig): Promise<{
+export interface SyncOperationResult {
   ok: boolean;
   message: string;
-}> {
-  if (config.provider === 'none') {
-    return { ok: true, message: 'Local-first offline mode active.' };
-  }
+  skipped?: boolean;
+  sessionRevoked?: boolean;
+}
 
-  if (!config.endpointUrl.trim()) {
-    return { ok: false, message: 'Endpoint URL is required.' };
-  }
+export interface PullAllResult {
+  ok: boolean;
+  message: string;
+  payloads: PersonaOSExportPayload[];
+  sessionRevoked?: boolean;
+}
 
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const data = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function compressPayloadText(
+  jsonText: string,
+): Promise<{ encoding: 'gzip-base64' | 'json'; payloadData: string }> {
+  if (typeof CompressionStream === 'undefined') {
+    return { encoding: 'json', payloadData: jsonText };
+  }
+  const stream = new Blob([jsonText]).stream().pipeThrough(new CompressionStream('gzip'));
+  const buffer = await new Response(stream).arrayBuffer();
+  return {
+    encoding: 'gzip-base64',
+    payloadData: bytesToBase64(new Uint8Array(buffer)),
+  };
+}
+
+async function decompressPayloadText(
+  encoding: string,
+  payloadData: string,
+): Promise<string> {
+  if (encoding !== 'gzip-base64' || typeof DecompressionStream === 'undefined') {
+    return payloadData;
+  }
+  const bytes = base64ToBytes(payloadData);
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  const stream = new Blob([copy.buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).text();
+}
+
+function isSessionRevokedResponse(status: number, body: unknown): boolean {
+  return status === 401 && isRecord(body) && body.code === 'SESSION_REVOKED';
+}
+
+export async function testCloudSyncConnectionApi(): Promise<SyncOperationResult> {
   try {
-    if (config.provider === 'supabase-rest') {
-      if (!config.apiKey.trim()) {
-        return { ok: false, message: 'Supabase anon/service API key is required.' };
-      }
-      const url = `${buildSupabaseTableUrl(config)}?select=workspace_key,updated_at&limit=1`;
-      const res = await fetch(url, {
-        method: 'GET',
-        headers: buildSupabaseHeaders(config),
-      });
-      if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        return { ok: false, message: `HTTP ${res.status}: ${text.slice(0, 140)}` };
-      }
-      return { ok: true, message: 'Connected to Supabase REST table.' };
-    }
-
-    const res = await fetch(normalizeBaseUrl(config.endpointUrl), {
+    const res = await fetch('/api/sync/manifest', {
       method: 'GET',
-      headers: buildCustomHeaders(config),
+      credentials: 'same-origin',
     });
-    if (!res.ok) {
-      return { ok: false, message: `HTTP ${res.status} from custom endpoint.` };
+    const data: unknown = await res.json().catch(() => null);
+    if (isSessionRevokedResponse(res.status, data)) {
+      return {
+        ok: false,
+        sessionRevoked: true,
+        message: 'Session revoked: signed in on another device.',
+      };
     }
-    return { ok: true, message: 'Connected to Custom REST endpoint.' };
+    if (!res.ok) {
+      const err = isRecord(data) && typeof data.error === 'string' ? data.error : `HTTP ${res.status}`;
+      return { ok: false, message: err };
+    }
+    const count = isRecord(data) && Array.isArray(data.personas) ? data.personas.length : 0;
+    return {
+      ok: true,
+      message: `Connected to Persona OS Cloud (${count} persona snapshot${count === 1 ? '' : 's'}).`,
+    };
   } catch (err) {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : 'Network error during connection test.',
+      message: err instanceof Error ? err.message : 'Network error.',
     };
   }
 }
 
-export async function pushSnapshotToCloud(
-  config: CloudSyncConfig,
+export async function pushPersonaSnapshotApi(
   payload: PersonaOSExportPayload,
-): Promise<{ ok: boolean; message: string }> {
-  if (config.provider === 'none') {
-    return { ok: false, message: 'Cloud Sync provider is set to Offline.' };
-  }
-  if (!config.endpointUrl.trim()) {
-    return { ok: false, message: 'Endpoint URL is required.' };
-  }
-
+): Promise<SyncOperationResult> {
   try {
-    if (config.provider === 'supabase-rest') {
-      const workspaceKey = config.workspaceKey.trim() || 'default-workspace';
-      const url = `${buildSupabaseTableUrl(config)}?on_conflict=workspace_key`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: buildSupabaseHeaders(config, {
-          Prefer: 'resolution=merge-duplicates,return=minimal',
-        }),
-        body: JSON.stringify({
-          workspace_key: workspaceKey,
-          payload,
-          updated_at: new Date().toISOString(),
-        }),
-      });
+    // Strip volatile exportedAt from hash calculation so unchanged data skips D1 write
+    const stableForHash = JSON.stringify({
+      ...payload,
+      exportedAt: '',
+    });
+    const contentHash = await sha256Hex(stableForHash);
+    const fullJson = JSON.stringify(payload);
+    const { encoding, payloadData } = await compressPayloadText(fullJson);
 
-      if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        return { ok: false, message: `Supabase push failed (${res.status}): ${text.slice(0, 160)}` };
-      }
-      return {
-        ok: true,
-        message: `Pushed "${payload.persona.name}" to ${workspaceKey}.`,
-      };
-    }
-
-    const res = await fetch(normalizeBaseUrl(config.endpointUrl), {
+    const res = await fetch(`/api/sync/persona/${encodeURIComponent(payload.persona.id)}`, {
       method: 'PUT',
-      headers: buildCustomHeaders(config),
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        workspaceKey: config.workspaceKey.trim() || 'default-workspace',
-        updatedAt: new Date().toISOString(),
-        payload,
+        personaName: payload.persona.name,
+        contentHash,
+        encoding,
+        payloadData,
       }),
     });
 
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      return { ok: false, message: `Push failed (${res.status}): ${text.slice(0, 160)}` };
+    const data: unknown = await res.json().catch(() => null);
+    if (isSessionRevokedResponse(res.status, data)) {
+      return {
+        ok: false,
+        sessionRevoked: true,
+        message: 'Session revoked: signed in on another device.',
+      };
     }
 
+    if (!res.ok) {
+      const err = isRecord(data) && typeof data.error === 'string' ? data.error : `HTTP ${res.status}`;
+      return { ok: false, message: `Push failed: ${err}` };
+    }
+
+    const skipped = isRecord(data) && data.skipped === true;
+    const kb = (payloadData.length / 1024).toFixed(1);
     return {
       ok: true,
-      message: `Pushed "${payload.persona.name}" to custom endpoint.`,
+      skipped,
+      message: skipped
+        ? `"${payload.persona.name}" unchanged — skipped upload.`
+        : `Pushed "${payload.persona.name}" (${kb} KB ${encoding === 'gzip-base64' ? 'gzip' : 'json'}).`,
     };
   } catch (err) {
     return {
@@ -151,67 +160,70 @@ export async function pushSnapshotToCloud(
   }
 }
 
-export async function pullSnapshotFromCloud(config: CloudSyncConfig): Promise<{
-  ok: boolean;
-  message: string;
-  payload?: PersonaOSExportPayload;
-}> {
-  if (config.provider === 'none') {
-    return { ok: false, message: 'Cloud Sync provider is set to Offline.' };
-  }
-  if (!config.endpointUrl.trim()) {
-    return { ok: false, message: 'Endpoint URL is required.' };
-  }
-
+export async function pullAllPersonaSnapshotsApi(): Promise<PullAllResult> {
   try {
-    let rawData: unknown;
+    const res = await fetch('/api/sync/pull', {
+      method: 'GET',
+      credentials: 'same-origin',
+    });
 
-    if (config.provider === 'supabase-rest') {
-      const workspaceKey = encodeURIComponent(config.workspaceKey.trim() || 'default-workspace');
-      const url = `${buildSupabaseTableUrl(config)}?workspace_key=eq.${workspaceKey}&select=payload,updated_at&limit=1`;
-      const res = await fetch(url, {
-        method: 'GET',
-        headers: buildSupabaseHeaders(config),
-      });
-      if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        return { ok: false, message: `Supabase pull failed (${res.status}): ${text.slice(0, 160)}` };
-      }
-      const rows: unknown = await res.json();
-      if (!Array.isArray(rows) || rows.length === 0) {
-        return { ok: false, message: 'No remote snapshot found for this workspace key.' };
-      }
-      const firstRow = rows[0];
-      rawData = isRecord(firstRow) ? firstRow.payload : undefined;
-    } else {
-      const res = await fetch(normalizeBaseUrl(config.endpointUrl), {
-        method: 'GET',
-        headers: buildCustomHeaders(config),
-      });
-      if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        return { ok: false, message: `Pull failed (${res.status}): ${text.slice(0, 160)}` };
-      }
-      const json: unknown = await res.json();
-      rawData = isRecord(json) && 'payload' in json ? json.payload : json;
-    }
-
-    if (!isPersonaOSExportPayload(rawData)) {
+    const data: unknown = await res.json().catch(() => null);
+    if (isSessionRevokedResponse(res.status, data)) {
       return {
         ok: false,
-        message: 'Remote snapshot failed Persona OS schema validation.',
+        sessionRevoked: true,
+        payloads: [],
+        message: 'Session revoked: signed in on another device.',
+      };
+    }
+
+    if (!res.ok || !isRecord(data) || !Array.isArray(data.snapshots)) {
+      const err = isRecord(data) && typeof data.error === 'string' ? data.error : `HTTP ${res.status}`;
+      return { ok: false, payloads: [], message: `Pull failed: ${err}` };
+    }
+
+    if (data.snapshots.length === 0) {
+      return {
+        ok: false,
+        payloads: [],
+        message: 'No cloud snapshots found for your account yet.',
+      };
+    }
+
+    const payloads: PersonaOSExportPayload[] = [];
+    for (const item of data.snapshots) {
+      if (
+        !isRecord(item) ||
+        typeof item.payloadData !== 'string' ||
+        typeof item.encoding !== 'string'
+      ) {
+        continue;
+      }
+      const jsonText = await decompressPayloadText(item.encoding, item.payloadData);
+      const parsed: unknown = JSON.parse(jsonText);
+      if (isPersonaOSExportPayload(parsed)) {
+        payloads.push(parsed);
+      }
+    }
+
+    if (payloads.length === 0) {
+      return {
+        ok: false,
+        payloads: [],
+        message: 'Cloud snapshots could not be validated.',
       };
     }
 
     return {
       ok: true,
-      message: `Pulled "${rawData.persona.name}" (v${rawData.schemaVersion}).`,
-      payload: rawData,
+      payloads,
+      message: `Pulled ${payloads.length} persona snapshot${payloads.length === 1 ? '' : 's'} from Cloud.`,
     };
   } catch (err) {
     return {
       ok: false,
-      message: err instanceof Error ? err.message : 'Network error while pulling snapshot.',
+      payloads: [],
+      message: err instanceof Error ? err.message : 'Network error while pulling snapshots.',
     };
   }
 }

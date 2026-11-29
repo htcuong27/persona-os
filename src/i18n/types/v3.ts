@@ -1,7 +1,8 @@
 import type {
-  CloudSyncProvider,
+  CloudSyncMode,
   CopilotProvider,
   CopilotSuggestionKind,
+  PushScheduleIntervalMinutes,
   TeamRole,
   WorkflowStage,
 } from '../../types/models';
@@ -79,20 +80,89 @@ export interface V3Translations {
       deleteRunTitle: string;
       deleteRunDesc: string;
     };
+    auth: {
+      badge: string;
+      heroTitle: string;
+      heroHighlight: string;
+      heroSubtitle: string;
+      ctaGoogle: string;
+      ctaLocalDev: string;
+      singleSessionNote: string;
+      oauthNotConfiguredWarning: string;
+      sessionRevokedBanner: string;
+      sessionRevokedToast: string;
+      authErrorGeneric: (code: string) => string;
+      signOut: string;
+      feature1Title: string;
+      feature1Desc: string;
+      feature2Title: string;
+      feature2Desc: string;
+      feature3Title: string;
+      feature3Desc: string;
+      feature4Title: string;
+      feature4Desc: string;
+      landing: {
+        navFeatures: string;
+        navPipeline: string;
+        navStudio: string;
+        pauseMotion: string;
+        playMotion: string;
+        quickSignIn: string;
+        scrollHint: string;
+        stageLiveBadge: string;
+        stagePersonaName: string;
+        stageShotLabel: string;
+        stageDnaTitle: string;
+        stageDnaLock: string;
+        stageTakeTitle: string;
+        stageTakeFinal: string;
+        stageCompilerLabel: string;
+        stageInteractiveHint: string;
+        marqueeLabel: string;
+        featuresEyebrow: string;
+        featuresHeading: string;
+        featuresSubheading: string;
+        pipelineEyebrow: string;
+        pipelineHeading: string;
+        pipelineSubheading: string;
+        pipelineStep1Tag: string;
+        pipelineStep1Title: string;
+        pipelineStep1Desc: string;
+        pipelineStep1Bullets: string[];
+        pipelineStep2Tag: string;
+        pipelineStep2Title: string;
+        pipelineStep2Desc: string;
+        pipelineStep2Bullets: string[];
+        pipelineStep3Tag: string;
+        pipelineStep3Title: string;
+        pipelineStep3Desc: string;
+        pipelineStep3Bullets: string[];
+        ctaSectionEyebrow: string;
+        ctaSectionTitle: string;
+        ctaSectionSubtitle: string;
+        footerTagline: string;
+      };
+    };
     sync: {
       topBarLabel: string;
       topBarLocal: string;
+      topBarRemote: string;
+      topBarAutoPush: string;
       modalTitle: string;
       subtitle: string;
-      providers: Record<CloudSyncProvider, string>;
-      providerDescs: Record<CloudSyncProvider, string>;
-      supabaseUrlLabel: string;
-      endpointUrlLabel: string;
-      apiKeyLabel: string;
-      workspaceKeyLabel: string;
-      tableNameLabel: string;
+      accountScopedHint: (email: string) => string;
+      modes: Record<CloudSyncMode, string>;
+      modeDescs: Record<CloudSyncMode, string>;
+      localRestoreHint: string;
+      autoPushTitle: string;
+      autoPushDesc: string;
+      autoPushDisablesPullHint: string;
+      scheduleLabel: string;
+      intervals: Record<PushScheduleIntervalMinutes, string>;
+      realtimeTitle: string;
+      realtimeBadge: string;
+      realtimeDesc: string;
       includeMediaLabel: string;
-      sqlSetupTitle: string;
       lastSynced: (time: string) => string;
       neverSynced: string;
       testButton: string;

@@ -1,0 +1,17 @@
+# Copy to .dev.vars for local `npm run cf:dev` testing.
+# Production secrets for Cloudflare Pages must be set via:
+#   npx wrangler pages secret put <KEY> --project-name persona-os-studio
+
+# Google OAuth 2.0 (Authorized redirect URI: https://<your-pages-domain>/api/auth/google/callback)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+SESSION_SECRET=
+
+# Optional server-side AI Copilot keys (if set, clients don't need BYOK keys)
+GEMINI_API_KEY=
+OPENAI_API_KEY=
+OPENAI_BASE_URL=https://api.openai.com/v1
+
+# Optional Supabase Storage proxy for /api/media/:key
+SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=

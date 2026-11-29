@@ -1,0 +1,18 @@
+{
+  "name": "Persona OS — AI Persona Studio & Content Planner",
+  "short_name": "Persona OS",
+  "description": "Local-first AI Persona Studio, Media Vault, 9:16 Shot Planner, Multi-Take Studio, and Publishing OS.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

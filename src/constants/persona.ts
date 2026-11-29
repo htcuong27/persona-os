@@ -3,12 +3,12 @@ import type {
   ChannelPublishStatus,
   CharacterSheetTag,
   CloudSyncConfig,
-  CloudSyncProvider,
   CopilotProvider,
   CopilotSettings,
   IdentityDNA,
   ImageCompilerTarget,
   ProductionStatus,
+  PushScheduleIntervalMinutes,
   ShotRole,
   SocialPlatform,
   StoryArcColor,
@@ -146,10 +146,12 @@ export const COPILOT_PROVIDERS: readonly CopilotProvider[] = [
   'openai-compatible',
 ];
 
-export const CLOUD_SYNC_PROVIDERS: readonly CloudSyncProvider[] = [
-  'none',
-  'supabase-rest',
-  'custom-rest',
+export const PUSH_SCHEDULE_INTERVALS: readonly PushScheduleIntervalMinutes[] = [
+  0,
+  5,
+  15,
+  30,
+  60,
 ];
 
 export const TEAM_ROLE_STYLES: Record<TeamRole, string> = {
@@ -188,10 +190,8 @@ export const DEFAULT_COPILOT_SETTINGS: CopilotSettings = {
 };
 
 export const DEFAULT_CLOUD_SYNC_CONFIG: CloudSyncConfig = {
-  provider: 'none',
-  endpointUrl: '',
-  apiKey: '',
-  tableName: 'persona_os_snapshots',
-  workspaceKey: 'default-workspace',
+  mode: 'local',
+  autoPushEnabled: false,
+  pushIntervalMinutes: 15,
   includeMedia: false,
 };

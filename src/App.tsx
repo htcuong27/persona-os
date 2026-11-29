@@ -6,6 +6,11 @@ import { TopBar } from './components/layout/TopBar';
 import { useTranslation } from './hooks/useTranslation';
 import { selectActivePersona, usePersonaStore } from './store/usePersonaStore';
 
+const LandingPage = lazy(() =>
+  import('./components/landing/LandingPage').then((m) => ({
+    default: m.LandingPage,
+  })),
+);
 const CreatePersonaScreen = lazy(() =>
   import('./components/onboarding/CreatePersonaScreen').then((m) => ({
     default: m.CreatePersonaScreen,
@@ -53,18 +58,53 @@ function WorkspaceFallback() {
 }
 
 export default function App() {
-  const hydrate = usePersonaStore((s) => s.hydrate);
+  const checkAuthSession = usePersonaStore((s) => s.checkAuthSession);
+  const authChecked = usePersonaStore((s) => s.authChecked);
+  const authUser = usePersonaStore((s) => s.authUser);
   const isHydrated = usePersonaStore((s) => s.isHydrated);
   const activePersona = usePersonaStore(selectActivePersona);
   const activeTab = usePersonaStore((s) => s.activeTab);
+  const cloudSyncConfig = usePersonaStore((s) => s.cloudSyncConfig);
   const cloudSyncModalOpen = usePersonaStore((s) => s.cloudSyncModalOpen);
+  const pushPersonaToCloud = usePersonaStore((s) => s.pushPersonaToCloud);
   const { t } = useTranslation();
 
   useEffect(() => {
-    void hydrate();
-  }, [hydrate]);
+    void checkAuthSession();
+  }, [checkAuthSession]);
 
-  if (!isHydrated) {
+  // Scheduled Auto-Push when in Remote mode with Auto-Push enabled
+  useEffect(() => {
+    if (
+      !authUser ||
+      !isHydrated ||
+      !activePersona ||
+      cloudSyncConfig.mode !== 'remote' ||
+      !cloudSyncConfig.autoPushEnabled ||
+      cloudSyncConfig.pushIntervalMinutes <= 0
+    ) {
+      return;
+    }
+
+    const intervalMs = cloudSyncConfig.pushIntervalMinutes * 60 * 1000;
+    const timer = window.setInterval(() => {
+      void pushPersonaToCloud({ silent: true });
+    }, intervalMs);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [
+    authUser,
+    isHydrated,
+    activePersona,
+    cloudSyncConfig.mode,
+    cloudSyncConfig.autoPushEnabled,
+    cloudSyncConfig.pushIntervalMinutes,
+    pushPersonaToCloud,
+  ]);
+
+  if (!authChecked || (authUser && !isHydrated)) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-zinc-950 text-zinc-400">
         <div className="flex items-center gap-2.5 text-sm">
@@ -72,6 +112,23 @@ export default function App() {
           <span>{t.common.loadingWorkspace}</span>
         </div>
       </div>
+    );
+  }
+
+  if (!authUser) {
+    return (
+      <>
+        <Suspense
+          fallback={
+            <div className="flex h-screen w-screen items-center justify-center bg-zinc-950">
+              <Loader2 className="h-5 w-5 animate-spin text-indigo-400" />
+            </div>
+          }
+        >
+          <LandingPage />
+        </Suspense>
+        <ToastContainer />
+      </>
     );
   }
 

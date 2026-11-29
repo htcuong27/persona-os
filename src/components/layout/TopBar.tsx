@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { Cloud, Download, Trash2, Upload, Users } from 'lucide-react';
+import { Cloud, Download, LogOut, Trash2, Upload, Users } from 'lucide-react';
 import { SOCIAL_PLATFORMS, TEAM_ROLE_STYLES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import {
@@ -21,6 +21,8 @@ export function TopBar() {
   const teamMembers = usePersonaStore((s) => s.teamMembers);
   const cloudSyncConfig = usePersonaStore((s) => s.cloudSyncConfig);
   const cloudSyncStatus = usePersonaStore((s) => s.cloudSyncStatus);
+  const authUser = usePersonaStore((s) => s.authUser);
+  const logout = usePersonaStore((s) => s.logout);
   const setCloudSyncModalOpen = usePersonaStore((s) => s.setCloudSyncModalOpen);
   const setActiveTab = usePersonaStore((s) => s.setActiveTab);
   const deletePersona = usePersonaStore((s) => s.deletePersona);
@@ -149,9 +151,11 @@ export function TopBar() {
           >
             <Cloud className="h-3.5 w-3.5 text-indigo-400" />
             <span className="hidden sm:inline">
-              {cloudSyncConfig.provider === 'none'
+              {cloudSyncConfig.mode === 'local'
                 ? t.v3.sync.topBarLocal
-                : t.v3.sync.topBarLabel}
+                : cloudSyncConfig.autoPushEnabled
+                  ? t.v3.sync.topBarAutoPush
+                  : t.v3.sync.topBarRemote}
             </span>
             <span
               className={`h-1.5 w-1.5 rounded-full ${
@@ -159,7 +163,7 @@ export function TopBar() {
                   ? 'animate-pulse bg-amber-400'
                   : cloudSyncStatus === 'error'
                     ? 'bg-red-400'
-                    : cloudSyncConfig.provider !== 'none'
+                    : cloudSyncConfig.mode === 'remote'
                       ? 'bg-emerald-400'
                       : 'bg-zinc-600'
               }`}
@@ -225,6 +229,31 @@ export function TopBar() {
               </button>
             ))}
           </div>
+
+          {authUser && (
+            <div className="flex items-center gap-1.5 border-l border-zinc-800 pl-2">
+              {authUser.avatarUrl ? (
+                <img
+                  src={authUser.avatarUrl}
+                  alt={authUser.name}
+                  referrerPolicy="no-referrer"
+                  className="h-6 w-6 rounded-full border border-zinc-700 object-cover"
+                />
+              ) : (
+                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-zinc-700 bg-zinc-800 text-[10px] font-semibold text-zinc-200">
+                  {authUser.name.slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => void logout()}
+                title={`${authUser.email} — ${t.v3.auth.signOut}`}
+                className="inline-flex items-center rounded-md border border-zinc-800 bg-zinc-950/70 p-1.5 text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-100"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </div>
       </header>
 

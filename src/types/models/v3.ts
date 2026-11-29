@@ -113,17 +113,26 @@ export interface CopilotRunRecord {
   createdAt: number;
 }
 
-/** V3: Cloud Sync (Local-first + Optional REST/Supabase Adapter) */
-export type CloudSyncProvider = 'none' | 'supabase-rest' | 'custom-rest';
+/** Auth: Google Sign-In + Single Active Session */
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  avatarUrl: string | null;
+  plan: 'free' | 'pro';
+}
+
+/** V3: Cloud Sync (Local-first + Remote Hybrid Sync with Scheduled Push) */
+export type CloudSyncMode = 'local' | 'remote';
+
+export type PushScheduleIntervalMinutes = 0 | 5 | 15 | 30 | 60;
 
 export type CloudSyncStatus = 'idle' | 'syncing' | 'synced' | 'error';
 
 export interface CloudSyncConfig {
-  provider: CloudSyncProvider;
-  endpointUrl: string;
-  apiKey: string;
-  tableName: string;
-  workspaceKey: string;
+  mode: CloudSyncMode;
+  autoPushEnabled: boolean;
+  pushIntervalMinutes: PushScheduleIntervalMinutes;
   includeMedia: boolean;
 }
 

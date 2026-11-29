@@ -46,24 +46,20 @@ export function parseCloudSyncConfig(raw?: string): CloudSyncConfig {
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed)) return { ...DEFAULT_CLOUD_SYNC_CONFIG };
-    const provider =
-      parsed.provider === 'supabase-rest' ||
-      parsed.provider === 'custom-rest' ||
-      parsed.provider === 'none'
-        ? parsed.provider
-        : DEFAULT_CLOUD_SYNC_CONFIG.provider;
+    const mode = parsed.mode === 'remote' || parsed.mode === 'local' ? parsed.mode : 'local';
+    const rawInterval = Number(parsed.pushIntervalMinutes);
+    const pushIntervalMinutes =
+      rawInterval === 0 ||
+      rawInterval === 5 ||
+      rawInterval === 15 ||
+      rawInterval === 30 ||
+      rawInterval === 60
+        ? rawInterval
+        : DEFAULT_CLOUD_SYNC_CONFIG.pushIntervalMinutes;
     return {
-      provider,
-      endpointUrl: typeof parsed.endpointUrl === 'string' ? parsed.endpointUrl : '',
-      apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
-      tableName:
-        typeof parsed.tableName === 'string' && parsed.tableName.trim()
-          ? parsed.tableName
-          : DEFAULT_CLOUD_SYNC_CONFIG.tableName,
-      workspaceKey:
-        typeof parsed.workspaceKey === 'string' && parsed.workspaceKey.trim()
-          ? parsed.workspaceKey
-          : DEFAULT_CLOUD_SYNC_CONFIG.workspaceKey,
+      mode,
+      autoPushEnabled: Boolean(parsed.autoPushEnabled),
+      pushIntervalMinutes,
       includeMedia: Boolean(parsed.includeMedia),
     };
   } catch {

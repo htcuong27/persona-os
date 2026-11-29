@@ -36,8 +36,8 @@ class PersonaOSDatabase extends Dexie {
   teamMembers!: EntityTable<TeamMember, 'id'>;
   copilotRuns!: EntityTable<CopilotRunRecord, 'id'>;
 
-  constructor() {
-    super('PersonaOSDB');
+  constructor(name = 'PersonaOSDB') {
+    super(name);
     this.version(1).stores({
       personas: 'id, updatedAt, createdAt',
       vaultItems: 'id, personaId, type, [personaId+type], updatedAt',
@@ -74,4 +74,17 @@ class PersonaOSDatabase extends Dexie {
   }
 }
 
-export const db = new PersonaOSDatabase();
+let activeDbName = 'PersonaOSDB';
+export let db = new PersonaOSDatabase(activeDbName);
+
+/**
+ * Switch the active IndexedDB instance to isolate each Google account's Studio.
+ */
+export function switchUserDatabase(userId: string | null): void {
+  const safeId = userId ? userId.replace(/[^a-zA-Z0-9_-]/g, '_') : '';
+  const nextName = safeId ? `PersonaOSDB_${safeId}` : 'PersonaOSDB';
+  if (nextName === activeDbName) return;
+  db.close();
+  activeDbName = nextName;
+  db = new PersonaOSDatabase(nextName);
+}

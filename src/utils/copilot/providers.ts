@@ -1,10 +1,68 @@
 import type { CopilotSettings } from '../../types/models';
 import { isRecord } from './types';
 
+interface ProxyResult {
+  handled: boolean;
+  text?: string;
+}
+
+async function tryWorkerCopilotProxy(
+  provider: 'gemini' | 'openai-compatible',
+  settings: CopilotSettings,
+  prompt: string,
+): Promise<ProxyResult> {
+  if (typeof window === 'undefined' || !window.location.origin.startsWith('http')) {
+    return { handled: false };
+  }
+
+  let response: Response;
+  try {
+    response = await fetch('/api/copilot', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        provider,
+        prompt,
+        model: settings.model.trim(),
+        apiKey: settings.apiKey.trim(),
+        baseUrl: settings.baseUrl?.trim() ?? '',
+      }),
+    });
+  } catch {
+    return { handled: false };
+  }
+
+  const contentType = response.headers.get('Content-Type') ?? '';
+  // Under local `vite dev` without Wrangler, `/api/copilot` returns 404 or index.html
+  if (response.status === 404 || !contentType.includes('application/json')) {
+    return { handled: false };
+  }
+
+  const data: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    const errMsg =
+      isRecord(data) && typeof data.error === 'string'
+        ? data.error
+        : `Copilot proxy error (${response.status})`;
+    throw new Error(errMsg);
+  }
+
+  if (isRecord(data) && typeof data.text === 'string') {
+    return { handled: true, text: data.text };
+  }
+
+  throw new Error('Unexpected Copilot proxy response shape.');
+}
+
 export async function callGeminiApi(
   settings: CopilotSettings,
   prompt: string,
 ): Promise<string> {
+  const proxyResult = await tryWorkerCopilotProxy('gemini', settings, prompt);
+  if (proxyResult.handled && typeof proxyResult.text === 'string') {
+    return proxyResult.text;
+  }
+
   const apiKey = settings.apiKey.trim();
   if (!apiKey) {
     throw new Error('Missing Gemini API key.');
@@ -48,6 +106,11 @@ export async function callOpenAICompatibleApi(
   settings: CopilotSettings,
   prompt: string,
 ): Promise<string> {
+  const proxyResult = await tryWorkerCopilotProxy('openai-compatible', settings, prompt);
+  if (proxyResult.handled && typeof proxyResult.text === 'string') {
+    return proxyResult.text;
+  }
+
   const apiKey = settings.apiKey.trim();
   if (!apiKey) {
     throw new Error('Missing OpenAI-compatible API key.');

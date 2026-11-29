@@ -3,6 +3,7 @@ import type {
   Activity,
   ActivityShot,
   AspectRatio,
+  AuthUser,
   ChannelPublishEntry,
   CharacterSheetTag,
   CloudSyncConfig,
@@ -301,6 +302,17 @@ export interface V3Slice {
   cloudSyncLogs: CloudSyncLog[];
   cloudSyncModalOpen: boolean;
 
+  authUser: AuthUser | null;
+  authChecked: boolean;
+  authOAuthConfigured: boolean;
+  authWorkerAvailable: boolean;
+  sessionRevoked: boolean;
+
+  checkAuthSession: () => Promise<void>;
+  logout: () => Promise<void>;
+  handleSessionRevoked: () => void;
+  enterLocalDevMode: () => Promise<void>;
+
   setCloudSyncModalOpen: (open: boolean) => void;
   setActiveMember: (memberId: string) => Promise<void>;
   addTeamMember: (input: TeamMemberInput) => Promise<void>;
@@ -324,7 +336,7 @@ export interface V3Slice {
 
   updateCloudSyncConfig: (patch: Partial<CloudSyncConfig>) => Promise<void>;
   testCloudSyncConnection: () => Promise<boolean>;
-  pushPersonaToCloud: () => Promise<boolean>;
+  pushPersonaToCloud: (options?: { silent?: boolean }) => Promise<boolean>;
   pullPersonaFromCloud: () => Promise<boolean>;
 }
 

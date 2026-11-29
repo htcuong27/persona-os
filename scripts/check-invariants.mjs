@@ -51,7 +51,11 @@ function fail(filePath, line, rule, detail) {
   violations.push(`[${rule}] ${loc} — ${detail}`);
 }
 
-const tsFiles = walk(SRC_DIR, ['.ts', '.tsx']);
+const tsFiles = [
+  ...walk(SRC_DIR, ['.ts', '.tsx']),
+  ...walk(path.join(ROOT, 'worker'), ['.ts']),
+  ...walk(path.join(ROOT, 'functions'), ['.ts']),
+];
 
 const TS_SUPPRESS_RE = /@ts-(ignore|expect-error)\b/;
 const EXPLICIT_ANY_RE = /(:\s*any\b|\bas\s+any\b|<any>|any\[\])/;

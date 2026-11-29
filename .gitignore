@@ -26,6 +26,8 @@ lerna-debug.log*
 .env.*
 !.env.example
 *.local
+.dev.vars
+.wrangler/
 
 # Editor / IDE
 .vscode/*

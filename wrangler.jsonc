@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "persona-os-studio",
+  "compatibility_date": "2026-11-29",
+  "pages_build_output_dir": "./dist",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "persona-os-db",
+      "database_id": "8add5a69-d544-4889-9e48-1e08ec4815be",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "SUPABASE_STORAGE_BUCKET": "persona-os-media"
+  }
+}

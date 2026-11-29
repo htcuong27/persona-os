@@ -40,6 +40,243 @@
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
+/* ==========================================================================
+   Landing Page 3D & Compositor-Friendly Animations
+   ========================================================================== */
+
+.landing-perspective {
+  perspective: 1200px;
+}
+
+.landing-preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.landing-layer-back {
+  transform: translateZ(-40px);
+}
+
+.landing-layer-mid {
+  transform: translateZ(36px);
+}
+
+.landing-layer-front {
+  transform: translateZ(56px);
+}
+
+.landing-layer-top {
+  transform: translateZ(76px);
+}
+
+.landing-marquee-mask {
+  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+}
+
+.landing-spotlight-card {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.landing-spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms ease-out;
+  background: radial-gradient(
+    420px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(129, 140, 248, 0.18),
+    rgba(167, 139, 250, 0.06) 40%,
+    transparent 70%
+  );
+}
+
+.landing-spotlight-card:hover::before {
+  opacity: 1;
+}
+
+@keyframes landing-float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes landing-float-3d-front {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 56px);
+  }
+  50% {
+    transform: translate3d(0, -8px, 64px);
+  }
+}
+
+@keyframes landing-float-3d-top {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 76px);
+  }
+  50% {
+    transform: translate3d(0, 9px, 84px);
+  }
+}
+
+@keyframes landing-float-3d-mid {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 36px);
+  }
+  50% {
+    transform: translate3d(0, -6px, 42px);
+  }
+}
+
+@keyframes landing-scanline {
+  0% {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.75;
+  }
+  85% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(420%);
+    opacity: 0;
+  }
+}
+
+@keyframes landing-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes landing-shimmer {
+  0% {
+    transform: translateX(-140%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+@keyframes landing-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes landing-hero-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes landing-scroll-reveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-hero-stagger {
+    animation: landing-hero-enter 720ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .landing-float-slow {
+    animation: landing-float-slow 6.5s ease-in-out infinite;
+  }
+
+  .landing-float-3d-front {
+    animation: landing-float-3d-front 5.8s ease-in-out infinite;
+  }
+
+  .landing-float-3d-top {
+    animation: landing-float-3d-top 6.4s ease-in-out infinite;
+  }
+
+  .landing-float-3d-mid {
+    animation: landing-float-3d-mid 5.2s ease-in-out infinite;
+  }
+
+  .landing-scanline {
+    animation: landing-scanline 4.2s ease-in-out infinite;
+  }
+
+  .landing-marquee-track {
+    animation: landing-marquee 30s linear infinite;
+  }
+
+  .landing-marquee-track:hover {
+    animation-play-state: paused;
+  }
+
+  .landing-orbit-slow {
+    animation: landing-orbit 22s linear infinite;
+  }
+
+  .landing-cta-shine::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.45),
+      transparent
+    );
+    animation: landing-shimmer 4.5s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    .landing-scroll-reveal {
+      animation: landing-scroll-reveal auto linear backwards;
+      animation-timeline: view();
+      animation-range: entry 5% entry 42%;
+    }
+  }
+}
+
+.landing-motion-paused .landing-float-slow,
+.landing-motion-paused .landing-float-3d-front,
+.landing-motion-paused .landing-float-3d-top,
+.landing-motion-paused .landing-float-3d-mid,
+.landing-motion-paused .landing-scanline,
+.landing-motion-paused .landing-marquee-track,
+.landing-motion-paused .landing-orbit-slow,
+.landing-motion-paused .landing-cta-shine::after {
+  animation-play-state: paused !important;
+}
+
 @media print {
   @page {
     size: A4 portrait;
