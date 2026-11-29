@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "check": "node scripts/check-invariants.mjs",
+    "build": "vite build --logLevel warn",
+    "verify": "npm run typecheck && npm run check && npm run build",
     "preview": "vite preview"
   },
   "dependencies": {
