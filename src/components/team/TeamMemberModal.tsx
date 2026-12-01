@@ -82,7 +82,7 @@ export function TeamMemberModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t.v3.team.namePlaceholder}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -96,7 +96,7 @@ export function TeamMemberModal({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@studio.ai"
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -112,7 +112,7 @@ export function TeamMemberModal({
                   onClick={() => setRole(r)}
                   className={`rounded-lg border p-2.5 text-left transition-colors ${
                     role === r
-                      ? 'border-indigo-500 bg-indigo-500/12 text-zinc-100'
+                      ? 'border-cyan-500 bg-cyan-500/12 text-zinc-100'
                       : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700'
                   }`}
                 >
@@ -160,7 +160,7 @@ export function TeamMemberModal({
             type="button"
             disabled={!name.trim()}
             onClick={() => void handleSave()}
-            className="rounded-md bg-indigo-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-40"
+            className="rounded-md bg-cyan-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400 disabled:opacity-40"
           >
             {editingMember ? t.common.save : t.common.create}
           </button>

@@ -35,7 +35,7 @@ export const TeamRosterPanel = memo(function TeamRosterPanel({
               key={member.id}
               className={`rounded-xl border p-4 ${
                 isCurrent
-                  ? 'border-indigo-500/50 bg-indigo-500/8'
+                  ? 'border-cyan-500/50 bg-cyan-500/8'
                   : 'border-zinc-800 bg-zinc-900/50'
               }`}
             >
@@ -73,7 +73,7 @@ export const TeamRosterPanel = memo(function TeamRosterPanel({
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     isCurrent
                       ? 'bg-emerald-500/15 text-emerald-300'
-                      : 'border border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-indigo-500/50 hover:text-indigo-200'
+                      : 'border border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-200'
                   }`}
                 >
                   <UserCheck className="h-3 w-3" />
@@ -107,7 +107,7 @@ export const TeamRosterPanel = memo(function TeamRosterPanel({
 
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
         <h3 className="mb-3 flex items-center gap-2 text-xs font-semibold text-zinc-200">
-          <Shield className="h-3.5 w-3.5 text-indigo-400" />
+          <Shield className="h-3.5 w-3.5 text-cyan-400" />
           {t.v3.team.permissionMatrixTitle}
         </h3>
         <div className="overflow-x-auto">

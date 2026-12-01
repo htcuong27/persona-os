@@ -81,5 +81,8 @@ export const VI_PLANNER: PlannerTranslations = {
     deleteRoutineTitle: 'Xóa Routine Template?',
     deleteRoutineDescription: (title) =>
       `Xóa mẫu Routine "${title}"? Các hoạt động đã tạo trước đó vẫn giữ nguyên.`,
+    quickAddPlaceholder: '+ Thêm nhanh hoạt động hôm nay (gõ tiêu đề rồi nhấn Enter)...',
+    quickAddButton: 'Thêm nhanh',
+    kanbanQuickAddPlaceholder: '+ Thêm nhanh (Enter)...',
   },
 };

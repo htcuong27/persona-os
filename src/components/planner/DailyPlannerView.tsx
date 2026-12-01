@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import {
   Calendar,
   CalendarClock,
@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
-import type { Activity, PlannerViewMode } from '../../types/models';
+import type { Activity, PlannerViewMode, ProductionStatus } from '../../types/models';
 import { getTodayDateString, shiftDateString, shiftMonthString } from '../../utils/format';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ActivityCard } from './ActivityCard';
@@ -41,6 +41,7 @@ export function DailyPlannerView() {
   const setSelectedDate = usePersonaStore((s) => s.setSelectedDate);
   const setPlannerViewMode = usePersonaStore((s) => s.setPlannerViewMode);
   const openActivityInStudio = usePersonaStore((s) => s.openActivityInStudio);
+  const addActivity = usePersonaStore((s) => s.addActivity);
   const updateActivity = usePersonaStore((s) => s.updateActivity);
   const deleteActivity = usePersonaStore((s) => s.deleteActivity);
   const setProductionStatus = usePersonaStore((s) => s.setProductionStatus);
@@ -54,6 +55,8 @@ export function DailyPlannerView() {
   const [modalDate, setModalDate] = useState(selectedDate);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Activity | null>(null);
+  const [quickTitle, setQuickTitle] = useState('');
+  const [isQuickAdding, setIsQuickAdding] = useState(false);
 
   const vaultMap = useMemo(
     () => new Map(vaultItems.map((item) => [item.id, item])),
@@ -94,6 +97,54 @@ export function DailyPlannerView() {
     setEditingActivity(null);
     setModalDate(date);
     setModalOpen(true);
+  };
+
+  const computeNextTimeSlot = (dateStr: string): string => {
+    const slots = activities
+      .filter((a) => a.date === dateStr)
+      .map((a) => a.timeSlot)
+      .sort();
+    const last = slots[slots.length - 1];
+    if (!last) return '09:00';
+    const [hh] = last.split(':').map(Number);
+    if (!Number.isFinite(hh)) return '09:00';
+    const nextHour = Math.min(22, hh + 1);
+    return `${String(nextHour).padStart(2, '0')}:00`;
+  };
+
+  const handleDailyQuickAdd = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = quickTitle.trim();
+    if (!trimmed || isQuickAdding) return;
+    setIsQuickAdding(true);
+    try {
+      await addActivity({
+        date: selectedDate,
+        timeSlot: computeNextTimeSlot(selectedDate),
+        title: trimmed,
+        aspectRatio: '9:16',
+      });
+      setQuickTitle('');
+    } finally {
+      setIsQuickAdding(false);
+    }
+  };
+
+  const handleKanbanQuickAdd = async (
+    title: string,
+    status: ProductionStatus,
+    storyArcId?: string,
+  ) => {
+    const created = await addActivity({
+      date: selectedDate,
+      timeSlot: computeNextTimeSlot(selectedDate),
+      title,
+      storyArcId,
+      aspectRatio: '9:16',
+    });
+    if (created && status !== 'idea') {
+      await setProductionStatus(created.id, status);
+    }
   };
 
   return (
@@ -153,7 +204,7 @@ export function DailyPlannerView() {
               type="button"
               disabled={isAutomationRunning}
               onClick={() => void runAutoPlanHorizonNow()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-3 py-1.5 text-xs font-medium text-indigo-200 transition-colors hover:bg-indigo-500/25 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-200 transition-colors hover:bg-cyan-400/25 disabled:opacity-50"
             >
               <Zap className="h-3.5 w-3.5" />
               {t.automation.inline.autoFillWeekButton}
@@ -162,7 +213,7 @@ export function DailyPlannerView() {
             <button
               type="button"
               onClick={() => openNewModalForDate(selectedDate)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
+              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
             >
               <Plus className="h-3.5 w-3.5" />
               {t.planner.addActivity}
@@ -181,7 +232,7 @@ export function DailyPlannerView() {
                   onClick={() => void setPlannerViewMode(mode)}
                   className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                     active
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-cyan-500 font-semibold text-zinc-950'
                       : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
                   }`}
                 >
@@ -204,7 +255,7 @@ export function DailyPlannerView() {
                     onClick={() => void setSelectedDate(dateStr)}
                     className={`rounded-md border px-2 py-1 font-mono-code text-[11px] transition-colors ${
                       isSelected
-                        ? 'border-indigo-500/60 bg-indigo-500/15 text-indigo-200'
+                        ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-200'
                         : 'border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                     }`}
                   >
@@ -218,6 +269,27 @@ export function DailyPlannerView() {
 
         {plannerViewMode === 'day' && (
           <>
+            <form
+              onSubmit={(e) => void handleDailyQuickAdd(e)}
+              className="flex items-center gap-2 rounded-lg border border-zinc-800/90 bg-zinc-900/50 p-1.5"
+            >
+              <input
+                type="text"
+                value={quickTitle}
+                onChange={(e) => setQuickTitle(e.target.value)}
+                placeholder={t.planner.quickAddPlaceholder}
+                className="min-w-0 flex-1 bg-transparent px-2.5 py-1 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!quickTitle.trim() || isQuickAdding}
+                className="inline-flex shrink-0 items-center gap-1 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {t.planner.quickAddButton}
+              </button>
+            </form>
+
             <ContinuityRecallBanner activities={activities} maxItems={3} />
 
             {dayActivities.length === 0 ? (
@@ -230,7 +302,7 @@ export function DailyPlannerView() {
                 <button
                   type="button"
                   onClick={() => openNewModalForDate(selectedDate)}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-500"
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   {t.planner.addActivity}
@@ -306,6 +378,7 @@ export function DailyPlannerView() {
             activities={activities}
             storyArcs={storyArcs}
             onChangeStatus={(id, status) => void setProductionStatus(id, status)}
+            onQuickAdd={handleKanbanQuickAdd}
             onOpenStudio={openActivityInStudio}
             onEditActivity={(target) => {
               setEditingActivity(target);

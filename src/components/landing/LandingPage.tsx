@@ -80,28 +80,28 @@ export function LandingPage() {
     {
       icon: UserCheck,
       tag: 'DNA · v4',
-      accent: 'from-indigo-500/20 to-violet-500/5 border-indigo-500/30 text-indigo-300',
+      accent: 'from-cyan-500/20 to-teal-500/5 border-cyan-500/30 text-cyan-300',
       title: t.v3.auth.feature1Title,
       desc: t.v3.auth.feature1Desc,
     },
     {
       icon: Clapperboard,
       tag: '9:16 · NLE',
-      accent: 'from-violet-500/20 to-fuchsia-500/5 border-violet-500/30 text-violet-300',
+      accent: 'from-teal-500/20 to-cyan-500/5 border-teal-500/30 text-teal-300',
       title: t.v3.auth.feature2Title,
       desc: t.v3.auth.feature2Desc,
     },
     {
       icon: BookOpen,
       tag: 'MEMORY · AI',
-      accent: 'from-sky-500/20 to-indigo-500/5 border-sky-500/30 text-sky-300',
+      accent: 'from-sky-500/20 to-cyan-500/5 border-sky-500/30 text-sky-300',
       title: t.v3.auth.feature3Title,
       desc: t.v3.auth.feature3Desc,
     },
     {
       icon: Cloud,
       tag: 'GZIP · SYNC',
-      accent: 'from-emerald-500/20 to-sky-500/5 border-emerald-500/30 text-emerald-300',
+      accent: 'from-emerald-500/20 to-cyan-500/5 border-emerald-500/30 text-emerald-300',
       title: t.v3.auth.feature4Title,
       desc: t.v3.auth.feature4Desc,
     },
@@ -115,7 +115,7 @@ export function LandingPage() {
       title: landing.pipelineStep1Title,
       desc: landing.pipelineStep1Desc,
       bullets: landing.pipelineStep1Bullets,
-      color: 'indigo',
+      color: 'cyan',
       metric: 'Story Arcs · 5 Views',
     },
     {
@@ -125,7 +125,7 @@ export function LandingPage() {
       title: landing.pipelineStep2Title,
       desc: landing.pipelineStep2Desc,
       bullets: landing.pipelineStep2Bullets,
-      color: 'violet',
+      color: 'teal',
       metric: 'Flux · Kling · Veo',
     },
     {
@@ -155,7 +155,7 @@ export function LandingPage() {
       {/* Layered ambient volumetric glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-0 h-[560px] bg-[radial-gradient(ellipse_70%_55%_at_50%_-10%,rgba(99,102,241,0.22),rgba(139,92,246,0.08)_45%,transparent_75%)]"
+        className="pointer-events-none fixed inset-x-0 top-0 z-0 h-[560px] bg-[radial-gradient(ellipse_70%_55%_at_50%_-10%,rgba(6,182,212,0.22),rgba(14,165,233,0.08)_45%,transparent_75%)]"
       />
 
       {/* Sticky Glassmorphic Header */}
@@ -164,7 +164,7 @@ export function LandingPage() {
           <a href="#top" className="flex items-center gap-2.5">
             <img src="/favicon.svg" alt="Persona OS" className="h-7 w-7 rounded-md" />
             <span className="text-sm font-semibold tracking-tight text-zinc-100">Persona OS</span>
-            <span className="hidden rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 font-mono-code text-[10px] font-medium text-indigo-300 sm:inline-flex">
+            <span className="hidden rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 font-mono-code text-[10px] font-medium text-cyan-300 sm:inline-flex">
               v3 Studio
             </span>
           </a>
@@ -203,7 +203,7 @@ export function LandingPage() {
                 onClick={() => void setLanguage('vi')}
                 className={`rounded px-2 py-1 font-medium transition-colors ${
                   language === 'vi'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-cyan-500 font-semibold text-zinc-950'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -214,7 +214,7 @@ export function LandingPage() {
                 onClick={() => void setLanguage('en')}
                 className={`rounded px-2 py-1 font-medium transition-colors ${
                   language === 'en'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-cyan-500 font-semibold text-zinc-950'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -226,7 +226,7 @@ export function LandingPage() {
               type="button"
               onClick={startGoogleSignIn}
               disabled={googleDisabled}
-              className="hidden items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm shadow-indigo-500/30 transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50 sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 shadow-sm shadow-cyan-500/30 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50 sm:inline-flex"
             >
               <span>{landing.quickSignIn}</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -262,10 +262,10 @@ export function LandingPage() {
             )}
 
             <div
-              className="landing-hero-stagger mb-5 inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3.5 py-1.5 text-[11px] font-medium text-indigo-200 shadow-[0_0_24px_rgba(99,102,241,0.2)] backdrop-blur-md"
+              className="landing-hero-stagger mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-1.5 text-[11px] font-medium text-cyan-200 shadow-[0_0_24px_rgba(6,182,212,0.2)] backdrop-blur-md"
               style={{ animationDelay: '0ms' }}
             >
-              <Sparkles className="h-3.5 w-3.5 text-indigo-300" />
+              <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
               <span>{t.v3.auth.badge}</span>
             </div>
 
@@ -274,7 +274,7 @@ export function LandingPage() {
               style={{ animationDelay: '90ms' }}
             >
               {t.v3.auth.heroTitle}{' '}
-              <span className="bg-gradient-to-r from-indigo-300 via-violet-300 to-sky-300 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-cyan-300 via-teal-200 to-sky-300 bg-clip-text text-transparent">
                 {t.v3.auth.heroHighlight}
               </span>
             </h1>
@@ -296,7 +296,7 @@ export function LandingPage() {
                   type="button"
                   onClick={startGoogleSignIn}
                   disabled={googleDisabled}
-                  className="landing-cta-shine relative inline-flex items-center gap-3 overflow-hidden rounded-xl border border-white/80 bg-white px-6 py-3.5 text-sm font-semibold text-zinc-950 shadow-[0_12px_40px_-10px_rgba(129,140,248,0.65)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="landing-cta-shine relative inline-flex items-center gap-3 overflow-hidden rounded-xl border border-white/80 bg-white px-6 py-3.5 text-sm font-semibold text-zinc-950 shadow-[0_12px_40px_-10px_rgba(34,211,238,0.65)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <GoogleLogo />
                   <span>{t.v3.auth.ctaGoogle}</span>
@@ -306,10 +306,10 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={() => void enterLocalDevMode()}
-                    className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/90 bg-zinc-900/90 px-4 py-3.5 text-xs font-medium text-zinc-200 backdrop-blur-md transition-colors hover:border-indigo-400/60 hover:bg-zinc-800/90"
+                    className="inline-flex items-center gap-2 rounded-xl border border-zinc-700/90 bg-zinc-900/90 px-4 py-3.5 text-xs font-medium text-zinc-200 backdrop-blur-md transition-colors hover:border-cyan-400/60 hover:bg-zinc-800/90"
                   >
                     <span>{t.v3.auth.ctaLocalDev}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-indigo-300" />
+                    <ArrowRight className="h-3.5 w-3.5 text-cyan-300" />
                   </button>
                 )}
               </div>
@@ -350,7 +350,7 @@ export function LandingPage() {
                   key={`${item}-${idx}`}
                   className="inline-flex items-center gap-2 rounded-full border border-zinc-800/90 bg-zinc-900/70 px-4 py-1.5 font-mono-code text-xs text-zinc-300"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-indigo-400/80" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-400/80" />
                   {item}
                 </span>
               ))}
@@ -361,7 +361,7 @@ export function LandingPage() {
         {/* 3D TILT FEATURE BENTO GRID */}
         <section id="features" className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-6 sm:py-24">
           <div className="landing-scroll-reveal mx-auto max-w-2xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 font-mono-code text-[10px] font-medium tracking-wider text-indigo-300 uppercase">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 font-mono-code text-[10px] font-medium tracking-wider text-cyan-300 uppercase">
               {landing.featuresEyebrow}
             </span>
             <h2 className="mt-4 text-2xl font-bold tracking-tight text-zinc-100 sm:text-4xl">
@@ -377,7 +377,7 @@ export function LandingPage() {
               <div key={title} className="landing-scroll-reveal">
                 <Tilt3DCard
                   disabled={motionPaused}
-                  className="group flex h-full flex-col justify-between rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-5 backdrop-blur-xl hover:border-indigo-500/40"
+                  className="group flex h-full flex-col justify-between rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-5 backdrop-blur-xl hover:border-cyan-500/40"
                 >
                   <div>
                     <div className="mb-4 flex items-center justify-between">
@@ -394,7 +394,7 @@ export function LandingPage() {
                     <p className="mt-2 text-xs leading-relaxed text-zinc-400">{desc}</p>
                   </div>
 
-                  <div className="mt-5 h-px w-full bg-gradient-to-r from-indigo-500/40 via-zinc-800 to-transparent" />
+                  <div className="mt-5 h-px w-full bg-gradient-to-r from-cyan-500/40 via-zinc-800 to-transparent" />
                 </Tilt3DCard>
               </div>
             ))}
@@ -404,7 +404,7 @@ export function LandingPage() {
         {/* INTERACTIVE 3-STAGE STUDIO PIPELINE */}
         <section id="pipeline" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-6 sm:py-24">
           <div className="landing-scroll-reveal mx-auto max-w-2xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/30 bg-violet-500/10 px-3 py-1 font-mono-code text-[10px] font-medium tracking-wider text-violet-300 uppercase">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 font-mono-code text-[10px] font-medium tracking-wider text-teal-300 uppercase">
               {landing.pipelineEyebrow}
             </span>
             <h2 className="mt-4 text-2xl font-bold tracking-tight text-zinc-100 sm:text-4xl">
@@ -428,14 +428,14 @@ export function LandingPage() {
                     onClick={() => setActiveStageIndex(stage.index)}
                     className={`group flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition-all duration-200 ${
                       isActive
-                        ? 'border-indigo-400/60 bg-indigo-500/12 shadow-[0_12px_36px_-14px_rgba(99,102,241,0.45)]'
+                        ? 'border-cyan-400/60 bg-cyan-500/12 shadow-[0_12px_36px_-14px_rgba(6,182,212,0.45)]'
                         : 'border-zinc-800/90 bg-zinc-900/55 hover:border-zinc-700 hover:bg-zinc-900/80'
                     }`}
                   >
                     <div
                       className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                         isActive
-                          ? 'border-indigo-400/50 bg-indigo-500/20 text-indigo-200'
+                          ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-200'
                           : 'border-zinc-800 bg-zinc-950 text-zinc-400 group-hover:text-zinc-200'
                       }`}
                     >
@@ -443,7 +443,7 @@ export function LandingPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono-code text-[10px] font-semibold tracking-wider text-indigo-300">
+                        <span className="font-mono-code text-[10px] font-semibold tracking-wider text-cyan-300">
                           {stage.tag}
                         </span>
                         <span className="font-mono-code text-[10px] text-zinc-500">
@@ -465,11 +465,11 @@ export function LandingPage() {
               <Tilt3DCard
                 disabled={motionPaused}
                 maxTilt={5}
-                className="flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-zinc-800/90 bg-gradient-to-br from-zinc-900/90 via-zinc-900/75 to-indigo-950/35 p-6 shadow-2xl backdrop-blur-xl sm:p-8"
+                className="flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-zinc-800/90 bg-gradient-to-br from-zinc-900/90 via-zinc-900/75 to-cyan-950/35 p-6 shadow-2xl backdrop-blur-xl sm:p-8"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3 py-1 font-mono-code text-[11px] font-semibold text-indigo-200">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 font-mono-code text-[11px] font-semibold text-cyan-200">
                       <activeStage.icon className="h-3.5 w-3.5" />
                       {activeStage.tag}
                     </span>
@@ -504,7 +504,7 @@ export function LandingPage() {
                     <div
                       key={step}
                       className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-                        step <= activeStageIndex ? 'bg-indigo-500' : 'bg-zinc-800'
+                        step <= activeStageIndex ? 'bg-cyan-500' : 'bg-zinc-800'
                       }`}
                     />
                   ))}
@@ -520,9 +520,9 @@ export function LandingPage() {
             <Tilt3DCard
               disabled={motionPaused}
               maxTilt={4}
-              className="relative overflow-hidden rounded-3xl border border-indigo-500/35 bg-gradient-to-br from-indigo-950/60 via-zinc-900/90 to-violet-950/50 px-6 py-12 text-center shadow-[0_24px_80px_-24px_rgba(99,102,241,0.45)] backdrop-blur-xl sm:px-12 sm:py-16"
+              className="relative overflow-hidden rounded-3xl border border-cyan-500/35 bg-gradient-to-br from-cyan-950/55 via-zinc-900/90 to-sky-950/45 px-6 py-12 text-center shadow-[0_24px_80px_-24px_rgba(6,182,212,0.45)] backdrop-blur-xl sm:px-12 sm:py-16"
             >
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-3 py-1 font-mono-code text-[10px] font-semibold tracking-wider text-indigo-200 uppercase">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 font-mono-code text-[10px] font-semibold tracking-wider text-cyan-200 uppercase">
                 <Sparkles className="h-3 w-3" />
                 {landing.ctaSectionEyebrow}
               </span>
@@ -539,7 +539,7 @@ export function LandingPage() {
                   type="button"
                   onClick={startGoogleSignIn}
                   disabled={googleDisabled}
-                  className="landing-cta-shine relative inline-flex items-center gap-3 overflow-hidden rounded-xl border border-white/80 bg-white px-6 py-3.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-indigo-500/25 transition-transform duration-200 hover:-translate-y-0.5 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="landing-cta-shine relative inline-flex items-center gap-3 overflow-hidden rounded-xl border border-white/80 bg-white px-6 py-3.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-cyan-500/25 transition-transform duration-200 hover:-translate-y-0.5 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <GoogleLogo />
                   <span>{t.v3.auth.ctaGoogle}</span>
@@ -549,10 +549,10 @@ export function LandingPage() {
                   <button
                     type="button"
                     onClick={() => void enterLocalDevMode()}
-                    className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950/80 px-5 py-3.5 text-xs font-medium text-zinc-200 transition-colors hover:border-indigo-400/60 hover:text-white"
+                    className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950/80 px-5 py-3.5 text-xs font-medium text-zinc-200 transition-colors hover:border-cyan-400/60 hover:text-white"
                   >
                     <span>{t.v3.auth.ctaLocalDev}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-indigo-300" />
+                    <ArrowRight className="h-3.5 w-3.5 text-cyan-300" />
                   </button>
                 )}
               </div>

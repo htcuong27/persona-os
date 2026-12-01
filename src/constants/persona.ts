@@ -155,9 +155,9 @@ export const PUSH_SCHEDULE_INTERVALS: readonly PushScheduleIntervalMinutes[] = [
 ];
 
 export const TEAM_ROLE_STYLES: Record<TeamRole, string> = {
-  admin: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300',
+  admin: 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300',
   script: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-  'gen-ai': 'border-sky-500/40 bg-sky-500/15 text-sky-300',
+  'gen-ai': 'border-blue-500/40 bg-blue-500/15 text-blue-300',
   publisher: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
 };
 
@@ -171,9 +171,9 @@ export const WORKFLOW_STAGE_STYLES: Record<
     accent: 'text-amber-300',
   },
   'gen-ai': {
-    badge: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
-    headerBorder: 'border-t-2 border-t-sky-500/70',
-    accent: 'text-sky-300',
+    badge: 'border-blue-500/40 bg-blue-500/15 text-blue-300',
+    headerBorder: 'border-t-2 border-t-blue-500/70',
+    accent: 'text-blue-300',
   },
   publishing: {
     badge: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',

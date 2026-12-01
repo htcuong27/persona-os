@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type DragEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -6,6 +6,7 @@ import {
   ChevronUp,
   Download,
   Film,
+  GripVertical,
   Image as ImageIcon,
   Layers,
   Loader2,
@@ -13,10 +14,13 @@ import {
   RefreshCw,
   X,
 } from 'lucide-react';
+import { ACCEPTED_IMAGE_TYPES, DND_VAULT_ITEM } from '../../constants/dnd';
+import { saveMediaFile } from '../../db/mediaService';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { Activity, ActivityShot, Persona, VaultItem, VaultItemType } from '../../types/models';
 import { compileShotPrompt } from '../../utils/compilers';
+import { parseVaultItemPayload } from '../../utils/dndDrop';
 import { formatShotCode } from '../../utils/format';
 import {
   buildCompositeReferenceBoardPayload,
@@ -37,9 +41,9 @@ interface ActiveReferenceBoardProps {
 }
 
 const SLOT_BADGE_CLASSES: Record<VaultItemType, string> = {
-  'character-sheet': 'bg-indigo-600 text-white',
+  'character-sheet': 'bg-cyan-500 text-zinc-950 font-semibold',
   wardrobe: 'bg-emerald-600 text-white',
-  location: 'bg-sky-600 text-white',
+  location: 'bg-blue-600 text-white',
   prop: 'bg-amber-600 text-white',
   'supporting-cast': 'bg-purple-600 text-white',
 };
@@ -47,7 +51,7 @@ const SLOT_BADGE_CLASSES: Record<VaultItemType, string> = {
 const SOURCE_PILL_CLASSES: Record<ReferenceBoardSource, string> = {
   'persona-default': 'bg-zinc-800/90 text-zinc-300',
   activity: 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30',
-  'shot-override': 'bg-indigo-500/20 text-indigo-200 ring-1 ring-indigo-500/35',
+  'shot-override': 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-500/35',
 };
 
 export function ActiveReferenceBoard({
@@ -62,10 +66,13 @@ export function ActiveReferenceBoard({
   const syncInboundWebhookEventsNow = usePersonaStore((s) => s.syncInboundWebhookEventsNow);
   const toggleShotCharacterSheet = usePersonaStore((s) => s.toggleShotCharacterSheet);
   const toggleShotVaultItem = usePersonaStore((s) => s.toggleShotVaultItem);
+  const updateShot = usePersonaStore((s) => s.updateShot);
   const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
 
   const [collapsed, setCollapsed] = useState(false);
+  const [quickVaultOpen, setQuickVaultOpen] = useState(false);
+  const [isDragOverBoard, setIsDragOverBoard] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isSendingVideo, setIsSendingVideo] = useState(false);
@@ -164,20 +171,67 @@ export function ActiveReferenceBoard({
   };
 
   const missingLabels = videoGate.missing.map((key) => t.referenceBoard.gateMissing[key]).join(', ');
+  const activeSlotIds = useMemo(() => new Set(slots.map((s) => s.item.id)), [slots]);
+
+  const pinVaultItemToShot = async (item: VaultItem) => {
+    if (item.type === 'character-sheet') {
+      if (!shot.characterSheetIds.includes(item.id)) {
+        await toggleShotCharacterSheet(activity.id, shot.id, item.id);
+      }
+    } else if (!shot.vaultItemIds.includes(item.id)) {
+      await toggleShotVaultItem(activity.id, shot.id, item.id);
+    }
+    addToast(t.studio.droppedRefPinnedToast(item.name, shot.title), 'success');
+  };
+
+  const handleBoardDrop = async (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    setIsDragOverBoard(false);
+    const vaultPayload = parseVaultItemPayload(e.dataTransfer.getData(DND_VAULT_ITEM));
+    if (vaultPayload) {
+      const found = vaultItems.find((v) => v.id === vaultPayload.id);
+      if (found) {
+        await pinVaultItemToShot(found);
+      }
+      return;
+    }
+    const file = e.dataTransfer.files?.[0];
+    if (file && ACCEPTED_IMAGE_TYPES.includes(file.type)) {
+      try {
+        const saved = await saveMediaFile(persona.id, file);
+        await updateShot(activity.id, shot.id, { keyframeImageId: saved.id });
+        addToast(t.studio.droppedKeyframeToast(shot.title), 'success');
+      } catch (err) {
+        addToast(err instanceof Error ? err.message : t.inspector.uploadFailed, 'error');
+      }
+    }
+  };
 
   return (
-    <section className="mx-4 mt-3 rounded-xl border border-indigo-500/25 bg-zinc-900/55 px-3.5 py-2.5 shadow-sm">
+    <section
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!isDragOverBoard) setIsDragOverBoard(true);
+      }}
+      onDragLeave={() => setIsDragOverBoard(false)}
+      onDrop={(e) => void handleBoardDrop(e)}
+      className={`mx-4 mt-3 rounded-xl border px-3.5 py-2.5 shadow-sm transition-colors ${
+        isDragOverBoard
+          ? 'border-cyan-400 bg-cyan-500/10 ring-1 ring-cyan-400/50'
+          : 'border-cyan-500/25 bg-zinc-900/55'
+      }`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setCollapsed((prev) => !prev)}
           className="inline-flex items-center gap-1.5 text-left"
         >
-          <Layers className="h-3.5 w-3.5 text-indigo-400" />
+          <Layers className="h-3.5 w-3.5 text-cyan-400" />
           <span className="text-[11px] font-semibold tracking-wider text-zinc-200 uppercase">
             {t.referenceBoard.heading(totalVisualCount)}
           </span>
-          <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-indigo-300 ring-1 ring-indigo-500/30">
+          <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-cyan-300 ring-1 ring-cyan-500/30">
             {shotCode}
           </span>
           {collapsed ? (
@@ -188,11 +242,26 @@ export function ActiveReferenceBoard({
         </button>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {vaultItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setQuickVaultOpen((prev) => !prev)}
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                quickVaultOpen
+                  ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                  : 'border-zinc-700 bg-zinc-950 text-zinc-300 hover:border-cyan-500/50'
+              }`}
+            >
+              <GripVertical className="h-3 w-3 text-cyan-400" />
+              {t.referenceBoard.quickVaultButton}
+            </button>
+          )}
+
           <button
             type="button"
             disabled={!hasVisualRefs || isExporting}
             onClick={() => void handleExportComposite()}
-            className="inline-flex items-center gap-1 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-[11px] font-medium text-indigo-200 transition-colors hover:bg-indigo-500/25 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-400/25 disabled:cursor-not-allowed disabled:opacity-45"
           >
             {isExporting ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -242,7 +311,7 @@ export function ActiveReferenceBoard({
                 key={item.id}
                 onClick={() => void handleCopySlot(slot)}
                 title={`${slot} · ${item.name} — ${t.compiler.clickRefToCopyHint}`}
-                className="group relative flex w-28 shrink-0 cursor-pointer flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 transition-colors hover:border-indigo-500/60"
+                className="group relative flex w-28 shrink-0 cursor-pointer flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 transition-colors hover:border-cyan-500/60"
               >
                 <div className="relative h-24 w-full bg-zinc-900">
                   {item.referenceImageId ? (
@@ -338,7 +407,7 @@ export function ActiveReferenceBoard({
             <button
               type="button"
               onClick={onOpenPinPicker}
-              className="flex min-h-[138px] w-24 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-700 bg-zinc-950/50 px-2 text-zinc-400 transition-colors hover:border-indigo-500/70 hover:bg-indigo-500/10 hover:text-indigo-200"
+              className="flex min-h-[138px] w-24 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-700 bg-zinc-950/50 px-2 text-zinc-400 transition-colors hover:border-cyan-500/70 hover:bg-cyan-400/10 hover:text-cyan-200"
             >
               <Plus className="h-4 w-4" />
               <span className="text-[11px] font-medium">{t.referenceBoard.pinRefButton}</span>
@@ -358,6 +427,58 @@ export function ActiveReferenceBoard({
               </span>
             )}
           </div>
+
+          {quickVaultOpen && vaultItems.length > 0 && (
+            <div className="rounded-lg border border-zinc-800/90 bg-zinc-950/75 p-2">
+              <p className="mb-1.5 text-[10px] text-zinc-400">{t.referenceBoard.quickVaultHint}</p>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {vaultItems.map((item) => {
+                  const alreadyPinned = activeSlotIds.has(item.id);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(
+                          DND_VAULT_ITEM,
+                          JSON.stringify({ id: item.id, type: item.type }),
+                        );
+                        e.dataTransfer.effectAllowed = 'copy';
+                      }}
+                      onClick={() => void pinVaultItemToShot(item)}
+                      title={`${item.name} — ${t.referenceBoard.quickVaultHint}`}
+                      className={`flex w-28 shrink-0 cursor-grab items-center gap-1.5 rounded-md border px-2 py-1.5 text-left transition-colors active:cursor-grabbing ${
+                        alreadyPinned
+                          ? 'border-cyan-500/50 bg-cyan-500/12 text-cyan-200'
+                          : 'border-zinc-800 bg-zinc-900/80 text-zinc-200 hover:border-cyan-500/50'
+                      }`}
+                    >
+                      <span className="h-6 w-6 shrink-0 overflow-hidden rounded bg-zinc-950">
+                        {item.referenceImageId ? (
+                          <MediaImage
+                            mediaId={item.referenceImageId}
+                            alt={item.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="flex h-full w-full items-center justify-center text-zinc-600">
+                            <ImageIcon className="h-3 w-3" />
+                          </span>
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[10px] font-medium">{item.name}</span>
+                        <span className="block truncate text-[9px] text-zinc-500">
+                          {t.vault.typeShortLabels[item.type]}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>

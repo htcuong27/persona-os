@@ -67,7 +67,7 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
       {/* Autonomy Mode */}
       <section className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
         <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200 uppercase">
-          <Bot className="h-4 w-4 text-indigo-400" />
+          <Bot className="h-4 w-4 text-cyan-400" />
           {t.automation.control.autonomyHeading}
         </h2>
 
@@ -81,7 +81,7 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
                 onClick={() => onUpdate({ autonomyMode: mode })}
                 className={`rounded-lg border p-3.5 text-left transition-colors ${
                   active
-                    ? 'border-indigo-500/60 bg-indigo-500/15 text-zinc-100'
+                    ? 'border-cyan-500/60 bg-cyan-500/15 text-zinc-100'
                     : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                 }`}
               >
@@ -105,7 +105,7 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
               onChange={(e) =>
                 onUpdate({ lookaheadDays: Math.max(1, Math.min(14, Number(e.target.value) || 7)) })
               }
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
             />
           </label>
 
@@ -121,7 +121,7 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
                   maxDailyGenerations: Math.max(1, Math.min(500, Number(e.target.value) || 20)),
                 })
               }
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
             />
           </label>
 
@@ -132,7 +132,7 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
               onChange={(e) =>
                 onUpdate({ imageRenderProvider: e.target.value as RenderProviderKind })
               }
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
             >
               {PROVIDERS.map((p) => (
                 <option key={p} value={p}>
@@ -149,7 +149,7 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
               onChange={(e) =>
                 onUpdate({ videoRenderProvider: e.target.value as RenderProviderKind })
               }
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
             >
               {PROVIDERS.map((p) => (
                 <option key={p} value={p}>
@@ -165,7 +165,7 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
           <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200 uppercase">
-            <Sliders className="h-4 w-4 text-indigo-400" />
+            <Sliders className="h-4 w-4 text-cyan-400" />
             {t.automation.control.togglesHeading}
           </h2>
           <div className="space-y-2">
@@ -181,7 +181,7 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
                     type="checkbox"
                     checked={checked}
                     onChange={(e) => onUpdate({ [key]: e.target.checked })}
-                    className="h-4 w-4 accent-indigo-500"
+                    className="h-4 w-4 accent-cyan-500"
                   />
                 </label>
               );
@@ -238,7 +238,7 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
                         },
                       })
                     }
-                    className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                    className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-100 focus:border-cyan-500 focus:outline-none"
                   />
                 </label>
               ))}

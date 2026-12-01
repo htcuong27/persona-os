@@ -93,7 +93,7 @@ export function ContinuityEntryModal({
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 required
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 font-mono-code text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 font-mono-code text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
@@ -104,7 +104,7 @@ export function ContinuityEntryModal({
               <select
                 value={storyArcId}
                 onChange={(e) => setStoryArcId(e.target.value)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               >
                 <option value="">{t.memory.noArcOption}</option>
                 {storyArcs.map((arc) => (
@@ -127,7 +127,7 @@ export function ContinuityEntryModal({
               placeholder={t.memory.logTitlePlaceholder}
               required
               autoFocus
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -141,7 +141,7 @@ export function ContinuityEntryModal({
               onChange={(e) => setContent(e.target.value)}
               placeholder={t.memory.logContentPlaceholder}
               required
-              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -155,7 +155,7 @@ export function ContinuityEntryModal({
             </button>
             <button
               type="submit"
-              className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+              className="rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
             >
               {editingEntry ? t.common.save : t.common.create}
             </button>

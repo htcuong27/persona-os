@@ -19,11 +19,6 @@ const CreatePersonaScreen = lazy(() =>
 const MediaVaultView = lazy(() =>
   import('./components/vault/MediaVaultView').then((m) => ({ default: m.MediaVaultView })),
 );
-const MemoryAndArcsView = lazy(() =>
-  import('./components/memory/MemoryAndArcsView').then((m) => ({
-    default: m.MemoryAndArcsView,
-  })),
-);
 const DailyPlannerView = lazy(() =>
   import('./components/planner/DailyPlannerView').then((m) => ({
     default: m.DailyPlannerView,
@@ -53,11 +48,17 @@ const AutomationHubView = lazy(() =>
 const CloudSyncModal = lazy(() =>
   import('./components/sync/CloudSyncModal').then((m) => ({ default: m.CloudSyncModal })),
 );
+const CopilotDrawer = lazy(() =>
+  import('./components/copilot/CopilotDrawer').then((m) => ({ default: m.CopilotDrawer })),
+);
+const SettingsModal = lazy(() =>
+  import('./components/settings/SettingsModal').then((m) => ({ default: m.SettingsModal })),
+);
 
 function WorkspaceFallback() {
   return (
     <div className="flex min-w-0 flex-1 items-center justify-center bg-zinc-950 text-zinc-500">
-      <Loader2 className="h-5 w-5 animate-spin text-indigo-400" />
+      <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
     </div>
   );
 }
@@ -71,6 +72,8 @@ export default function App() {
   const activeTab = usePersonaStore((s) => s.activeTab);
   const cloudSyncConfig = usePersonaStore((s) => s.cloudSyncConfig);
   const cloudSyncModalOpen = usePersonaStore((s) => s.cloudSyncModalOpen);
+  const copilotDrawerOpen = usePersonaStore((s) => s.copilotDrawerOpen);
+  const settingsModalOpen = usePersonaStore((s) => s.settingsModalOpen);
   const pushPersonaToCloud = usePersonaStore((s) => s.pushPersonaToCloud);
   const automationConfig = usePersonaStore((s) => s.automationConfig);
   const pollLocalFolderWatcherNow = usePersonaStore((s) => s.pollLocalFolderWatcherNow);
@@ -146,7 +149,7 @@ export default function App() {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-zinc-950 text-zinc-400">
         <div className="flex items-center gap-2.5 text-sm">
-          <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
+          <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
           <span>{t.common.loadingWorkspace}</span>
         </div>
       </div>
@@ -159,7 +162,7 @@ export default function App() {
         <Suspense
           fallback={
             <div className="flex h-screen w-screen items-center justify-center bg-zinc-950">
-              <Loader2 className="h-5 w-5 animate-spin text-indigo-400" />
+              <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
             </div>
           }
         >
@@ -176,7 +179,7 @@ export default function App() {
         <Suspense
           fallback={
             <div className="flex h-screen w-screen items-center justify-center bg-zinc-950">
-              <Loader2 className="h-5 w-5 animate-spin text-indigo-400" />
+              <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
             </div>
           }
         >
@@ -195,8 +198,7 @@ export default function App() {
         <NavRail />
 
         <Suspense fallback={<WorkspaceFallback />}>
-          {activeTab === 'vault' && <MediaVaultView />}
-          {activeTab === 'memory' && <MemoryAndArcsView />}
+          {(activeTab === 'vault' || activeTab === 'memory') && <MediaVaultView />}
           {activeTab === 'planner' && <DailyPlannerView />}
           {activeTab === 'studio' && <StudioView />}
           {activeTab === 'publishing' && <PublishingMatrixView />}
@@ -206,9 +208,19 @@ export default function App() {
         </Suspense>
       </div>
 
+      {copilotDrawerOpen && (
+        <Suspense fallback={null}>
+          <CopilotDrawer />
+        </Suspense>
+      )}
       {cloudSyncModalOpen && (
         <Suspense fallback={null}>
           <CloudSyncModal />
+        </Suspense>
+      )}
+      {settingsModalOpen && (
+        <Suspense fallback={null}>
+          <SettingsModal />
         </Suspense>
       )}
       <ToastContainer />

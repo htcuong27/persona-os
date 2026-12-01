@@ -9,7 +9,7 @@ interface StarNode {
   y: number;
   z: number;
   baseRadius: number;
-  hue: 'indigo' | 'violet' | 'sky';
+  hue: 'cyan' | 'teal' | 'sky';
   phase: number;
 }
 
@@ -17,7 +17,7 @@ const NODE_COUNT = 54;
 const FOV = 520;
 
 function createNodes(): StarNode[] {
-  const hues: Array<StarNode['hue']> = ['indigo', 'violet', 'sky'];
+  const hues: Array<StarNode['hue']> = ['cyan', 'teal', 'sky'];
   const nodes: StarNode[] = [];
   for (let i = 0; i < NODE_COUNT; i += 1) {
     // Distribute in a balanced 3D cylinder/sphere around center
@@ -37,8 +37,8 @@ function createNodes(): StarNode[] {
 }
 
 const HUE_RGB: Record<StarNode['hue'], string> = {
-  indigo: '129, 140, 248',
-  violet: '167, 139, 250',
+  cyan: '34, 211, 238',
+  teal: '45, 212, 191',
   sky: '56, 189, 248',
 };
 
@@ -113,7 +113,7 @@ export function Landing3DBackground({ paused }: Landing3DBackgroundProps) {
           const y = horizonY + eased * gridSpan;
           const alpha = Math.min(0.16, eased * 0.2);
 
-          ctx.strokeStyle = `rgba(99, 102, 241, ${alpha.toFixed(3)})`;
+          ctx.strokeStyle = `rgba(6, 182, 212, ${alpha.toFixed(3)})`;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(0, y);
@@ -127,7 +127,7 @@ export function Landing3DBackground({ paused }: Landing3DBackgroundProps) {
           const bottomX = vanishX + spread * width * 1.45;
           const alpha = Math.max(0.02, 0.12 - Math.abs(spread) * 0.09);
 
-          ctx.strokeStyle = `rgba(129, 140, 248, ${alpha.toFixed(3)})`;
+          ctx.strokeStyle = `rgba(34, 211, 238, ${alpha.toFixed(3)})`;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(vanishX + spread * width * 0.14, horizonY);
@@ -189,7 +189,7 @@ export function Landing3DBackground({ paused }: Landing3DBackgroundProps) {
             const depthFade = Math.min(1, (a.scale + b.scale) * 0.55);
             const alpha = (1 - dist / maxLinkDist) * 0.14 * depthFade;
             if (alpha > 0.01) {
-              ctx.strokeStyle = `rgba(129, 140, 248, ${alpha.toFixed(3)})`;
+              ctx.strokeStyle = `rgba(34, 211, 238, ${alpha.toFixed(3)})`;
               ctx.beginPath();
               ctx.moveTo(a.sx, a.sy);
               ctx.lineTo(b.sx, b.sy);

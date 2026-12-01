@@ -30,6 +30,19 @@ export const EN_PERSONA: PersonaTranslations = {
       count > 0
         ? `${count} default Character Sheet image(s) selected`
         : 'No default Character Sheet selected yet',
+    expandDnaButton: 'Edit Full DNA',
+    collapseDnaButton: 'Collapse DNA',
+    dnaSummaryEmpty: 'Identity DNA is empty. Expand or extract from your Avatar with AI.',
+    aiFillFromAvatarButton: 'AI Fill DNA from Avatar',
+    aiFillFromAvatarLoading: 'Analyzing Avatar...',
+    aiFillFromAvatarSuccess: 'Pre-filled Identity DNA from Avatar image',
+    filmingStylePresetsLabel: 'Quick presets:',
+    filmingStylePresets: [
+      'Handheld 9:16 POV vlog',
+      'Cinematic natural window light',
+      'Clean studio talking-head',
+      'Fast-cut lifestyle B-roll',
+    ],
   },
   vault: {
     heading: (count) => `Media Vault (${count})`,
@@ -84,5 +97,9 @@ export const EN_PERSONA: PersonaTranslations = {
       `Remove "${name}" from the Media Vault and active links? Previously saved Takes will retain their frozen reference snapshot.`,
     validationRequired: 'Name and Prompt Description are required.',
     saveFailed: 'Failed to save vault item.',
+    bulkDropTitle: 'Drop multiple images to quick-add to Vault',
+    bulkDropHint: 'Auto-compresses images and runs Vision tagging in batch.',
+    bulkProgress: (done, total) => `Processing image ${done}/${total}...`,
+    bulkDoneToast: (count) => `Added ${count} item(s) to Media Vault`,
   },
 };

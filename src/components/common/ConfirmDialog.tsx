@@ -74,7 +74,7 @@ export function ConfirmDialog({
             className={
               danger
                 ? 'rounded-md bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-500'
-                : 'rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500'
+                : 'rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400'
             }
           >
             {resolvedConfirm}

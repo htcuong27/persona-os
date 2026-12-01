@@ -44,7 +44,7 @@ export function PersonaSwitcher() {
         onClick={() => setMenuOpen((prev) => !prev)}
         className="flex w-full items-center gap-2 rounded-lg border border-zinc-800 bg-zinc-950/90 px-2.5 py-2 text-left transition-colors hover:border-zinc-700"
       >
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900 text-[11px] font-bold text-indigo-300">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900 text-[11px] font-bold text-cyan-300">
           {activePersona.avatarMediaId ? (
             <MediaImage
               mediaId={activePersona.avatarMediaId}
@@ -81,11 +81,11 @@ export function PersonaSwitcher() {
                   }}
                   className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors ${
                     isCurrent
-                      ? 'bg-indigo-500/15 text-zinc-100'
+                      ? 'bg-cyan-500/15 text-zinc-100'
                       : 'text-zinc-300 hover:bg-zinc-800/80'
                   }`}
                 >
-                  <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-950 text-[10px] font-semibold text-indigo-300">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-950 text-[10px] font-semibold text-cyan-300">
                     {persona.avatarMediaId ? (
                       <MediaImage
                         mediaId={persona.avatarMediaId}
@@ -102,7 +102,7 @@ export function PersonaSwitcher() {
                       <p className="truncate text-[9px] text-zinc-500">{persona.niche}</p>
                     )}
                   </div>
-                  {isCurrent && <Check className="h-3.5 w-3.5 shrink-0 text-indigo-400" />}
+                  {isCurrent && <Check className="h-3.5 w-3.5 shrink-0 text-cyan-400" />}
                 </button>
               );
             })}
@@ -115,7 +115,7 @@ export function PersonaSwitcher() {
                 setMenuOpen(false);
                 setNewModalOpen(true);
               }}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[11px] font-medium text-indigo-300 transition-colors hover:bg-indigo-500/15"
+              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[11px] font-medium text-cyan-300 transition-colors hover:bg-cyan-400/15"
             >
               <UserPlus className="h-3.5 w-3.5" />
               {t.multiPersona.newPersonaButton}

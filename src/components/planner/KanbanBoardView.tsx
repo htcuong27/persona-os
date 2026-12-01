@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Clapperboard, GripVertical, Pencil } from 'lucide-react';
+import { useMemo, useState, type FormEvent } from 'react';
+import { Clapperboard, GripVertical, Pencil, Plus } from 'lucide-react';
 import { PRODUCTION_STATUSES, STORY_ARC_COLOR_STYLES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Activity, ProductionStatus, StoryArc } from '../../types/models';
@@ -9,6 +9,7 @@ interface KanbanBoardViewProps {
   activities: Activity[];
   storyArcs: StoryArc[];
   onChangeStatus: (activityId: string, status: ProductionStatus) => void;
+  onQuickAdd: (title: string, status: ProductionStatus, storyArcId?: string) => Promise<void>;
   onOpenStudio: (activityId: string) => void;
   onEditActivity: (activity: Activity) => void;
 }
@@ -17,12 +18,14 @@ export function KanbanBoardView({
   activities,
   storyArcs,
   onChangeStatus,
+  onQuickAdd,
   onOpenStudio,
   onEditActivity,
 }: KanbanBoardViewProps) {
   const { t } = useTranslation();
   const [arcFilter, setArcFilter] = useState<string>('all');
   const [dragOverStatus, setDragOverStatus] = useState<ProductionStatus | null>(null);
+  const [quickTitles, setQuickTitles] = useState<Partial<Record<ProductionStatus, string>>>({});
 
   const arcMap = useMemo(() => new Map(storyArcs.map((a) => [a.id, a])), [storyArcs]);
 
@@ -55,7 +58,7 @@ export function KanbanBoardView({
           <select
             value={arcFilter}
             onChange={(e) => setArcFilter(e.target.value)}
-            className="rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 focus:border-indigo-500 focus:outline-none"
+            className="rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 focus:border-cyan-500 focus:outline-none"
           >
             <option value="all">{t.memory.showAllArcs}</option>
             <option value="none">{t.memory.noArcOption}</option>
@@ -93,7 +96,7 @@ export function KanbanBoardView({
               }}
               className={`flex min-h-[380px] flex-col rounded-lg border transition-colors ${
                 isOver
-                  ? 'border-indigo-400 bg-indigo-500/10'
+                  ? 'border-cyan-400 bg-cyan-500/10'
                   : 'border-zinc-800/90 bg-zinc-900/40'
               }`}
             >
@@ -145,7 +148,7 @@ export function KanbanBoardView({
                             type="button"
                             onClick={() => onOpenStudio(act.id)}
                             title={t.planner.openStudio}
-                            className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-indigo-300"
+                            className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-cyan-300"
                           >
                             <Clapperboard className="h-3 w-3" />
                           </button>
@@ -169,6 +172,37 @@ export function KanbanBoardView({
                   );
                 })}
               </div>
+
+              <form
+                onSubmit={(e: FormEvent) => {
+                  e.preventDefault();
+                  const title = (quickTitles[status] ?? '').trim();
+                  if (!title) return;
+                  const resolvedArcId =
+                    arcFilter !== 'all' && arcFilter !== 'none' ? arcFilter : undefined;
+                  setQuickTitles((prev) => ({ ...prev, [status]: '' }));
+                  void onQuickAdd(title, status, resolvedArcId);
+                }}
+                className="flex items-center gap-1 border-t border-zinc-800/80 p-2"
+              >
+                <input
+                  type="text"
+                  value={quickTitles[status] ?? ''}
+                  onChange={(e) =>
+                    setQuickTitles((prev) => ({ ...prev, [status]: e.target.value }))
+                  }
+                  placeholder={t.planner.kanbanQuickAddPlaceholder}
+                  className="min-w-0 flex-1 rounded border border-zinc-800 bg-zinc-950/80 px-2 py-1 text-[11px] text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!(quickTitles[status] ?? '').trim()}
+                  title={t.planner.quickAddButton}
+                  className="rounded border border-zinc-800 bg-zinc-950 p-1 text-zinc-400 transition-colors hover:border-cyan-500/50 hover:text-cyan-300 disabled:opacity-40"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </form>
             </div>
           );
         })}

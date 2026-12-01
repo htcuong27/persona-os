@@ -295,14 +295,28 @@ export interface StudioSlice {
   deleteTake: (activityId: string, shotId: string) => Promise<void>;
 }
 
+export type SettingsSection = 'general' | 'persona' | 'ai-keys' | 'webhooks' | 'data';
+
+export type VaultSubTab = 'assets' | 'memory';
+
 export interface UiSlice {
   activeTab: WorkspaceTab;
+  vaultSubTab: VaultSubTab;
   viewMode: StoryboardViewMode;
   language: Language;
   toasts: ToastMessage[];
+  settingsModalOpen: boolean;
+  settingsModalSection: SettingsSection;
+  copilotDrawerOpen: boolean;
+  teamModeEnabled: boolean;
   setActiveTab: (tab: WorkspaceTab) => Promise<void>;
+  setVaultSubTab: (subTab: VaultSubTab) => void;
   setViewMode: (mode: StoryboardViewMode) => void;
   setLanguage: (language: Language) => Promise<void>;
+  openSettingsModal: (section?: SettingsSection) => void;
+  closeSettingsModal: () => void;
+  setCopilotDrawerOpen: (open: boolean) => void;
+  setTeamModeEnabled: (enabled: boolean) => Promise<void>;
   addToast: (message: string, variant?: ToastVariant) => void;
   dismissToast: (id: string) => void;
 }

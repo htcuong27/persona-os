@@ -22,21 +22,21 @@ const ENGINE_PREVIEWS: Record<
     badge: 'Keyframe 9:16',
     prompt:
       'Linh Dan, locked face DNA v4, cream linen blazer, Saigon golden-hour rooftop cafe, 85mm f/1.8 --ar 9:16',
-    accent: 'from-indigo-500/30 via-violet-500/20 to-sky-500/25',
+    accent: 'from-cyan-500/30 via-teal-500/20 to-sky-500/25',
   },
   kling: {
     label: 'KLING',
     badge: 'Motion 5s · 24fps',
     prompt:
       'Slow dolly-in tracking shot, natural hair sway in evening breeze, warm smile turning toward camera, film grain',
-    accent: 'from-violet-500/30 via-fuchsia-500/20 to-indigo-500/25',
+    accent: 'from-teal-500/30 via-cyan-500/20 to-blue-500/25',
   },
   veo: {
     label: 'VEO 3',
     badge: 'Audio + Cinematic',
     prompt:
       'Handheld vertical vlog shot, espresso cup lift, soft ambient cafe chatter, shallow depth of field, 9:16',
-    accent: 'from-sky-500/30 via-indigo-500/20 to-emerald-500/20',
+    accent: 'from-sky-500/30 via-cyan-500/20 to-emerald-500/20',
   },
 };
 
@@ -133,7 +133,7 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
           <div className="relative overflow-hidden rounded-[28px] border border-zinc-700/80 bg-zinc-900/95 p-3 shadow-[0_28px_80px_-20px_rgba(0,0,0,0.85)] backdrop-blur-xl">
             {/* Monitor Top Status Bar */}
             <div className="mb-2.5 flex items-center justify-between px-1 text-[10px]">
-              <span className="inline-flex items-center gap-1.5 font-mono-code font-medium text-indigo-300">
+              <span className="inline-flex items-center gap-1.5 font-mono-code font-medium text-cyan-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
                 {t.v3.auth.landing.stageLiveBadge}
               </span>
@@ -153,8 +153,8 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 flex items-center justify-center"
               >
-                <div className="landing-orbit-slow h-44 w-44 rounded-full border border-indigo-400/25 border-dashed" />
-                <div className="absolute h-32 w-32 rounded-full border border-violet-400/30" />
+                <div className="landing-orbit-slow h-44 w-44 rounded-full border border-cyan-400/25 border-dashed" />
+                <div className="absolute h-32 w-32 rounded-full border border-teal-400/30" />
               </div>
 
               {/* Stylized Persona Silhouette & Face-Lock Reticle */}
@@ -163,7 +163,7 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
                   <span className="rounded-md border border-zinc-700/80 bg-zinc-950/75 px-2 py-0.5 font-mono-code text-[10px] text-zinc-200 backdrop-blur-md">
                     {t.v3.auth.landing.stageShotLabel}
                   </span>
-                  <span className="rounded-md border border-indigo-400/30 bg-indigo-500/15 px-2 py-0.5 font-mono-code text-[10px] text-indigo-200 backdrop-blur-md">
+                  <span className="rounded-md border border-cyan-400/30 bg-cyan-500/15 px-2 py-0.5 font-mono-code text-[10px] text-cyan-200 backdrop-blur-md">
                     {activePreview.badge}
                   </span>
                 </div>
@@ -171,14 +171,14 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
                 {/* Central holographic avatar emblem */}
                 <div className="relative mx-auto my-auto flex h-28 w-28 items-center justify-center">
                   {/* Corner targeting brackets */}
-                  <span className="absolute top-0 left-0 h-3 w-3 border-t-2 border-l-2 border-indigo-400/90" />
-                  <span className="absolute top-0 right-0 h-3 w-3 border-t-2 border-r-2 border-indigo-400/90" />
-                  <span className="absolute bottom-0 left-0 h-3 w-3 border-b-2 border-l-2 border-indigo-400/90" />
-                  <span className="absolute right-0 bottom-0 h-3 w-3 border-r-2 border-b-2 border-indigo-400/90" />
+                  <span className="absolute top-0 left-0 h-3 w-3 border-t-2 border-l-2 border-cyan-400/90" />
+                  <span className="absolute top-0 right-0 h-3 w-3 border-t-2 border-r-2 border-cyan-400/90" />
+                  <span className="absolute bottom-0 left-0 h-3 w-3 border-b-2 border-l-2 border-cyan-400/90" />
+                  <span className="absolute right-0 bottom-0 h-3 w-3 border-r-2 border-b-2 border-cyan-400/90" />
 
-                  <div className="flex h-20 w-20 flex-col items-center justify-center rounded-full border border-indigo-300/35 bg-zinc-950/75 shadow-[0_0_32px_rgba(99,102,241,0.45)] backdrop-blur-md">
-                    <Sparkles className="h-7 w-7 text-indigo-300" />
-                    <span className="mt-1 font-mono-code text-[9px] tracking-wider text-indigo-200">
+                  <div className="flex h-20 w-20 flex-col items-center justify-center rounded-full border border-cyan-300/35 bg-zinc-950/75 shadow-[0_0_32px_rgba(6,182,212,0.45)] backdrop-blur-md">
+                    <Sparkles className="h-7 w-7 text-cyan-300" />
+                    <span className="mt-1 font-mono-code text-[9px] tracking-wider text-cyan-200">
                       DNA LOCK
                     </span>
                   </div>
@@ -204,7 +204,7 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
                           onClick={() => setEngine(key)}
                           className={`rounded-md py-1 font-mono-code text-[10px] font-semibold transition-colors ${
                             active
-                              ? 'bg-indigo-500 text-white shadow-sm shadow-indigo-500/40'
+                              ? 'bg-cyan-500 text-zinc-950 shadow-sm shadow-cyan-500/40'
                               : 'text-zinc-400 hover:bg-zinc-800/80 hover:text-zinc-200'
                           }`}
                         >
@@ -219,7 +219,7 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
               {/* Smooth Vertical Scanline */}
               <div
                 aria-hidden="true"
-                className="landing-scanline pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-transparent via-indigo-400/20 to-transparent"
+                className="landing-scanline pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-transparent via-cyan-400/20 to-transparent"
               />
             </div>
 
@@ -230,7 +230,7 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
                   key={shot}
                   className={`rounded px-1.5 py-1 text-center font-mono-code text-[9px] ${
                     idx === 0
-                      ? 'border border-indigo-500/50 bg-indigo-500/20 text-indigo-200'
+                      ? 'border border-cyan-500/50 bg-cyan-500/20 text-cyan-200'
                       : 'border border-zinc-800 bg-zinc-950/80 text-zinc-500'
                   }`}
                 >
@@ -241,9 +241,9 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
           </div>
 
           {/* Floating 3D Satellite 1: Identity DNA Card (Top-Left, translateZ 56px) */}
-          <div className="landing-layer-front landing-float-3d-front pointer-events-none absolute -top-5 -left-10 hidden w-44 rounded-xl border border-indigo-400/35 bg-zinc-900/90 p-2.5 shadow-2xl shadow-black/70 backdrop-blur-xl sm:block">
+          <div className="landing-layer-front landing-float-3d-front pointer-events-none absolute -top-5 -left-10 hidden w-44 rounded-xl border border-cyan-400/35 bg-zinc-900/90 p-2.5 shadow-2xl shadow-black/70 backdrop-blur-xl sm:block">
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-indigo-500/40 bg-indigo-500/15 text-indigo-300">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-cyan-500/40 bg-cyan-500/15 text-cyan-300">
                 <Fingerprint className="h-3.5 w-3.5" />
               </div>
               <div className="min-w-0">
@@ -262,17 +262,17 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
           </div>
 
           {/* Floating 3D Satellite 2: Multi-Take Snapshot Card (Top-Right / Mid-Right, translateZ 76px) */}
-          <div className="landing-layer-top landing-float-3d-top pointer-events-none absolute top-1/3 -right-12 hidden w-48 rounded-xl border border-violet-400/35 bg-zinc-900/90 p-2.5 shadow-2xl shadow-black/70 backdrop-blur-xl sm:block">
+          <div className="landing-layer-top landing-float-3d-top pointer-events-none absolute top-1/3 -right-12 hidden w-48 rounded-xl border border-teal-400/35 bg-zinc-900/90 p-2.5 shadow-2xl shadow-black/70 backdrop-blur-xl sm:block">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <Layers className="h-3.5 w-3.5 text-violet-300" />
+                <Layers className="h-3.5 w-3.5 text-teal-300" />
                 <span className="text-[11px] font-semibold text-zinc-100">
                   {t.v3.auth.landing.stageTakeTitle}
                 </span>
               </div>
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
             </div>
-            <p className="mt-1 font-mono-code text-[10px] text-violet-300">
+            <p className="mt-1 font-mono-code text-[10px] text-teal-300">
               {t.v3.auth.landing.stageTakeFinal}
             </p>
             <div className="mt-2 flex flex-wrap gap-1 text-[9px] font-medium text-zinc-300">

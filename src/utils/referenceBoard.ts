@@ -120,9 +120,9 @@ export function validateShotForVideoWebhook(
 }
 
 const TYPE_BADGE_COLORS: Record<VaultItemType, string> = {
-  'character-sheet': '#4f46e5',
+  'character-sheet': '#0891b2',
   wardrobe: '#059669',
-  location: '#0284c7',
+  location: '#2563eb',
   prop: '#d97706',
   'supporting-cast': '#9333ea',
 };

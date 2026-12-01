@@ -38,7 +38,7 @@ export function AutomationHubView() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 bg-zinc-900/50 px-6 py-4">
         <div>
           <h1 className="flex items-center gap-2 text-base font-semibold text-zinc-100">
-            <Zap className="h-4 w-4 text-indigo-400" />
+            <Zap className="h-4 w-4 text-cyan-400" />
             {t.automation.heading}
           </h1>
           <p className="mt-0.5 text-xs text-zinc-400">{t.automation.subtitle}</p>
@@ -71,7 +71,7 @@ export function AutomationHubView() {
             type="button"
             disabled={isAutomationRunning || !automationConfig.enabled}
             onClick={() => void runAutopilotCycleNow()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isAutomationRunning ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -100,7 +100,7 @@ export function AutomationHubView() {
               onClick={() => setSubTab(item.id)}
               className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
                 subTab === item.id
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-cyan-500 font-semibold text-zinc-950'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >

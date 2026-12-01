@@ -89,7 +89,7 @@ export function TeamWorkflowView() {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 bg-zinc-900/50 px-6 py-4">
         <div>
           <h1 className="flex items-center gap-2 text-base font-semibold text-zinc-100">
-            <Users className="h-4 w-4 text-indigo-400" />
+            <Users className="h-4 w-4 text-cyan-400" />
             {t.v3.team.heading}
           </h1>
           <p className="mt-0.5 text-xs text-zinc-400">{t.v3.team.subtitle}</p>
@@ -102,7 +102,7 @@ export function TeamWorkflowView() {
               onClick={() => setSubTab('pipeline')}
               className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
                 subTab === 'pipeline'
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-cyan-500 font-semibold text-zinc-950'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -113,7 +113,7 @@ export function TeamWorkflowView() {
               onClick={() => setSubTab('members')}
               className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
                 subTab === 'members'
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-cyan-500 font-semibold text-zinc-950'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -129,7 +129,7 @@ export function TeamWorkflowView() {
               setMemberModalOpen(true);
             }}
             title={!permissions.canManageTeam ? t.v3.team.adminOnlyHint : undefined}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" />
             {t.v3.team.addMemberButton}
@@ -157,7 +157,7 @@ export function TeamWorkflowView() {
               onClick={() => handleSwitchMember(member.id)}
               className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
                 member.id === activeMember?.id
-                  ? 'border-indigo-500/50 bg-indigo-500/15 text-indigo-200'
+                  ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
                   : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
               }`}
             >

@@ -17,7 +17,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 const STATUS_BADGE: Record<AutomationJobStatus, string> = {
   queued: 'border-zinc-700 bg-zinc-800 text-zinc-300',
   'awaiting-approval': 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-  running: 'border-indigo-500/50 bg-indigo-500/15 text-indigo-300',
+  running: 'border-cyan-500/50 bg-cyan-500/15 text-cyan-300',
   succeeded: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
   failed: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
   cancelled: 'border-zinc-700 bg-zinc-900 text-zinc-500',
@@ -69,7 +69,7 @@ export function AutomationJobQueuePanel({ jobs }: AutomationJobQueuePanelProps) 
               onClick={handleExportManifest}
               className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
             >
-              <Download className="h-3.5 w-3.5 text-indigo-400" />
+              <Download className="h-3.5 w-3.5 text-cyan-400" />
               {t.automation.queue.exportManifest}
             </button>
           </div>

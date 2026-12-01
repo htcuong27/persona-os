@@ -67,7 +67,7 @@ export function NewPersonaModal({ open, onClose }: NewPersonaModalProps) {
       <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg border border-zinc-800 bg-zinc-900 shadow-2xl">
         <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <UserPlus className="h-4 w-4 text-indigo-400" />
+            <UserPlus className="h-4 w-4 text-cyan-400" />
             <h2 className="text-sm font-semibold text-zinc-100">
               {t.multiPersona.createModalTitle}
             </h2>
@@ -94,7 +94,7 @@ export function NewPersonaModal({ open, onClose }: NewPersonaModalProps) {
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t.onboarding.namePlaceholder}
                 autoFocus
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
@@ -107,7 +107,7 @@ export function NewPersonaModal({ open, onClose }: NewPersonaModalProps) {
                 value={niche}
                 onChange={(e) => setNiche(e.target.value)}
                 placeholder={t.onboarding.nichePlaceholder}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
             </div>
           </div>
@@ -121,7 +121,7 @@ export function NewPersonaModal({ open, onClose }: NewPersonaModalProps) {
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               placeholder={t.onboarding.bioPlaceholder}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -135,7 +135,7 @@ export function NewPersonaModal({ open, onClose }: NewPersonaModalProps) {
                 value={ageRange}
                 onChange={(e) => setAgeRange(e.target.value)}
                 placeholder={t.onboarding.ageRangePlaceholder}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
@@ -148,7 +148,7 @@ export function NewPersonaModal({ open, onClose }: NewPersonaModalProps) {
                 value={filmingStyle}
                 onChange={(e) => setFilmingStyle(e.target.value)}
                 placeholder={t.onboarding.filmingStylePlaceholder}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
             </div>
           </div>
@@ -162,7 +162,7 @@ export function NewPersonaModal({ open, onClose }: NewPersonaModalProps) {
               value={faceAndHair}
               onChange={(e) => setFaceAndHair(e.target.value)}
               placeholder={t.onboarding.faceHairPlaceholder}
-              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -178,7 +178,7 @@ export function NewPersonaModal({ open, onClose }: NewPersonaModalProps) {
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
             >
               <UserPlus className="h-3.5 w-3.5" />
               {t.onboarding.createButton}

@@ -50,5 +50,8 @@ export interface PublishingTranslations {
     perfNoDataHint: string;
     perfEpisodesCount: (count: number) => string;
     perfNotesFeedHeading: string;
+    cycleStatusTooltip: string;
+    rowAiAdaptTooltip: string;
+    metricsSectionToggle: string;
   };
 }

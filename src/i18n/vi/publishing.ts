@@ -59,5 +59,8 @@ export const VI_PUBLISHING: PublishingTranslations = {
       'Nhập số liệu Performance Notes trong từng ô kênh ở Ma trận xuất bản để xem bảng đối chiếu.',
     perfEpisodesCount: (count) => `${count} tập`,
     perfNotesFeedHeading: 'Ghi chú rút kinh nghiệm gần nhất',
+    cycleStatusTooltip: 'Bấm để đổi nhanh trạng thái (Chờ → Hẹn giờ → Đã đăng)',
+    rowAiAdaptTooltip: 'AI tạo nhanh Content Pack 4 kênh',
+    metricsSectionToggle: 'Chỉ số hiệu quả & Doanh thu (tùy chọn)',
   },
 };

@@ -59,5 +59,8 @@ export const EN_PUBLISHING: PublishingTranslations = {
       'Log Performance Notes inside any channel cell in the Publishing Matrix to unlock correlations.',
     perfEpisodesCount: (count) => `${count} episode(s)`,
     perfNotesFeedHeading: 'Recent Performance Learnings',
+    cycleStatusTooltip: 'Click to cycle status (Pending → Scheduled → Published)',
+    rowAiAdaptTooltip: 'AI-generate Content Packs for all 4 channels',
+    metricsSectionToggle: 'Performance Metrics & Revenue (optional)',
   },
 };

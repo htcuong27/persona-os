@@ -12,7 +12,7 @@ interface VaultItemCardProps {
 }
 
 const TYPE_BADGE_STYLES: Record<VaultItem['type'], string> = {
-  'character-sheet': 'bg-indigo-500/15 text-indigo-300 ring-indigo-500/30',
+  'character-sheet': 'bg-cyan-500/15 text-cyan-300 ring-cyan-500/30',
   wardrobe: 'bg-amber-500/15 text-amber-300 ring-amber-500/30',
   location: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30',
   prop: 'bg-pink-500/15 text-pink-300 ring-pink-500/30',
@@ -55,7 +55,7 @@ export function VaultItemCard({
         </span>
 
         {isDefaultSheet && (
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded bg-indigo-600/90 px-1.5 py-0.5 text-[10px] font-medium text-white shadow">
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded bg-cyan-500/95 px-1.5 py-0.5 text-[10px] font-medium font-semibold text-zinc-950 shadow">
             <Star className="h-2.5 w-2.5 fill-current" />
             {t.vault.defaultSheetBadge}
           </span>
@@ -79,7 +79,7 @@ export function VaultItemCard({
               title={isDefaultSheet ? t.vault.unsetDefaultSheet : t.vault.setAsDefaultSheet}
               className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[10px] font-medium transition-colors ${
                 isDefaultSheet
-                  ? 'bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30'
+                  ? 'bg-cyan-500/20 text-cyan-300 hover:bg-cyan-400/30'
                   : 'bg-zinc-800/80 text-zinc-400 hover:text-zinc-200'
               }`}
             >

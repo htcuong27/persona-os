@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@theme {
+  --color-accent-400: #22d3ee;
+  --color-accent-500: #06b6d4;
+  --color-accent-600: #0891b2;
+}
+
 @layer base {
   html,
   body,
@@ -89,8 +95,8 @@
   transition: opacity 280ms ease-out;
   background: radial-gradient(
     420px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    rgba(129, 140, 248, 0.18),
-    rgba(167, 139, 250, 0.06) 40%,
+    rgba(34, 211, 238, 0.18),
+    rgba(6, 182, 212, 0.06) 40%,
     transparent 70%
   );
 }

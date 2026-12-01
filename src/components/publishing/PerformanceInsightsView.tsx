@@ -173,7 +173,7 @@ export function PerformanceInsightsView({
         <div className="rounded-lg border border-zinc-800/90 bg-zinc-900/55 p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
             <span>{t.publishing.perfTotalViews}</span>
-            <Eye className="h-4 w-4 text-indigo-400" />
+            <Eye className="h-4 w-4 text-cyan-400" />
           </div>
           <p className="mt-2 font-mono-code text-2xl font-semibold text-zinc-100">
             {formatCompactNumber(summary.totalViews)}
@@ -214,7 +214,7 @@ export function PerformanceInsightsView({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <section className="rounded-lg border border-zinc-800/90 bg-zinc-900/45 p-4">
           <h2 className="mb-3 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-zinc-300 uppercase">
-            <GitBranch className="h-3.5 w-3.5 text-indigo-400" />
+            <GitBranch className="h-3.5 w-3.5 text-cyan-400" />
             {t.publishing.perfByArcHeading}
           </h2>
 
@@ -224,7 +224,7 @@ export function PerformanceInsightsView({
             <div className="space-y-2">
               {arcBreakdown.map((row) => {
                 const arc = arcMap.get(row.id);
-                const dot = arc ? STORY_ARC_COLOR_STYLES[arc.color].dot : 'bg-indigo-400';
+                const dot = arc ? STORY_ARC_COLOR_STYLES[arc.color].dot : 'bg-cyan-400';
                 return (
                   <div
                     key={row.id}
@@ -241,7 +241,7 @@ export function PerformanceInsightsView({
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-3 font-mono-code text-[11px]">
-                      <span className="text-indigo-300">{formatCompactNumber(row.views)} views</span>
+                      <span className="text-cyan-300">{formatCompactNumber(row.views)} views</span>
                       <span className="text-emerald-300">{row.orders} ord</span>
                     </div>
                   </div>
@@ -266,7 +266,7 @@ export function PerformanceInsightsView({
                   onClick={() => setVaultTypeFilter(type)}
                   className={`rounded px-2 py-0.5 font-medium ${
                     vaultTypeFilter === type
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-cyan-500 font-semibold text-zinc-950'
                       : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
@@ -300,7 +300,7 @@ export function PerformanceInsightsView({
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3 font-mono-code text-[11px]">
-                    <span className="text-indigo-300">{formatCompactNumber(row.views)} views</span>
+                    <span className="text-cyan-300">{formatCompactNumber(row.views)} views</span>
                     <span className="text-emerald-300">{row.orders} ord</span>
                   </div>
                 </div>
@@ -325,7 +325,7 @@ export function PerformanceInsightsView({
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
                     <span className="font-mono-code text-zinc-500">{item.date}</span>
                     <span className="font-semibold text-zinc-100">{item.activityTitle}</span>
-                    <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-indigo-300">
+                    <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-cyan-300">
                       {item.platformLabel}
                     </span>
                   </div>

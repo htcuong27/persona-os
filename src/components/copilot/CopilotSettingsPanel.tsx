@@ -15,7 +15,7 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
   const { t } = useTranslation();
 
   return (
-    <section className="space-y-4 rounded-xl border border-indigo-500/30 bg-zinc-900/70 p-4">
+    <section className="space-y-4 rounded-xl border border-cyan-500/30 bg-zinc-900/70 p-4">
       <div className="flex items-center justify-between">
         <h2 className="text-xs font-semibold text-zinc-100">{t.v3.copilot.settingsTitle}</h2>
         <span className="text-[10px] text-zinc-500">{t.v3.copilot.localKeyHint}</span>
@@ -37,7 +37,7 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
             }}
             className={`rounded-lg border p-2.5 text-left transition-colors ${
               settings.provider === prov
-                ? 'border-indigo-500 bg-indigo-500/12 text-zinc-100'
+                ? 'border-cyan-500 bg-cyan-500/12 text-zinc-100'
                 : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700'
             }`}
           >
@@ -58,7 +58,7 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
               value={settings.apiKey}
               onChange={(e) => onUpdate({ apiKey: e.target.value })}
               placeholder="AIza... / sk-..."
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
           <div>
@@ -70,7 +70,7 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
               value={settings.model}
               onChange={(e) => onUpdate({ model: e.target.value })}
               placeholder="gemini-2.5-flash"
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
           {settings.provider === 'openai-compatible' && (
@@ -83,7 +83,7 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
                 value={settings.baseUrl ?? ''}
                 onChange={(e) => onUpdate({ baseUrl: e.target.value })}
                 placeholder="https://api.openai.com/v1"
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
             </div>
           )}

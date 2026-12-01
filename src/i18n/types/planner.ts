@@ -58,5 +58,8 @@ export interface PlannerTranslations {
     routinePaused: string;
     deleteRoutineTitle: string;
     deleteRoutineDescription: (title: string) => string;
+    quickAddPlaceholder: string;
+    quickAddButton: string;
+    kanbanQuickAddPlaceholder: string;
   };
 }

@@ -98,7 +98,7 @@ export function StoryArcModal({ open, editingArc, onClose }: StoryArcModalProps)
               placeholder={t.memory.arcTitlePlaceholder}
               required
               autoFocus
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -111,7 +111,7 @@ export function StoryArcModal({ open, editingArc, onClose }: StoryArcModalProps)
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={t.memory.arcDescPlaceholder}
-              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -123,7 +123,7 @@ export function StoryArcModal({ open, editingArc, onClose }: StoryArcModalProps)
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as StoryArcStatus)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               >
                 {STORY_ARC_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -165,7 +165,7 @@ export function StoryArcModal({ open, editingArc, onClose }: StoryArcModalProps)
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
             </div>
             <div>
@@ -176,7 +176,7 @@ export function StoryArcModal({ open, editingArc, onClose }: StoryArcModalProps)
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
             </div>
           </div>
@@ -191,7 +191,7 @@ export function StoryArcModal({ open, editingArc, onClose }: StoryArcModalProps)
             </button>
             <button
               type="submit"
-              className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+              className="rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
             >
               {editingArc ? t.common.save : t.common.create}
             </button>

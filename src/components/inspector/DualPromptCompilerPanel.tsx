@@ -37,6 +37,7 @@ interface DualPromptCompilerPanelProps {
   activity: Activity;
   shot: ActivityShot;
   vaultItems: VaultItem[];
+  onQuickSaveTake?: (compiled: ActiveCompiledPrompt) => void;
   onTriggerSaveTake: (compiled: ActiveCompiledPrompt) => void;
 }
 
@@ -47,7 +48,7 @@ function renderHighlightedPrompt(promptText: string): ReactNode {
       return (
         <span
           key={`${part}-${idx}`}
-          className="inline-block rounded bg-indigo-500/20 px-1 py-0.25 font-semibold text-indigo-300 ring-1 ring-indigo-500/40"
+          className="inline-block rounded bg-cyan-500/20 px-1 py-0.25 font-semibold text-cyan-300 ring-1 ring-cyan-500/40"
         >
           {part}
         </span>
@@ -62,6 +63,7 @@ export function DualPromptCompilerPanel({
   activity,
   shot,
   vaultItems,
+  onQuickSaveTake,
   onTriggerSaveTake,
 }: DualPromptCompilerPanelProps) {
   const activeCompilerMode = usePersonaStore((s) => s.activeCompilerMode);
@@ -153,7 +155,7 @@ export function DualPromptCompilerPanel({
     <section className="flex flex-col bg-zinc-950/60">
       <div className="flex items-center justify-between gap-2 border-b border-zinc-800/80 px-4 py-2.5">
         <div className="flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+          <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
           <h3 className="text-[11px] font-semibold tracking-wider text-zinc-300 uppercase">
             {t.compiler.heading}
           </h3>
@@ -189,11 +191,11 @@ export function DualPromptCompilerPanel({
           <button
             type="button"
             onClick={() => void handleCopy(displayedPrompt, 'main')}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-indigo-500"
+            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-2.5 py-1 text-[11px] font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
           >
             {copiedKey === 'main' ? (
               <>
-                <Check className="h-3 w-3 text-emerald-300" />
+                <Check className="h-3 w-3 text-zinc-950" />
                 {t.compiler.copied}
               </>
             ) : (
@@ -223,12 +225,12 @@ export function DualPromptCompilerPanel({
                 onClick={() => setActiveCompilerMode(mode)}
                 className={`flex items-center justify-between rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
                   active
-                    ? 'border-indigo-500/60 bg-indigo-500/15 text-zinc-100'
+                    ? 'border-cyan-500/60 bg-cyan-500/15 text-zinc-100'
                     : 'border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                 }`}
               >
                 <span className="inline-flex items-center gap-1.5 font-medium">
-                  <Icon className="h-3.5 w-3.5 text-indigo-400" />
+                  <Icon className="h-3.5 w-3.5 text-cyan-400" />
                   {t.compiler.modeLabels[mode]}
                 </span>
                 <span className="font-mono-code text-[10px] text-zinc-400">
@@ -257,9 +259,9 @@ export function DualPromptCompilerPanel({
                   type="button"
                   onClick={() => void handleClickRefChip(slot)}
                   title={`${slot} · ${item.name}`}
-                  className="inline-flex items-center gap-1 rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] text-indigo-200 ring-1 ring-indigo-500/30 transition-colors hover:bg-indigo-500/25"
+                  className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] text-cyan-200 ring-1 ring-cyan-500/30 transition-colors hover:bg-cyan-400/25"
                 >
-                  <span className="font-mono-code font-bold text-indigo-300">{slot}</span>
+                  <span className="font-mono-code font-bold text-cyan-300">{slot}</span>
                   <span className="max-w-[96px] truncate text-zinc-300">{item.name}</span>
                 </button>
               ))}
@@ -276,7 +278,7 @@ export function DualPromptCompilerPanel({
                 onClick={() => setIncludeRefTags((prev) => !prev)}
                 className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${
                   includeRefTags
-                    ? 'border-indigo-500/50 bg-indigo-500/15 text-indigo-200'
+                    ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
                     : 'border-zinc-800 bg-zinc-900 text-zinc-500 hover:text-zinc-300'
                 }`}
               >
@@ -362,20 +364,39 @@ export function DualPromptCompilerPanel({
             ))}
           </ul>
 
-          <button
-            type="button"
-            onClick={() =>
-              onTriggerSaveTake({
-                mode: activeCompilerMode,
-                target: activeTarget,
-                promptText: displayedPrompt,
-                negativePrompt: compiled.negativePrompt,
-              })
-            }
-            className="shrink-0 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/25"
-          >
-            {t.take.addTakeButton}
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {onQuickSaveTake && (
+              <button
+                type="button"
+                onClick={() =>
+                  onQuickSaveTake({
+                    mode: activeCompilerMode,
+                    target: activeTarget,
+                    promptText: displayedPrompt,
+                    negativePrompt: compiled.negativePrompt,
+                  })
+                }
+                className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-500/25"
+              >
+                <Zap className="h-3 w-3" />
+                {t.take.quickSaveButton}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                onTriggerSaveTake({
+                  mode: activeCompilerMode,
+                  target: activeTarget,
+                  promptText: displayedPrompt,
+                  negativePrompt: compiled.negativePrompt,
+                })
+              }
+              className="shrink-0 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/25"
+            >
+              {t.take.addTakeButton}
+            </button>
+          </div>
         </div>
       </div>
     </section>

@@ -38,7 +38,7 @@ export function RoutineTemplatesView({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-zinc-800/90 bg-zinc-900/50 p-4">
         <div>
           <h2 className="flex items-center gap-1.5 text-xs font-semibold text-zinc-100">
-            <Repeat className="h-3.5 w-3.5 text-indigo-400" />
+            <Repeat className="h-3.5 w-3.5 text-cyan-400" />
             {t.planner.routinesHeading}
           </h2>
           <p className="mt-0.5 text-[11px] text-zinc-400">{t.planner.routinesSubtitle}</p>
@@ -49,7 +49,7 @@ export function RoutineTemplatesView({
             <button
               type="button"
               onClick={() => void applyRoutineTemplatesToWeek(selectedDate)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-3 py-1.5 text-xs font-medium text-indigo-200 transition-colors hover:bg-indigo-500/25"
+              className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-200 transition-colors hover:bg-cyan-400/25"
             >
               <CalendarPlus className="h-3.5 w-3.5" />
               {t.planner.applyRoutinesWeek}
@@ -62,7 +62,7 @@ export function RoutineTemplatesView({
               setEditingTemplate(null);
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
           >
             <Plus className="h-3.5 w-3.5" />
             {t.planner.addRoutineButton}
@@ -99,7 +99,7 @@ export function RoutineTemplatesView({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono-code text-[11px] font-semibold text-indigo-300">
+                      <span className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono-code text-[11px] font-semibold text-cyan-300">
                         <Clock className="h-3 w-3" />
                         {tpl.timeSlot}
                       </span>
@@ -162,7 +162,7 @@ export function RoutineTemplatesView({
                         key={day}
                         className={`rounded px-2 py-0.5 text-[10px] font-medium ${
                           active
-                            ? 'bg-indigo-500/20 text-indigo-200 ring-1 ring-indigo-500/40'
+                            ? 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-500/40'
                             : 'bg-zinc-950 text-zinc-600'
                         }`}
                       >
@@ -189,9 +189,9 @@ export function RoutineTemplatesView({
                   <button
                     type="button"
                     onClick={() => void applyRoutineTemplateToDate(tpl.id, selectedDate)}
-                    className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:border-indigo-500/50 hover:text-indigo-200"
+                    className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:border-cyan-500/50 hover:text-cyan-200"
                   >
-                    <CalendarPlus className="h-3 w-3 text-indigo-400" />
+                    <CalendarPlus className="h-3 w-3 text-cyan-400" />
                     {t.planner.applyRoutineToSelectedDate(selectedDate)}
                   </button>
                 </div>

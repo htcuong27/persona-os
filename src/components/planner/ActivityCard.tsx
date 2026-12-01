@@ -47,7 +47,7 @@ export function ActivityCard({
       }`}
     >
       <div className="flex shrink-0 items-center gap-2 md:w-20 md:flex-col md:items-start md:border-r md:border-zinc-800/80 md:pr-4">
-        <span className="inline-flex items-center gap-1 rounded bg-indigo-500/15 px-2 py-1 font-mono-code text-xs font-semibold text-indigo-300 ring-1 ring-indigo-500/30">
+        <span className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-1 font-mono-code text-xs font-semibold text-cyan-300 ring-1 ring-cyan-500/30">
           <Clock className="h-3 w-3" />
           {activity.timeSlot}
         </span>
@@ -83,7 +83,7 @@ export function ActivityCard({
             <button
               type="button"
               onClick={() => onOpenStudio(activity.id)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
+              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
             >
               {t.planner.openStudio}
               <ArrowRight className="h-3.5 w-3.5" />
@@ -123,7 +123,7 @@ export function ActivityCard({
                     active
                       ? status === 'ready'
                         ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                        : 'border-indigo-500/50 bg-indigo-500/15 text-indigo-200'
+                        : 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
                       : 'border-zinc-800 bg-zinc-950/70 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300'
                   }`}
                 >

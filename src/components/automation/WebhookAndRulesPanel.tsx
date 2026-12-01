@@ -49,7 +49,7 @@ export function WebhookAndRulesPanel() {
         <section className="space-y-4 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200 uppercase">
-              <Webhook className="h-4 w-4 text-indigo-400" />
+              <Webhook className="h-4 w-4 text-cyan-400" />
               {t.automation.webhooks.bridgeHeading}
             </h2>
             <div className="flex flex-wrap items-center gap-2">
@@ -58,7 +58,7 @@ export function WebhookAndRulesPanel() {
                 onClick={() => void testWebhookBridgeNow()}
                 className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-zinc-800"
               >
-                <Send className="h-3.5 w-3.5 text-indigo-400" />
+                <Send className="h-3.5 w-3.5 text-cyan-400" />
                 {t.automation.webhooks.testPingButton}
               </button>
               <button
@@ -72,7 +72,7 @@ export function WebhookAndRulesPanel() {
               <button
                 type="button"
                 onClick={handleDownloadN8n}
-                className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+                className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
               >
                 <Download className="h-3.5 w-3.5" />
                 {t.automation.webhooks.exportN8nButton}
@@ -88,7 +88,7 @@ export function WebhookAndRulesPanel() {
                 value={webhookBridge?.outboundPublishUrl ?? ''}
                 onChange={(e) => void updateWebhookBridge({ outboundPublishUrl: e.target.value })}
                 placeholder="https://n8n.your-domain.com/webhook/persona-os-publish"
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
             </label>
 
@@ -99,7 +99,7 @@ export function WebhookAndRulesPanel() {
                 value={webhookBridge?.outboundRenderUrl ?? ''}
                 onChange={(e) => void updateWebhookBridge({ outboundRenderUrl: e.target.value })}
                 placeholder="https://your-r2-site.com/api/webhook/gpt-image"
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
             </label>
 
@@ -112,7 +112,7 @@ export function WebhookAndRulesPanel() {
                   void updateWebhookBridge({ outboundVideoRenderUrl: e.target.value })
                 }
                 placeholder="https://your-r2-site.com/api/webhook/meta-ai-video"
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
             </label>
 
@@ -145,7 +145,7 @@ export function WebhookAndRulesPanel() {
                   onChange={(e) =>
                     void updateAutomationSecrets({ inboundCallbackToken: e.target.value })
                   }
-                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono-code text-[11px] text-zinc-200 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono-code text-[11px] text-zinc-200 focus:border-cyan-500 focus:outline-none"
                 />
                 <button
                   type="button"
@@ -176,7 +176,7 @@ export function WebhookAndRulesPanel() {
                 value={automationSecrets.falKey}
                 onChange={(e) => void updateAutomationSecrets({ falKey: e.target.value })}
                 placeholder="fal_..."
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
             </label>
             <label className="space-y-1 text-xs">
@@ -186,7 +186,7 @@ export function WebhookAndRulesPanel() {
                 value={automationSecrets.replicateToken}
                 onChange={(e) => void updateAutomationSecrets({ replicateToken: e.target.value })}
                 placeholder="r8_..."
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
             </label>
             <label className="space-y-1 text-xs">
@@ -198,7 +198,7 @@ export function WebhookAndRulesPanel() {
                   void updateAutomationSecrets({ customWebhookToken: e.target.value })
                 }
                 placeholder="Bearer ..."
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
             </label>
             <label className="space-y-1 text-xs">
@@ -210,7 +210,7 @@ export function WebhookAndRulesPanel() {
                   void updateAutomationSecrets({ webhookSigningSecret: e.target.value })
                 }
                 placeholder="whsec_..."
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
             </label>
           </div>
@@ -220,7 +220,7 @@ export function WebhookAndRulesPanel() {
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <section className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
             <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200 uppercase">
-              <Workflow className="h-4 w-4 text-indigo-400" />
+              <Workflow className="h-4 w-4 text-cyan-400" />
               {t.automation.webhooks.rulesHeading}
             </h2>
             <div className="space-y-2">
@@ -237,7 +237,7 @@ export function WebhookAndRulesPanel() {
                     type="checkbox"
                     checked={rule.enabled}
                     onChange={(e) => void toggleAutomationRule(rule.id, e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-indigo-500"
+                    className="mt-0.5 h-4 w-4 accent-cyan-500"
                   />
                 </label>
               ))}

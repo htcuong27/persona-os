@@ -34,6 +34,10 @@ export interface StudioTranslations {
     deleteShotDescription: (title: string) => string;
     noActionYet: string;
     hasSavedTakeBadge: string;
+    dragReorderHint: string;
+    droppedKeyframeToast: (shotTitle: string) => string;
+    droppedTakeToast: (shotTitle: string) => string;
+    droppedRefPinnedToast: (itemName: string, shotTitle: string) => string;
   };
   localFolder: {
     toolbarButton: string;
@@ -56,6 +60,7 @@ export interface StudioTranslations {
     emptyListHint: string;
     attachToTakeButton: string;
     useForTake: string;
+    dragHint: string;
   };
   inspector: {
     heading: string;
@@ -90,6 +95,14 @@ export interface StudioTranslations {
     };
     activeRefsSummary: (count: number) => string;
     manageRefsButton: string;
+    presetsLabel: string;
+    presets: {
+      hook: string;
+      broll: string;
+      pov: string;
+      cta: string;
+    };
+    advancedSectionToggle: string;
   };
   compiler: {
     heading: string;
@@ -113,6 +126,7 @@ export interface StudioTranslations {
     heading: string;
     historyHeading: (count: number) => string;
     saveTakeButton: string;
+    quickSaveButton: string;
     replaceTakeButton: string;
     addTakeButton: string;
     finalBadge: string;
@@ -198,5 +212,7 @@ export interface StudioTranslations {
     noMatchingRefs: string;
     emptyVaultHint: string;
     storyboardHeading: string;
+    quickVaultButton: string;
+    quickVaultHint: string;
   };
 }

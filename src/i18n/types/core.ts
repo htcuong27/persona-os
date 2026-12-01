@@ -45,6 +45,51 @@ export interface CoreTranslations {
     exportedToast: (fileName: string) => string;
     exportFailed: string;
     importFailed: string;
+    settingsButton: string;
+    copilotButton: string;
+  };
+  vaultTabs: {
+    assetsAndDna: string;
+    memoryAndArcs: (count: number) => string;
+  };
+  settings: {
+    modalTitle: string;
+    modalSubtitle: string;
+    navButtonLabel: string;
+    navButtonDesc: string;
+    sections: {
+      general: { label: string; description: string };
+      persona: { label: string; description: string };
+      'ai-keys': { label: string; description: string };
+      webhooks: { label: string; description: string };
+      data: { label: string; description: string };
+    };
+    languageHeading: string;
+    languageHint: string;
+    teamModeHeading: string;
+    teamModeHint: string;
+    teamModeEnabledLabel: string;
+    teamModeDisabledLabel: string;
+    accountHeading: string;
+    personaProfileHeading: string;
+    personaNameLabel: string;
+    personaNicheLabel: string;
+    defaultCompilersHeading: string;
+    defaultImageCompilerLabel: string;
+    defaultVideoCompilerLabel: string;
+    dangerZoneHeading: string;
+    dangerZoneDesc: string;
+    secretsSecurityNotice: string;
+    renderKeysHeading: string;
+    falKeyLabel: string;
+    replicateTokenLabel: string;
+    cloudSyncHeading: string;
+    openCloudSyncButton: string;
+    backupHeading: string;
+    backupDesc: string;
+    localFolderHeading: string;
+    localFolderConnected: (name: string, count: number) => string;
+    localFolderDisconnected: string;
   };
   onboarding: {
     badge: string;

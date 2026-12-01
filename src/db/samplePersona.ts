@@ -68,6 +68,18 @@ async function generatePlaceholderBlob(
   });
 }
 
+async function fetchSampleAssetBlob(fileName: string): Promise<Blob | null> {
+  if (typeof fetch === 'undefined' || typeof window === 'undefined') return null;
+  try {
+    const res = await fetch(`/samples/${fileName}`);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    return blob.size > 0 && blob.type.startsWith('image/') ? blob : null;
+  } catch {
+    return null;
+  }
+}
+
 async function makeSampleMedia(
   personaId: string,
   fileName: string,
@@ -76,13 +88,15 @@ async function makeSampleMedia(
   bgHex: string,
   accentHex: string,
 ): Promise<MediaRecord | undefined> {
-  const blob = await generatePlaceholderBlob(title, subtitle, bgHex, accentHex);
+  const blob =
+    (await fetchSampleAssetBlob(fileName)) ??
+    (await generatePlaceholderBlob(title, subtitle, bgHex, accentHex));
   if (!blob) return undefined;
   return {
     id: createId('media'),
     personaId,
     blob,
-    mimeType: blob.type || 'image/webp',
+    mimeType: blob.type || 'image/jpeg',
     fileName,
     width: 540,
     height: 960,
@@ -125,17 +139,19 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
     outfitId,
     kitchenId,
     coffeePropId,
+    castMochiId,
     take1ThumbId,
     take2ThumbId,
   ] = await Promise.all([
-    register('linh-avatar.webp', 'Linh An', 'AI Lifestyle Creator', '#18181b', '#6366f1'),
-    register('sheet-front.webp', 'Character Sheet', 'Front Neutral · v1', '#1e1b4b', '#818cf8'),
-    register('sheet-happy.webp', 'Character Sheet', 'Warm Smile 3/4 · v1', '#172554', '#38bdf8'),
-    register('outfit-linen.webp', 'Wardrobe', 'Cream Linen Set · v1', '#27272a', '#f59e0b'),
-    register('loc-kitchen.webp', 'Location', 'Sunlit Minimalist Kitchen', '#1c1917', '#10b981'),
-    register('prop-espresso.webp', 'Prop / Product', 'Matte Black Espresso Maker', '#18181b', '#ec4899'),
-    register('take-1-draft.webp', 'Take 1 · Draft', 'Kling 3.0 · Test Lighting', '#18181b', '#f59e0b'),
-    register('take-2-final.webp', 'Take 2 · Final', 'Kling 3.0 · 9:16 Approved', '#09090b', '#34d399'),
+    register('linh-avatar.jpg', 'Linh An', 'AI Lifestyle Creator', '#18181b', '#06b6d4'),
+    register('sheet-front.jpg', 'Character Sheet', 'Front Neutral · v1', '#083344', '#22d3ee'),
+    register('sheet-happy.jpg', 'Character Sheet', 'Warm Smile 3/4 · v1', '#172554', '#38bdf8'),
+    register('outfit-linen.jpg', 'Wardrobe', 'Cream Linen Set · v1', '#27272a', '#f59e0b'),
+    register('loc-kitchen.jpg', 'Location', 'Sunlit Minimalist Kitchen', '#1c1917', '#10b981'),
+    register('prop-espresso.jpg', 'Prop / Product', 'Matte Black Espresso Maker', '#18181b', '#ec4899'),
+    register('cast-mochi.jpg', 'Supporting Cast', 'Mochi · British Shorthair', '#18181b', '#a855f7'),
+    register('take-1-draft.jpg', 'Take 1 · Draft', 'Kling 3.0 · Test Lighting', '#18181b', '#f59e0b'),
+    register('take-2-final.jpg', 'Take 2 · Final', 'Kling 3.0 · 9:16 Approved', '#09090b', '#34d399'),
   ]);
 
   const sheetFrontItemId = createId('vault');
@@ -252,6 +268,7 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
       promptDescription:
         'fluffy cream British Shorthair cat sitting curiously near the sunlit balcony window',
       notes: 'Thú cưng xuất hiện xuyên suốt các vlog ở nhà',
+      referenceImageId: castMochiId,
       version: 1,
       createdAt: now,
       updatedAt: now,
@@ -477,6 +494,7 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
         role: 'hook',
         title: 'Mở hộp máy pha cà phê trên bàn bếp',
         durationSec: 4,
+        keyframeImageId: coffeePropId,
         characterSheetIds: [sheetSmileItemId],
         vaultItemIds: [],
         cameraAngle: 'medium-shot',
@@ -517,6 +535,7 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
         role: 'hook',
         title: 'Cận cảnh chiết xuất espresso & nụ cười sáng',
         durationSec: 4,
+        keyframeImageId: take1ThumbId,
         characterSheetIds: [],
         vaultItemIds: [],
         cameraAngle: 'close-up',
@@ -539,6 +558,7 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
         role: 'body',
         title: 'Đổ sữa yến mạch & Mèo Mochi quan sát',
         durationSec: 5,
+        keyframeImageId: castMochiId,
         characterSheetIds: [],
         vaultItemIds: [],
         cameraAngle: 'medium-shot',
@@ -558,6 +578,7 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
         role: 'cta',
         title: 'Nhấp ngụm đầu tiên & hỏi khán giả',
         durationSec: 4,
+        keyframeImageId: take2ThumbId,
         characterSheetIds: [sheetSmileItemId],
         vaultItemIds: [],
         cameraAngle: 'eye-level',
@@ -597,6 +618,7 @@ export async function buildSamplePersonaBundle(): Promise<SamplePersonaBundle> {
         role: 'hook',
         title: 'Mở đầu hỏi cảm giác cuối ngày',
         durationSec: 4,
+        keyframeImageId: sheetFrontId,
         characterSheetIds: [],
         vaultItemIds: [],
         cameraAngle: 'eye-level',

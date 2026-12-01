@@ -1,7 +1,10 @@
-import { ArrowDown, ArrowUp, BookmarkCheck, Copy, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowDown, ArrowUp, BookmarkCheck, Copy, GripVertical, Trash2 } from 'lucide-react';
+import { DND_SHOT_INDEX } from '../../constants/dnd';
 import { useTranslation } from '../../hooks/useTranslation';
 import { getFinalShotTake, getShotTakes } from '../../store/helpers';
-import type { ActivityShot, ShotRole } from '../../types/models';
+import type { ActivityShot, ShotRole, VaultItemType } from '../../types/models';
+import { handleShotCardDrop } from '../../utils/dndDrop';
 import { formatDuration, formatShotCode } from '../../utils/format';
 import { MediaImage } from '../common/MediaImage';
 
@@ -15,6 +18,11 @@ interface ShotRowListProps {
   onMoveLater: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onReorderDrop?: (fromIndex: number, toIndex: number) => void;
+  onDropImageFile?: (file: File) => void;
+  onDropVideoFile?: (file: File) => void;
+  onDropVaultItem?: (itemId: string, itemType: VaultItemType) => void;
+  onDropLocalFilePath?: (relativePath: string) => void;
 }
 
 const ROLE_STYLES: Record<ShotRole, string> = {
@@ -34,8 +42,14 @@ export function ShotRowList({
   onMoveLater,
   onDuplicate,
   onDelete,
+  onReorderDrop,
+  onDropImageFile,
+  onDropVideoFile,
+  onDropVaultItem,
+  onDropLocalFilePath,
 }: ShotRowListProps) {
   const { t } = useTranslation();
+  const [isDragOver, setIsDragOver] = useState(false);
   const takes = getShotTakes(shot);
   const finalTake = getFinalShotTake(shot);
   const previewMediaId = shot.keyframeImageId ?? finalTake?.resultThumbnailMediaId;
@@ -45,13 +59,37 @@ export function ShotRowList({
 
   return (
     <article
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData(DND_SHOT_INDEX, String(index));
+        e.dataTransfer.effectAllowed = 'move';
+      }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!isDragOver) setIsDragOver(true);
+      }}
+      onDragLeave={() => setIsDragOver(false)}
+      onDrop={(e) => {
+        setIsDragOver(false);
+        handleShotCardDrop(e, {
+          targetIndex: index,
+          onReorderDrop,
+          onDropImageFile,
+          onDropVideoFile,
+          onDropVaultItem,
+          onDropLocalFilePath,
+        });
+      }}
       onClick={onSelect}
       className={`flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 transition-colors ${
-        isSelected
-          ? 'border-indigo-500 bg-zinc-900 ring-1 ring-indigo-500/35'
-          : 'border-zinc-800/90 bg-zinc-900/60 hover:border-zinc-700'
+        isDragOver
+          ? 'border-cyan-400 bg-cyan-500/10 ring-2 ring-cyan-400/50'
+          : isSelected
+            ? 'border-cyan-500 bg-zinc-900 ring-1 ring-cyan-500/35'
+            : 'border-zinc-800/90 bg-zinc-900/60 hover:border-zinc-700'
       }`}
     >
+      <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-zinc-600 active:cursor-grabbing" />
       <div className="h-16 w-10 shrink-0 overflow-hidden rounded border border-zinc-800 bg-zinc-950">
         {previewMediaId ? (
           <MediaImage

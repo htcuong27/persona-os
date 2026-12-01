@@ -29,6 +29,14 @@ export interface PersonaTranslations {
       filmingStyle: string;
     };
     defaultSheetSummary: (count: number) => string;
+    expandDnaButton: string;
+    collapseDnaButton: string;
+    dnaSummaryEmpty: string;
+    aiFillFromAvatarButton: string;
+    aiFillFromAvatarLoading: string;
+    aiFillFromAvatarSuccess: string;
+    filmingStylePresetsLabel: string;
+    filmingStylePresets: string[];
   };
   vault: {
     heading: (count: number) => string;
@@ -58,5 +66,9 @@ export interface PersonaTranslations {
     deleteDescription: (name: string) => string;
     validationRequired: string;
     saveFailed: string;
+    bulkDropTitle: string;
+    bulkDropHint: string;
+    bulkProgress: (done: number, total: number) => string;
+    bulkDoneToast: (count: number) => string;
   };
 }

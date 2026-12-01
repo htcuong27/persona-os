@@ -18,9 +18,9 @@ interface ReferencePinPopoverProps {
 }
 
 const SLOT_BADGE_CLASSES: Record<VaultItemType, string> = {
-  'character-sheet': 'bg-indigo-600 text-white',
+  'character-sheet': 'bg-cyan-500 font-semibold text-zinc-950',
   wardrobe: 'bg-emerald-600 text-white',
-  location: 'bg-sky-600 text-white',
+  location: 'bg-blue-600 text-white',
   prop: 'bg-amber-600 text-white',
   'supporting-cast': 'bg-purple-600 text-white',
 };
@@ -91,11 +91,11 @@ export function ReferencePinPopover({
         <div className="flex items-start justify-between gap-3 border-b border-zinc-800 px-5 py-3.5">
           <div>
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-indigo-400" />
+              <Layers className="h-4 w-4 text-cyan-400" />
               <h2 className="text-sm font-semibold text-zinc-100">
                 {t.referenceBoard.pinModalTitle}
               </h2>
-              <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-indigo-300 ring-1 ring-indigo-500/30">
+              <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-cyan-300 ring-1 ring-cyan-500/30">
                 {shotCode}
               </span>
             </div>
@@ -118,7 +118,7 @@ export function ReferencePinPopover({
               onClick={() => setTypeFilter('all')}
               className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                 typeFilter === 'all'
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-cyan-500 font-semibold text-zinc-950'
                   : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
               }`}
             >
@@ -133,7 +133,7 @@ export function ReferencePinPopover({
                   onClick={() => setTypeFilter(type)}
                   className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     typeFilter === type
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-cyan-500 font-semibold text-zinc-950'
                       : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
                   }`}
                 >
@@ -148,7 +148,7 @@ export function ReferencePinPopover({
               <button
                 type="button"
                 onClick={() => void updateShot(activity.id, shot.id, { characterSheetIds: [] })}
-                className="inline-flex items-center gap-1 rounded-md border border-indigo-500/35 bg-indigo-500/10 px-2 py-1 text-[11px] font-medium text-indigo-300 hover:bg-indigo-500/20"
+                className="inline-flex items-center gap-1 rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-1 text-[11px] font-medium text-cyan-300 hover:bg-cyan-400/20"
               >
                 <RotateCcw className="h-3 w-3" />
                 {t.inspector.resetToDefaultSheets}
@@ -161,7 +161,7 @@ export function ReferencePinPopover({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t.referenceBoard.searchRefsPlaceholder}
-                className="w-48 rounded-md border border-zinc-800 bg-zinc-950 py-1 pr-2.5 pl-8 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                className="w-48 rounded-md border border-zinc-800 bg-zinc-950 py-1 pr-2.5 pl-8 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
             </div>
           </div>
@@ -195,7 +195,7 @@ export function ReferencePinPopover({
                     key={item.id}
                     className={`flex flex-col overflow-hidden rounded-lg border transition-colors ${
                       isActive
-                        ? 'border-indigo-500/80 bg-zinc-950 ring-1 ring-indigo-500/30'
+                        ? 'border-cyan-500/80 bg-zinc-950 ring-1 ring-cyan-500/30'
                         : 'border-zinc-800 bg-zinc-950/75 hover:border-zinc-700'
                     }`}
                   >
@@ -237,7 +237,7 @@ export function ReferencePinPopover({
                       )}
 
                       {isActive && (
-                        <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-white shadow">
+                        <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500 font-semibold text-zinc-950 shadow">
                           <Check className="h-3 w-3" />
                         </span>
                       )}
@@ -264,7 +264,7 @@ export function ReferencePinPopover({
                           className={`w-full rounded px-2 py-1 text-[10px] font-medium transition-colors ${
                             isSelectedSheet
                               ? hasCustomSheets
-                                ? 'bg-indigo-600/25 text-indigo-200 ring-1 ring-indigo-500/40 hover:bg-indigo-600/35'
+                                ? 'bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-500/40 hover:bg-cyan-500/35'
                                 : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'
                               : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                           }`}
@@ -283,7 +283,7 @@ export function ReferencePinPopover({
                             onClick={() => void toggleShotVaultItem(activity.id, shot.id, item.id)}
                             className={`rounded px-1.5 py-1 text-[10px] font-medium transition-colors ${
                               isOnShot && !isOnActivity
-                                ? 'bg-indigo-600 text-white hover:bg-indigo-500'
+                                ? 'bg-cyan-500 font-semibold text-zinc-950 hover:bg-cyan-400'
                                 : 'border border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40'
                             }`}
                           >
@@ -314,7 +314,7 @@ export function ReferencePinPopover({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+            className="rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
           >
             {t.common.close}
           </button>

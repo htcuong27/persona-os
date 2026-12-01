@@ -14,7 +14,11 @@ import {
   Zap,
 } from 'lucide-react';
 import { PRODUCTION_STATUSES } from '../../constants/persona';
-import type { LocalMediaFileEntry } from '../../db/localFolderService';
+import {
+  extractVideoThumbnailFile,
+  type LocalMediaFileEntry,
+} from '../../db/localFolderService';
+import { saveMediaFile } from '../../db/mediaService';
 import { useLocalMediaFolder } from '../../hooks/useLocalMediaFolder';
 import { useTranslation } from '../../hooks/useTranslation';
 import { getShotTakes, resolveEffectiveVaultItems } from '../../store/helpers';
@@ -23,7 +27,7 @@ import {
   selectActivePersona,
   usePersonaStore,
 } from '../../store/usePersonaStore';
-import type { ActivityShot, ProductionStatus, SavedTake } from '../../types/models';
+import type { ActivityShot, ProductionStatus, SavedTake, VaultItemType } from '../../types/models';
 import { compileShotPrompt } from '../../utils/compilers';
 import { formatDuration, formatShotCode, getActivityDurationSec } from '../../utils/format';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -62,6 +66,10 @@ export function StudioView() {
   const reorderShot = usePersonaStore((s) => s.reorderShot);
   const setFinalTake = usePersonaStore((s) => s.setFinalTake);
   const deleteTakeById = usePersonaStore((s) => s.deleteTakeById);
+  const saveTake = usePersonaStore((s) => s.saveTake);
+  const toggleShotCharacterSheet = usePersonaStore((s) => s.toggleShotCharacterSheet);
+  const toggleShotVaultItem = usePersonaStore((s) => s.toggleShotVaultItem);
+  const addToast = usePersonaStore((s) => s.addToast);
   const updateShot = usePersonaStore((s) => s.updateShot);
   const enqueueActivityRender = usePersonaStore((s) => s.enqueueActivityRender);
   const isAutomationRunning = usePersonaStore((s) => s.isAutomationRunning);
@@ -91,7 +99,7 @@ export function StudioView() {
         <button
           type="button"
           onClick={() => void setActiveTab('planner')}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-500"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           {t.studio.backToPlanner}
@@ -107,8 +115,8 @@ export function StudioView() {
   const selectedShotTakes = selectedShot ? getShotTakes(selectedShot) : [];
   const selectedShotCode = formatShotCode(resolvedIndex);
 
-  const openSaveModalFromCurrent = (localEntry?: LocalMediaFileEntry) => {
-    if (!selectedShot) return;
+  const compileCurrentPromptDraft = (): ActiveCompiledPrompt | null => {
+    if (!selectedShot) return null;
     const mode = usePersonaStore.getState().activeCompilerMode;
     const target =
       mode === 'image' ? persona.defaultImageCompiler : persona.defaultVideoCompiler;
@@ -126,14 +134,161 @@ export function StudioView() {
       aspectRatio: activity.aspectRatio,
     });
     const promptText = selectedShot.promptOverrides[target] ?? compiled.prompt;
-    setPreselectedLocalEntry(localEntry ?? null);
-    setSaveTakeDraft({
+    return {
       mode,
       target,
       promptText,
       negativePrompt: compiled.negativePrompt,
+    };
+  };
+
+  const openSaveModalFromCurrent = (localEntry?: LocalMediaFileEntry) => {
+    const draft = compileCurrentPromptDraft();
+    if (!draft) return;
+    setPreselectedLocalEntry(localEntry ?? null);
+    setSaveTakeDraft(draft);
+  };
+
+  const handleQuickSaveTake = async (draftOverride?: ActiveCompiledPrompt) => {
+    if (!selectedShot) return;
+    const draft = draftOverride ?? compileCurrentPromptDraft();
+    if (!draft) return;
+    await saveTake(activity.id, selectedShot.id, {
+      label: `Take ${selectedShotTakes.length + 1}`,
+      markAsFinal: true,
+      mode: draft.mode,
+      target: draft.target,
+      promptText: draft.promptText,
+      negativePrompt: draft.negativePrompt,
     });
   };
+
+  const handleDropImageOnShot = async (targetShot: ActivityShot, file: File) => {
+    try {
+      const saved = await saveMediaFile(persona.id, file);
+      await updateShot(activity.id, targetShot.id, { keyframeImageId: saved.id });
+      selectShot(targetShot.id);
+      addToast(t.studio.droppedKeyframeToast(targetShot.title), 'success');
+    } catch (err) {
+      addToast(err instanceof Error ? err.message : t.inspector.uploadFailed, 'error');
+    }
+  };
+
+  const handleDropVideoOnShot = async (
+    targetShot: ActivityShot,
+    file: File,
+    localEntry?: LocalMediaFileEntry,
+  ) => {
+    try {
+      const resolvedVaultItems = resolveEffectiveVaultItems(
+        persona,
+        activity,
+        targetShot,
+        vaultItems,
+      );
+      const targetCompiler = persona.defaultVideoCompiler;
+      const compiled = compileShotPrompt(targetCompiler, {
+        personaName: persona.name,
+        identity: persona.identity,
+        shot: targetShot,
+        resolvedVaultItems,
+        aspectRatio: activity.aspectRatio,
+      });
+      const promptText = targetShot.promptOverrides[targetCompiler] ?? compiled.prompt;
+      const thumb = await extractVideoThumbnailFile(file);
+      const savedThumb = thumb ? await saveMediaFile(persona.id, thumb) : undefined;
+      const takes = getShotTakes(targetShot);
+      await saveTake(activity.id, targetShot.id, {
+        label: `Take ${takes.length + 1}`,
+        markAsFinal: true,
+        mode: 'video',
+        target: targetCompiler,
+        promptText,
+        negativePrompt: compiled.negativePrompt,
+        resultThumbnailMediaId: savedThumb?.id,
+        localMediaRelativePath: localEntry?.relativePath,
+        localMediaFileName: localEntry?.name ?? file.name,
+        localMediaMimeType: localEntry?.mimeType ?? file.type,
+      });
+      selectShot(targetShot.id);
+      addToast(t.studio.droppedTakeToast(targetShot.title), 'success');
+    } catch (err) {
+      addToast(err instanceof Error ? err.message : t.inspector.uploadFailed, 'error');
+    }
+  };
+
+  const handleDropVaultItemOnShot = async (
+    targetShot: ActivityShot,
+    itemId: string,
+    itemType: VaultItemType,
+  ) => {
+    const item = vaultItems.find((v) => v.id === itemId);
+    if (!item) return;
+    if (itemType === 'character-sheet') {
+      if (!targetShot.characterSheetIds.includes(itemId)) {
+        await toggleShotCharacterSheet(activity.id, targetShot.id, itemId);
+      }
+    } else if (!targetShot.vaultItemIds.includes(itemId)) {
+      await toggleShotVaultItem(activity.id, targetShot.id, itemId);
+    }
+    selectShot(targetShot.id);
+    addToast(t.studio.droppedRefPinnedToast(item.name, targetShot.title), 'success');
+  };
+
+  const handleDropLocalPathOnShot = async (targetShot: ActivityShot, relativePath: string) => {
+    const entry = localFolder.files.find((f) => f.relativePath === relativePath);
+    if (!entry?.file) return;
+    if (entry.kind === 'video') {
+      await handleDropVideoOnShot(targetShot, entry.file, entry);
+      return;
+    }
+    try {
+      const saved = await saveMediaFile(persona.id, entry.file);
+      const resolvedVaultItems = resolveEffectiveVaultItems(
+        persona,
+        activity,
+        targetShot,
+        vaultItems,
+      );
+      const targetCompiler = persona.defaultImageCompiler;
+      const compiled = compileShotPrompt(targetCompiler, {
+        personaName: persona.name,
+        identity: persona.identity,
+        shot: targetShot,
+        resolvedVaultItems,
+        aspectRatio: activity.aspectRatio,
+      });
+      const promptText = targetShot.promptOverrides[targetCompiler] ?? compiled.prompt;
+      const takes = getShotTakes(targetShot);
+      await saveTake(activity.id, targetShot.id, {
+        label: `Take ${takes.length + 1}`,
+        markAsFinal: true,
+        mode: 'image',
+        target: targetCompiler,
+        promptText,
+        negativePrompt: compiled.negativePrompt,
+        resultThumbnailMediaId: saved.id,
+        localMediaRelativePath: entry.relativePath,
+        localMediaFileName: entry.name,
+        localMediaMimeType: entry.mimeType,
+      });
+      selectShot(targetShot.id);
+      addToast(t.studio.droppedTakeToast(targetShot.title), 'success');
+    } catch (err) {
+      addToast(err instanceof Error ? err.message : t.inspector.uploadFailed, 'error');
+    }
+  };
+
+  const buildShotDndProps = (shot: ActivityShot) => ({
+    onReorderDrop: (fromIdx: number, toIdx: number) =>
+      void reorderShot(activity.id, fromIdx, toIdx),
+    onDropImageFile: (file: File) => void handleDropImageOnShot(shot, file),
+    onDropVideoFile: (file: File) => void handleDropVideoOnShot(shot, file),
+    onDropVaultItem: (itemId: string, itemType: VaultItemType) =>
+      void handleDropVaultItemOnShot(shot, itemId, itemType),
+    onDropLocalFilePath: (relativePath: string) =>
+      void handleDropLocalPathOnShot(shot, relativePath),
+  });
 
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -153,7 +308,7 @@ export function StudioView() {
               aria-label={t.studio.activitySelectorLabel}
               value={activity.id}
               onChange={(e) => openActivityInStudio(e.target.value)}
-              className="max-w-xs truncate rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-xs font-medium text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              className="max-w-xs truncate rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-xs font-medium text-zinc-100 focus:border-cyan-500 focus:outline-none"
             >
               {activities.map((act) => (
                 <option key={act.id} value={act.id}>
@@ -175,7 +330,7 @@ export function StudioView() {
               type="button"
               disabled={isAutomationRunning || activity.shots.length === 0}
               onClick={() => void enqueueActivityRender(activity.id, activeCompilerMode)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1 text-[11px] font-medium text-indigo-200 transition-colors hover:bg-indigo-500/25 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-400/25 disabled:opacity-50"
             >
               {isAutomationRunning ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -207,7 +362,7 @@ export function StudioView() {
               onChange={(e) =>
                 void setProductionStatus(activity.id, e.target.value as ProductionStatus)
               }
-              className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-200 focus:border-indigo-500 focus:outline-none"
+              className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-200 focus:border-cyan-500 focus:outline-none"
             >
               {PRODUCTION_STATUSES.map((status) => (
                 <option key={status} value={status}>
@@ -223,7 +378,7 @@ export function StudioView() {
                 title={t.studio.viewGrid}
                 className={`rounded p-1 ${
                   viewMode === 'grid'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-cyan-500 font-semibold text-zinc-950'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -235,7 +390,7 @@ export function StudioView() {
                 title={t.studio.viewList}
                 className={`rounded p-1 ${
                   viewMode === 'list'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-cyan-500 font-semibold text-zinc-950'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -246,7 +401,7 @@ export function StudioView() {
             <button
               type="button"
               onClick={() => void addShot(activity.id)}
-              className="inline-flex items-center gap-1 rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-indigo-500"
+              className="inline-flex items-center gap-1 rounded-md bg-cyan-500 px-2.5 py-1 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
             >
               <Plus className="h-3.5 w-3.5" />
               {t.studio.addShot}
@@ -296,7 +451,7 @@ export function StudioView() {
               <button
                 type="button"
                 onClick={() => void addShot(activity.id, 'hook')}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-500"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {t.studio.addShot}
@@ -317,6 +472,7 @@ export function StudioView() {
                   onMoveLater={() => void reorderShot(activity.id, idx, idx + 1)}
                   onDuplicate={() => void duplicateShot(activity.id, shot.id)}
                   onDelete={() => setPendingDeleteShot(shot)}
+                  {...buildShotDndProps(shot)}
                 />
               ))}
             </div>
@@ -334,6 +490,7 @@ export function StudioView() {
                   onMoveLater={() => void reorderShot(activity.id, idx, idx + 1)}
                   onDuplicate={() => void duplicateShot(activity.id, shot.id)}
                   onDelete={() => setPendingDeleteShot(shot)}
+                  {...buildShotDndProps(shot)}
                 />
               ))}
             </div>
@@ -347,7 +504,7 @@ export function StudioView() {
             <div className="shrink-0 border-b border-zinc-800/80 bg-zinc-950/75 px-4 pt-3 pb-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="shrink-0 rounded bg-indigo-500/20 px-1.5 py-0.5 font-mono-code text-[11px] font-semibold text-indigo-300 ring-1 ring-indigo-500/35">
+                  <span className="shrink-0 rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono-code text-[11px] font-semibold text-cyan-300 ring-1 ring-cyan-500/35">
                     {selectedShotCode}
                   </span>
                   <h2 className="truncate text-xs font-semibold text-zinc-100">
@@ -392,7 +549,7 @@ export function StudioView() {
                       onClick={() => setInspectorTab(id)}
                       className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors ${
                         active
-                          ? 'bg-indigo-600 text-white shadow-xs'
+                          ? 'bg-cyan-500 font-semibold text-zinc-950 shadow-xs'
                           : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
                       }`}
                     >
@@ -421,6 +578,7 @@ export function StudioView() {
                   activity={activity}
                   shot={selectedShot}
                   vaultItems={vaultItems}
+                  onQuickSaveTake={(compiled) => void handleQuickSaveTake(compiled)}
                   onTriggerSaveTake={(compiled) => {
                     setPreselectedLocalEntry(null);
                     setSaveTakeDraft(compiled);
@@ -432,6 +590,7 @@ export function StudioView() {
                 <SavedTakeCard
                   takes={selectedShotTakes}
                   activeRemoteKeyframeUrl={selectedShot.remoteKeyframeUrl}
+                  onQuickSaveTake={() => void handleQuickSaveTake()}
                   onOpenSaveModal={() => openSaveModalFromCurrent()}
                   onOpenSnapshot={(take) => setViewingTake(take)}
                   onSetFinalTake={(takeId) => void setFinalTake(activity.id, selectedShot.id, takeId)}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookmarkCheck, Cloud, Eye, Film, Image as ImageIcon, Lock, Plus, Star, Trash2 } from 'lucide-react';
+import { BookmarkCheck, Cloud, Eye, Film, Image as ImageIcon, Lock, Plus, Star, Trash2, Zap } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { SavedTake } from '../../types/models';
 import { COMPILER_METADATA } from '../../utils/compilers';
@@ -10,6 +10,7 @@ import { MediaImage } from '../common/MediaImage';
 interface SavedTakeCardProps {
   takes: SavedTake[];
   activeRemoteKeyframeUrl?: string;
+  onQuickSaveTake?: () => void;
   onOpenSaveModal: () => void;
   onOpenSnapshot: (take: SavedTake) => void;
   onSetFinalTake: (takeId: string) => void;
@@ -20,6 +21,7 @@ interface SavedTakeCardProps {
 export function SavedTakeCard({
   takes,
   activeRemoteKeyframeUrl,
+  onQuickSaveTake,
   onOpenSaveModal,
   onOpenSnapshot,
   onSetFinalTake,
@@ -39,14 +41,26 @@ export function SavedTakeCard({
           </h3>
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenSaveModal}
-          className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500"
-        >
-          <Plus className="h-3 w-3" />
-          {t.take.addTakeButton}
-        </button>
+        <div className="flex items-center gap-1.5">
+          {onQuickSaveTake && (
+            <button
+              type="button"
+              onClick={onQuickSaveTake}
+              className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-500/25"
+            >
+              <Zap className="h-3 w-3" />
+              {t.take.quickSaveButton}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onOpenSaveModal}
+            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500"
+          >
+            <Plus className="h-3 w-3" />
+            {t.take.addTakeButton}
+          </button>
+        </div>
       </div>
 
       {takes.length === 0 ? (
@@ -98,7 +112,7 @@ export function SavedTakeCard({
                         </span>
                       )}
                       {take.remoteMediaUrl && (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/15 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-sky-300 ring-1 ring-sky-500/35">
+                        <span className="inline-flex items-center gap-0.5 rounded bg-blue-500/15 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-blue-300 ring-1 ring-blue-500/35">
                           <Cloud className="h-2.5 w-2.5" />
                           R2
                         </span>
@@ -136,7 +150,7 @@ export function SavedTakeCard({
                       onClick={() => onOpenSnapshot(take)}
                       className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-zinc-800"
                     >
-                      <Eye className="h-3 w-3 text-indigo-400" />
+                      <Eye className="h-3 w-3 text-cyan-400" />
                       {t.take.viewSnapshotButton}
                     </button>
 
@@ -151,7 +165,7 @@ export function SavedTakeCard({
                               onUseAsRemoteKeyframe(take.remoteMediaUrl);
                             }
                           }}
-                          className="inline-flex items-center gap-1 rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-1 text-[11px] font-medium text-sky-300 transition-colors hover:bg-sky-500/20"
+                          className="inline-flex items-center gap-1 rounded-md border border-blue-500/35 bg-blue-500/10 px-2 py-1 text-[11px] font-medium text-blue-300 transition-colors hover:bg-blue-500/20"
                         >
                           <ImageIcon className="h-3 w-3" />
                           {t.referenceBoard.useAsVideoFrameButton}

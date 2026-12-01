@@ -33,6 +33,10 @@ export const EN_STUDIO: StudioTranslations = {
       `Delete "${title}" from the storyboard? All saved takes on this shot will also be removed.`,
     noActionYet: 'No primary action written yet...',
     hasSavedTakeBadge: 'Take Saved',
+    dragReorderHint: 'Drag to reorder shots, or drop image/video/Vault items directly onto a card',
+    droppedKeyframeToast: (shotTitle) => `Updated Keyframe on "${shotTitle}"`,
+    droppedTakeToast: (shotTitle) => `Quick-saved new Take on "${shotTitle}"`,
+    droppedRefPinnedToast: (itemName, shotTitle) => `Pinned "${itemName}" to "${shotTitle}"`,
   },
   localFolder: {
     toolbarButton: 'Local MP4 / Media',
@@ -56,6 +60,7 @@ export const EN_STUDIO: StudioTranslations = {
     emptyListHint: 'Connect a folder containing rendered assets (.mp4, .mov, .png, .jpg, .webp).',
     attachToTakeButton: 'Save as New Take',
     useForTake: 'Attach to Take',
+    dragHint: 'Drag any file onto a Shot card in the Storyboard to quick-save a Take',
   },
   inspector: {
     heading: 'Shot Inspector',
@@ -90,6 +95,14 @@ export const EN_STUDIO: StudioTranslations = {
     },
     activeRefsSummary: (count) => `Active References (${count})`,
     manageRefsButton: 'Pin / Manage Refs',
+    presetsLabel: '1-Click Shot Presets',
+    presets: {
+      hook: 'Close-up Hook 3s',
+      broll: 'B-roll 4s',
+      pov: 'POV 5s',
+      cta: 'CTA 3s',
+    },
+    advancedSectionToggle: 'Advanced Options (Lighting / Audio / Negative)',
   },
   compiler: {
     heading: 'Dual Prompt Compiler',
@@ -124,6 +137,7 @@ export const EN_STUDIO: StudioTranslations = {
     heading: 'Take History',
     historyHeading: (count) => `Take History (${count})`,
     saveTakeButton: 'Save Take',
+    quickSaveButton: 'Quick Save',
     replaceTakeButton: 'Save New Take',
     addTakeButton: 'Save New Take',
     finalBadge: 'Final',
@@ -260,5 +274,7 @@ export const EN_STUDIO: StudioTranslations = {
     noMatchingRefs: 'No matching vault assets found.',
     emptyVaultHint: 'Your Media Vault is empty. Add reference items in the Vault tab first.',
     storyboardHeading: 'Storyboard Shot Grid',
+    quickVaultButton: 'Quick Drag Vault',
+    quickVaultHint: 'Drag any card onto Reference Board or a Shot card to pin (or click to pin)',
   },
 };

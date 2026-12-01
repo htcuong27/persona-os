@@ -133,7 +133,7 @@ export function MemoryAndArcsView() {
               }}
               className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-800"
             >
-              <GitBranch className="h-3.5 w-3.5 text-indigo-400" />
+              <GitBranch className="h-3.5 w-3.5 text-cyan-400" />
               {t.memory.addArcButton}
             </button>
 
@@ -143,7 +143,7 @@ export function MemoryAndArcsView() {
                 setEditingEntry(null);
                 setEntryModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
+              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
             >
               <Plus className="h-3.5 w-3.5" />
               {t.memory.addLogButton}
@@ -154,14 +154,14 @@ export function MemoryAndArcsView() {
         <section className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-              <GitBranch className="h-3.5 w-3.5 text-indigo-400" />
+              <GitBranch className="h-3.5 w-3.5 text-cyan-400" />
               {t.memory.arcsSectionTitle(storyArcs.length)}
             </h2>
             {selectedArcId !== 'all' && (
               <button
                 type="button"
                 onClick={() => setSelectedArcId('all')}
-                className="text-[11px] font-medium text-indigo-400 hover:text-indigo-300"
+                className="text-[11px] font-medium text-cyan-400 hover:text-cyan-300"
               >
                 {t.memory.showAllArcs}
               </button>
@@ -189,7 +189,7 @@ export function MemoryAndArcsView() {
                     onClick={() => setSelectedArcId(isSelected ? 'all' : arc.id)}
                     className={`cursor-pointer rounded-lg border border-l-4 p-3.5 transition-colors ${style.border} ${
                       isSelected
-                        ? 'border-indigo-500/70 bg-zinc-900 ring-1 ring-indigo-500/30'
+                        ? 'border-cyan-500/70 bg-zinc-900 ring-1 ring-cyan-500/30'
                         : 'border-zinc-800/90 bg-zinc-900/55 hover:border-zinc-700'
                     }`}
                   >
@@ -262,11 +262,11 @@ export function MemoryAndArcsView() {
                     key={ep.id}
                     type="button"
                     onClick={() => openActivityInStudio(ep.id)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] text-zinc-300 transition-colors hover:border-indigo-500/50 hover:text-indigo-200"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] text-zinc-300 transition-colors hover:border-cyan-500/50 hover:text-cyan-200"
                   >
                     <span className="font-mono-code text-[10px] text-zinc-500">{ep.date}</span>
                     <span>{ep.title}</span>
-                    <ArrowRight className="h-3 w-3 text-indigo-400" />
+                    <ArrowRight className="h-3 w-3 text-cyan-400" />
                   </button>
                 ))}
               </div>
@@ -288,7 +288,7 @@ export function MemoryAndArcsView() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.memory.searchLogPlaceholder}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-900 py-1.5 pr-3 pl-8 text-xs text-zinc-100 placeholder-zinc-500 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-900 py-1.5 pr-3 pl-8 text-xs text-zinc-100 placeholder-zinc-500 focus:border-cyan-500 focus:outline-none"
               />
             </div>
           </div>
@@ -314,7 +314,7 @@ export function MemoryAndArcsView() {
                   >
                     <span
                       className={`absolute top-4 -left-[25px] h-2.5 w-2.5 rounded-full ring-4 ring-zinc-950 ${
-                        item.source === 'milestone' ? 'bg-indigo-400' : 'bg-amber-400'
+                        item.source === 'milestone' ? 'bg-cyan-400' : 'bg-amber-400'
                       }`}
                     />
 
@@ -327,7 +327,7 @@ export function MemoryAndArcsView() {
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
                             item.source === 'milestone'
-                              ? 'bg-indigo-500/15 text-indigo-300'
+                              ? 'bg-cyan-500/15 text-cyan-300'
                               : 'bg-amber-500/15 text-amber-300'
                           }`}
                         >
@@ -349,7 +349,7 @@ export function MemoryAndArcsView() {
                           <button
                             type="button"
                             onClick={() => openActivityInStudio(item.activity!.id)}
-                            className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[10px] font-medium text-zinc-300 hover:border-indigo-500/50 hover:text-indigo-300"
+                            className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[10px] font-medium text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-300"
                           >
                             <Clapperboard className="h-3 w-3" />
                             {t.planner.openStudio}

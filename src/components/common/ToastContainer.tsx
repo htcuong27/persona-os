@@ -18,7 +18,7 @@ export function ToastContainer() {
           ) : toast.variant === 'error' ? (
             <XCircle className="h-4 w-4 shrink-0 text-red-400" />
           ) : (
-            <Info className="h-4 w-4 shrink-0 text-indigo-400" />
+            <Info className="h-4 w-4 shrink-0 text-cyan-400" />
           );
 
         return (

@@ -1,7 +1,10 @@
-import { ArrowLeft, ArrowRight, BookmarkCheck, Copy, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, BookmarkCheck, Copy, GripVertical, Trash2 } from 'lucide-react';
+import { DND_SHOT_INDEX } from '../../constants/dnd';
 import { useTranslation } from '../../hooks/useTranslation';
 import { getFinalShotTake, getShotTakes } from '../../store/helpers';
-import type { ActivityShot, AspectRatio, ShotRole } from '../../types/models';
+import type { ActivityShot, AspectRatio, ShotRole, VaultItemType } from '../../types/models';
+import { handleShotCardDrop } from '../../utils/dndDrop';
 import { formatDuration, formatShotCode } from '../../utils/format';
 import { MediaImage } from '../common/MediaImage';
 
@@ -16,6 +19,11 @@ interface ShotCardGridProps {
   onMoveLater: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onReorderDrop?: (fromIndex: number, toIndex: number) => void;
+  onDropImageFile?: (file: File) => void;
+  onDropVideoFile?: (file: File) => void;
+  onDropVaultItem?: (itemId: string, itemType: VaultItemType) => void;
+  onDropLocalFilePath?: (relativePath: string) => void;
 }
 
 const ROLE_STYLES: Record<ShotRole, string> = {
@@ -43,8 +51,14 @@ export function ShotCardGrid({
   onMoveLater,
   onDuplicate,
   onDelete,
+  onReorderDrop,
+  onDropImageFile,
+  onDropVideoFile,
+  onDropVaultItem,
+  onDropLocalFilePath,
 }: ShotCardGridProps) {
   const { t } = useTranslation();
+  const [isDragOver, setIsDragOver] = useState(false);
   const takes = getShotTakes(shot);
   const finalTake = getFinalShotTake(shot);
   const previewMediaId = shot.keyframeImageId ?? finalTake?.resultThumbnailMediaId;
@@ -54,11 +68,34 @@ export function ShotCardGrid({
 
   return (
     <article
+      draggable
+      onDragStart={(e) => {
+        e.dataTransfer.setData(DND_SHOT_INDEX, String(index));
+        e.dataTransfer.effectAllowed = 'move';
+      }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        if (!isDragOver) setIsDragOver(true);
+      }}
+      onDragLeave={() => setIsDragOver(false)}
+      onDrop={(e) => {
+        setIsDragOver(false);
+        handleShotCardDrop(e, {
+          targetIndex: index,
+          onReorderDrop,
+          onDropImageFile,
+          onDropVideoFile,
+          onDropVaultItem,
+          onDropLocalFilePath,
+        });
+      }}
       onClick={onSelect}
       className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border transition-all ${
-        isSelected
-          ? 'border-indigo-500 bg-zinc-900 ring-1 ring-indigo-500/45 shadow-lg shadow-indigo-950/30'
-          : 'border-zinc-800/90 bg-zinc-900/65 hover:border-zinc-700'
+        isDragOver
+          ? 'border-cyan-400 bg-cyan-500/10 ring-2 ring-cyan-400/50'
+          : isSelected
+            ? 'border-cyan-500 bg-zinc-900 ring-1 ring-cyan-500/45 shadow-lg shadow-cyan-950/30'
+            : 'border-zinc-800/90 bg-zinc-900/65 hover:border-zinc-700'
       }`}
     >
       <div
@@ -85,7 +122,11 @@ export function ShotCardGrid({
         )}
 
         <div className="absolute top-2 left-2 flex flex-wrap items-center gap-1">
-          <span className="rounded bg-zinc-950/90 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-zinc-200 ring-1 ring-zinc-700">
+          <span
+            title={t.studio.dragReorderHint}
+            className="inline-flex cursor-grab items-center gap-0.5 rounded bg-zinc-950/90 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-zinc-200 ring-1 ring-zinc-700 active:cursor-grabbing"
+          >
+            <GripVertical className="h-2.5 w-2.5 text-zinc-500" />
             {formatShotCode(index)}
           </span>
           <span

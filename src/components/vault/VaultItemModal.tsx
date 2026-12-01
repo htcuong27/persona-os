@@ -90,6 +90,20 @@ export function VaultItemModal({
     }
   };
 
+  const runVisionOnFile = async (file: File, targetType: VaultItemType) => {
+    setIsAnalyzingVision(true);
+    try {
+      const res = await autoDescribeVaultImage(file, targetType);
+      setName((prev) => (prev.trim() ? prev : res.name));
+      setType(res.suggestedType);
+      if (res.suggestedSheetTag) setSheetTag(res.suggestedSheetTag);
+      setPromptDescription(res.promptDescription);
+      if (res.notes) setNotes((prev) => (prev.trim() ? prev : res.notes ?? ''));
+    } finally {
+      setIsAnalyzingVision(false);
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
@@ -120,7 +134,7 @@ export function VaultItemModal({
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as VaultItemType)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               >
                 {VAULT_ITEM_TYPES.map((itemType) => (
                   <option key={itemType} value={itemType}>
@@ -138,7 +152,7 @@ export function VaultItemModal({
                 <select
                   value={sheetTag}
                   onChange={(e) => setSheetTag(e.target.value as CharacterSheetTag)}
-                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
                 >
                   {CHARACTER_SHEET_TAGS.map((tag) => (
                     <option key={tag} value={tag}>
@@ -159,7 +173,7 @@ export function VaultItemModal({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={t.vault.namePlaceholder}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -171,6 +185,9 @@ export function VaultItemModal({
             onSelectFile={(file) => {
               setPendingFile(file);
               setRemovedExisting(false);
+              if (!promptDescription.trim() && !isAnalyzingVision) {
+                void runVisionOnFile(file, type);
+              }
             }}
             onClear={() => {
               setPendingFile(null);
@@ -183,20 +200,8 @@ export function VaultItemModal({
               <button
                 type="button"
                 disabled={isAnalyzingVision}
-                onClick={async () => {
-                  setIsAnalyzingVision(true);
-                  try {
-                    const res = await autoDescribeVaultImage(pendingFile, type);
-                    if (!name.trim()) setName(res.name);
-                    setType(res.suggestedType);
-                    if (res.suggestedSheetTag) setSheetTag(res.suggestedSheetTag);
-                    setPromptDescription(res.promptDescription);
-                    if (res.notes && !notes.trim()) setNotes(res.notes);
-                  } finally {
-                    setIsAnalyzingVision(false);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-3 py-1.5 text-xs font-medium text-indigo-200 transition-colors hover:bg-indigo-500/25 disabled:opacity-50"
+                onClick={() => void runVisionOnFile(pendingFile, type)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-200 transition-colors hover:bg-cyan-400/25 disabled:opacity-50"
               >
                 {isAnalyzingVision ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -219,7 +224,7 @@ export function VaultItemModal({
               value={promptDescription}
               onChange={(e) => setPromptDescription(e.target.value)}
               placeholder={t.vault.promptDescPlaceholder}
-              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -232,7 +237,7 @@ export function VaultItemModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t.vault.notesPlaceholder}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -255,7 +260,7 @@ export function VaultItemModal({
             <button
               type="submit"
               disabled={isSaving}
-              className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+              className="rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400 disabled:opacity-50"
             >
               {editingItem ? t.common.save : t.common.create}
             </button>

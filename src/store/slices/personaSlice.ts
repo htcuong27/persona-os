@@ -21,6 +21,7 @@ import {
   META_LAST_SYNCED_AT,
   META_PLANNER_VIEW,
   META_SELECTED_DATE,
+  META_TEAM_MODE,
   isPlannerViewMode,
   isWorkspaceTab,
 } from '../helpers';
@@ -68,6 +69,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
         cloudSyncConfigMeta,
         lastSyncedMeta,
         automationSecretsMeta,
+        teamModeMeta,
       ] = await Promise.all([
         db.personas.orderBy('updatedAt').reverse().toArray(),
         db.meta.get(META_ACTIVE_PERSONA),
@@ -81,6 +83,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
         db.meta.get(META_CLOUD_SYNC_CONFIG),
         db.meta.get(META_LAST_SYNCED_AT),
         db.meta.get(META_AUTOMATION_SECRETS),
+        db.meta.get(META_TEAM_MODE),
       ]);
 
       let teamMembers = [...existingMembers].sort((a, b) => a.createdAt - b.createdAt);
@@ -107,8 +110,16 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
         window.localStorage.setItem(LANGUAGE_STORAGE_KEY, resolvedLanguage);
       }
 
-      const resolvedTab =
+      const resolvedTeamMode = teamModeMeta?.value === 'true';
+      const rawTab =
         tabMeta?.value && isWorkspaceTab(tabMeta.value) ? tabMeta.value : 'planner';
+      const resolvedVaultSubTab = rawTab === 'memory' ? 'memory' : 'assets';
+      const resolvedTab =
+        rawTab === 'memory'
+          ? 'vault'
+          : rawTab === 'copilot' || (rawTab === 'team' && !resolvedTeamMode)
+            ? 'planner'
+            : rawTab;
       const resolvedDate = dateMeta?.value || getTodayDateString();
       const resolvedPlannerView =
         plannerViewMeta?.value && isPlannerViewMode(plannerViewMeta.value)
@@ -141,6 +152,8 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
           selectedShotId: null,
           language: resolvedLanguage,
           activeTab: resolvedTab,
+          vaultSubTab: resolvedVaultSubTab,
+          teamModeEnabled: resolvedTeamMode,
           selectedDate: resolvedDate,
           plannerViewMode: resolvedPlannerView,
           isHydrated: true,
@@ -169,6 +182,8 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
         selectedShotId: firstActivity?.shots[0]?.id ?? null,
         language: resolvedLanguage,
         activeTab: resolvedTab,
+        vaultSubTab: resolvedVaultSubTab,
+        teamModeEnabled: resolvedTeamMode,
         selectedDate: resolvedDate,
         plannerViewMode: resolvedPlannerView,
         isHydrated: true,

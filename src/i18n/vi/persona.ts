@@ -30,6 +30,19 @@ export const VI_PERSONA: PersonaTranslations = {
       count > 0
         ? `Đang chọn ${count} ảnh Character Sheet mặc định`
         : 'Chưa chọn Character Sheet mặc định',
+    expandDnaButton: 'Chỉnh DNA chi tiết',
+    collapseDnaButton: 'Thu gọn DNA',
+    dnaSummaryEmpty: 'Chưa điền thông tin Identity DNA. Mở rộng hoặc dùng AI đọc từ ảnh Avatar.',
+    aiFillFromAvatarButton: 'AI điền DNA từ Avatar',
+    aiFillFromAvatarLoading: 'Đang đọc ảnh Avatar...',
+    aiFillFromAvatarSuccess: 'Đã gợi ý Identity DNA từ ảnh Avatar',
+    filmingStylePresetsLabel: 'Chọn nhanh phong cách:',
+    filmingStylePresets: [
+      'Handheld 9:16 POV vlog',
+      'Cinematic natural window light',
+      'Clean studio talking-head',
+      'Fast-cut lifestyle B-roll',
+    ],
   },
   vault: {
     heading: (count) => `Media Vault (${count})`,
@@ -84,5 +97,9 @@ export const VI_PERSONA: PersonaTranslations = {
       `Gỡ "${name}" khỏi Media Vault và các hoạt động đang gắn? Các Take đã lưu trước đó vẫn bảo toàn bản chụp tham chiếu cũ.`,
     validationRequired: 'Tên và mô tả Prompt là bắt buộc.',
     saveFailed: 'Không thể lưu tài nguyên.',
+    bulkDropTitle: 'Thả nhiều ảnh để thêm nhanh vào Vault',
+    bulkDropHint: 'Tự nén ảnh và chạy AI Vision đặt tên + mô tả hàng loạt.',
+    bulkProgress: (done, total) => `Đang xử lý ảnh ${done}/${total}...`,
+    bulkDoneToast: (count) => `Đã thêm nhanh ${count} tài nguyên vào Media Vault`,
   },
 };

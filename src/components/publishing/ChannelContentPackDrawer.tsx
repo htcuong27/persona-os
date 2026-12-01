@@ -1,5 +1,15 @@
-import { useState } from 'react';
-import { BarChart3, Check, Copy, ExternalLink, Send, Sparkles, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  BarChart3,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  ExternalLink,
+  Send,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import { CHANNEL_PUBLISH_STATUSES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
@@ -18,7 +28,7 @@ interface ChannelContentPackDrawerProps {
 
 const STATUS_BUTTON_STYLES: Record<ChannelPublishStatus, string> = {
   pending: 'border-amber-500/50 bg-amber-500/15 text-amber-300',
-  scheduled: 'border-sky-500/50 bg-sky-500/15 text-sky-300',
+  scheduled: 'border-blue-500/50 bg-blue-500/15 text-blue-300',
   published: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300',
   skipped: 'border-zinc-600 bg-zinc-800 text-zinc-300',
 };
@@ -35,6 +45,24 @@ export function ChannelContentPackDrawer({
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [busyAction, setBusyAction] = useState<'adapt' | 'dispatch' | null>(null);
+  const [metricsOpen, setMetricsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!activity || !platform) return;
+    const p = activity.publishing[platform].performance;
+    const hasAnyMetric = Boolean(
+      p &&
+        ((p.views ?? 0) > 0 ||
+          (p.likes ?? 0) > 0 ||
+          (p.comments ?? 0) > 0 ||
+          (p.shares ?? 0) > 0 ||
+          (p.saves ?? 0) > 0 ||
+          (p.affiliateOrders ?? 0) > 0 ||
+          p.revenueNote?.trim() ||
+          p.notes?.trim()),
+    );
+    setMetricsOpen(hasAnyMetric);
+  }, [activity, platform]);
 
   if (!activity || !platform) return null;
 
@@ -137,7 +165,7 @@ export function ChannelContentPackDrawer({
                 void updateChannelPublish(activity.id, platform, { hook: e.target.value })
               }
               placeholder={t.publishing.hookPlaceholder}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -152,7 +180,7 @@ export function ChannelContentPackDrawer({
                 void updateChannelPublish(activity.id, platform, { caption: e.target.value })
               }
               placeholder={t.publishing.captionPlaceholder}
-              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -167,7 +195,7 @@ export function ChannelContentPackDrawer({
                 void updateChannelPublish(activity.id, platform, { hashtags: e.target.value })
               }
               placeholder={t.publishing.hashtagsPlaceholder}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono-code text-xs text-indigo-300 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono-code text-xs text-cyan-300 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -183,7 +211,7 @@ export function ChannelContentPackDrawer({
                   scheduledAt: e.target.value || undefined,
                 })
               }
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono-code text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono-code text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -201,7 +229,7 @@ export function ChannelContentPackDrawer({
                   })
                 }
                 placeholder={t.publishing.postUrlPlaceholder}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
               {entry.postUrl && (
                 <a
@@ -216,66 +244,79 @@ export function ChannelContentPackDrawer({
             </div>
           </div>
 
-          <div className="space-y-3 border-t border-zinc-800 pt-4">
-            <div className="flex items-center gap-1.5">
-              <BarChart3 className="h-3.5 w-3.5 text-emerald-400" />
-              <h3 className="text-xs font-semibold tracking-wider text-zinc-300 uppercase">
-                {t.publishing.performanceHeading}
-              </h3>
-            </div>
+          <div className="rounded-lg border border-zinc-800 bg-zinc-950/50">
+            <button
+              type="button"
+              onClick={() => setMetricsOpen((prev) => !prev)}
+              className="flex w-full items-center justify-between px-3 py-2.5 text-left"
+            >
+              <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-zinc-300 uppercase">
+                <BarChart3 className="h-3.5 w-3.5 text-emerald-400" />
+                {t.publishing.metricsSectionToggle}
+              </span>
+              {metricsOpen ? (
+                <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5 text-zinc-500" />
+              )}
+            </button>
 
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  ['views', t.publishing.perfViews],
-                  ['likes', t.publishing.perfLikes],
-                  ['comments', t.publishing.perfComments],
-                  ['shares', t.publishing.perfShares],
-                  ['saves', t.publishing.perfSaves],
-                  ['affiliateOrders', t.publishing.perfOrders],
-                ] as const
-              ).map(([field, label]) => (
-                <div key={field}>
-                  <label className="mb-1 block text-[10px] font-medium text-zinc-400">
-                    {label}
+            {metricsOpen && (
+              <div className="space-y-3 border-t border-zinc-800 p-3">
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      ['views', t.publishing.perfViews],
+                      ['likes', t.publishing.perfLikes],
+                      ['comments', t.publishing.perfComments],
+                      ['shares', t.publishing.perfShares],
+                      ['saves', t.publishing.perfSaves],
+                      ['affiliateOrders', t.publishing.perfOrders],
+                    ] as const
+                  ).map(([field, label]) => (
+                    <div key={field}>
+                      <label className="mb-1 block text-[10px] font-medium text-zinc-400">
+                        {label}
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={perf[field] ?? ''}
+                        onChange={(e) => updatePerf({ [field]: parseNumInput(e.target.value) })}
+                        placeholder="0"
+                        className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1.5 font-mono-code text-xs text-zinc-100 placeholder-zinc-700 focus:border-cyan-500 focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-zinc-400">
+                    {t.publishing.perfRevenueLabel}
                   </label>
                   <input
-                    type="number"
-                    min={0}
-                    value={perf[field] ?? ''}
-                    onChange={(e) => updatePerf({ [field]: parseNumInput(e.target.value) })}
-                    placeholder="0"
-                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1.5 font-mono-code text-xs text-zinc-100 placeholder-zinc-700 focus:border-indigo-500 focus:outline-none"
+                    type="text"
+                    value={perf.revenueNote ?? ''}
+                    onChange={(e) => updatePerf({ revenueNote: e.target.value || undefined })}
+                    placeholder={t.publishing.perfRevenuePlaceholder}
+                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                   />
                 </div>
-              ))}
-            </div>
 
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-                {t.publishing.perfRevenueLabel}
-              </label>
-              <input
-                type="text"
-                value={perf.revenueNote ?? ''}
-                onChange={(e) => updatePerf({ revenueNote: e.target.value || undefined })}
-                placeholder={t.publishing.perfRevenuePlaceholder}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-                {t.publishing.perfNotesLabel}
-              </label>
-              <textarea
-                rows={3}
-                value={perf.notes ?? ''}
-                onChange={(e) => updatePerf({ notes: e.target.value || undefined })}
-                placeholder={t.publishing.perfNotesPlaceholder}
-                className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
-              />
-            </div>
+                <div>
+                  <label className="mb-1 block text-[11px] font-medium text-zinc-400">
+                    {t.publishing.perfNotesLabel}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={perf.notes ?? ''}
+                    onChange={(e) => updatePerf({ notes: e.target.value || undefined })}
+                    placeholder={t.publishing.perfNotesPlaceholder}
+                    className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -292,7 +333,7 @@ export function ChannelContentPackDrawer({
                   setBusyAction(null);
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1.5 text-xs font-medium text-indigo-200 hover:bg-indigo-500/25 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-400/25 disabled:opacity-50"
             >
               <Sparkles className="h-3.5 w-3.5" />
               {t.automation.inline.autoAdapt4ChannelsButton}
@@ -318,9 +359,9 @@ export function ChannelContentPackDrawer({
             <button
               type="button"
               onClick={() => void handleCopyFullPack()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
             >
-              {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? <Check className="h-3.5 w-3.5 text-zinc-950" /> : <Copy className="h-3.5 w-3.5" />}
               {copied ? t.common.copied : t.publishing.copyFullPack}
             </button>
           </div>

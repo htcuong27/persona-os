@@ -85,9 +85,9 @@ export function MonthCalendarView({
               }}
               className={`group flex min-h-[104px] flex-col rounded-md border p-1.5 transition-colors ${
                 isDragOver
-                  ? 'border-indigo-400 bg-indigo-500/15'
+                  ? 'border-cyan-400 bg-cyan-500/15'
                   : isSelected
-                    ? 'border-indigo-500/70 bg-zinc-900/90'
+                    ? 'border-cyan-500/70 bg-zinc-900/90'
                     : inCurrentMonth
                       ? 'border-zinc-800/90 bg-zinc-900/50'
                       : 'border-zinc-900 bg-zinc-950/60 opacity-50'
@@ -99,7 +99,7 @@ export function MonthCalendarView({
                   onClick={() => onSelectDay(date)}
                   className={`rounded px-1 font-mono-code text-[11px] font-semibold ${
                     isToday
-                      ? 'bg-indigo-600 text-white'
+                      ? 'bg-cyan-500 font-semibold text-zinc-950'
                       : 'text-zinc-300 hover:bg-zinc-800 hover:text-white'
                   }`}
                 >
@@ -130,7 +130,7 @@ export function MonthCalendarView({
                         e.dataTransfer.effectAllowed = 'move';
                       }}
                       onClick={() => onOpenStudio(act.id)}
-                      className="flex w-full items-center gap-1 truncate rounded border border-zinc-800 bg-zinc-950/90 px-1.5 py-0.5 text-left text-[10px] text-zinc-200 hover:border-indigo-500/50"
+                      className="flex w-full items-center gap-1 truncate rounded border border-zinc-800 bg-zinc-950/90 px-1.5 py-0.5 text-left text-[10px] text-zinc-200 hover:border-cyan-500/50"
                     >
                       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`} />
                       <span className="shrink-0 font-mono-code text-[9px] text-zinc-500">
@@ -144,7 +144,7 @@ export function MonthCalendarView({
                   <button
                     type="button"
                     onClick={() => onSelectDay(date)}
-                    className="w-full text-left font-mono-code text-[9px] text-indigo-400 hover:underline"
+                    className="w-full text-left font-mono-code text-[9px] text-cyan-400 hover:underline"
                   >
                     +{dayItems.length - 3}
                   </button>

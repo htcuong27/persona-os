@@ -111,7 +111,7 @@ export function ImageUploader({
               type="button"
               onClick={() => void handlePasteClick()}
               title={t.imageUploader.pasteTitle}
-              className="inline-flex items-center gap-1 text-[11px] text-zinc-400 transition-colors hover:text-indigo-300"
+              className="inline-flex items-center gap-1 text-[11px] text-zinc-400 transition-colors hover:text-cyan-300"
             >
               <ClipboardPaste className="h-3 w-3" />
               {t.imageUploader.paste}
@@ -191,7 +191,7 @@ export function ImageUploader({
           }}
           className={`flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-4 py-6 text-center transition-colors ${
             isDragging
-              ? 'border-indigo-500 bg-indigo-500/10'
+              ? 'border-cyan-500 bg-cyan-500/10'
               : 'border-zinc-700/80 bg-zinc-950/60 hover:border-zinc-600 hover:bg-zinc-900/60'
           }`}
         >

@@ -81,5 +81,8 @@ export const EN_PLANNER: PlannerTranslations = {
     deleteRoutineTitle: 'Delete Routine Template?',
     deleteRoutineDescription: (title) =>
       `Delete routine template "${title}"? Previously generated activities will remain.`,
+    quickAddPlaceholder: '+ Quick-add activity for this day (type title & press Enter)...',
+    quickAddButton: 'Quick Add',
+    kanbanQuickAddPlaceholder: '+ Quick add (Enter)...',
   },
 };

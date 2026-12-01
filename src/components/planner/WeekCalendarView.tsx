@@ -63,7 +63,7 @@ export function WeekCalendarView({
           <button
             type="button"
             onClick={onApplyRoutinesToWeek}
-            className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/12 px-2.5 py-1 text-[11px] font-medium text-indigo-200 transition-colors hover:bg-indigo-500/20"
+            className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/12 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-400/20"
           >
             <Repeat className="h-3.5 w-3.5" />
             {t.planner.applyRoutinesWeek}
@@ -99,9 +99,9 @@ export function WeekCalendarView({
               }}
               className={`flex min-h-[260px] flex-col rounded-lg border transition-colors ${
                 isDragOver
-                  ? 'border-indigo-400 bg-indigo-500/10'
+                  ? 'border-cyan-400 bg-cyan-500/10'
                   : isSelected
-                    ? 'border-indigo-500/60 bg-zinc-900/80'
+                    ? 'border-cyan-500/60 bg-zinc-900/80'
                     : 'border-zinc-800/90 bg-zinc-900/45'
               }`}
             >
@@ -109,14 +109,14 @@ export function WeekCalendarView({
                 <button
                   type="button"
                   onClick={() => onSelectDay(date)}
-                  className="text-left hover:text-indigo-300"
+                  className="text-left hover:text-cyan-300"
                 >
                   <p className="text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">
                     {t.planner.weekdaysShort[weekday]}
                   </p>
                   <p
                     className={`font-mono-code text-xs font-semibold ${
-                      isToday ? 'text-indigo-400' : 'text-zinc-200'
+                      isToday ? 'text-cyan-400' : 'text-zinc-200'
                     }`}
                   >
                     {date.slice(5)}
@@ -154,7 +154,7 @@ export function WeekCalendarView({
                         }`}
                       >
                         <div className="flex items-center justify-between gap-1">
-                          <span className="font-mono-code text-[10px] font-semibold text-indigo-300">
+                          <span className="font-mono-code text-[10px] font-semibold text-cyan-300">
                             {act.timeSlot}
                           </span>
                           <button
@@ -164,7 +164,7 @@ export function WeekCalendarView({
                               onOpenStudio(act.id);
                             }}
                             title={t.planner.openStudio}
-                            className="rounded p-0.5 text-zinc-500 opacity-70 hover:bg-zinc-800 hover:text-indigo-300 group-hover:opacity-100"
+                            className="rounded p-0.5 text-zinc-500 opacity-70 hover:bg-zinc-800 hover:text-cyan-300 group-hover:opacity-100"
                           >
                             <Clapperboard className="h-3 w-3" />
                           </button>

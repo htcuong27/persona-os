@@ -46,7 +46,7 @@ export function CloudSyncModal() {
       <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 shadow-2xl">
         <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3.5">
           <div className="flex items-center gap-2">
-            <Cloud className="h-4 w-4 text-indigo-400" />
+            <Cloud className="h-4 w-4 text-cyan-400" />
             <h2 className="text-sm font-semibold text-zinc-100">{t.v3.sync.modalTitle}</h2>
           </div>
           <button
@@ -62,8 +62,8 @@ export function CloudSyncModal() {
           <div className="space-y-2">
             <p className="text-xs text-zinc-400">{t.v3.sync.subtitle}</p>
             {authUser && (
-              <div className="inline-flex items-center gap-2 rounded-md border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-[11px] text-indigo-200">
-                <Cloud className="h-3.5 w-3.5 text-indigo-400" />
+              <div className="inline-flex items-center gap-2 rounded-md border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-[11px] text-cyan-200">
+                <Cloud className="h-3.5 w-3.5 text-cyan-400" />
                 <span>{t.v3.sync.accountScopedHint(authUser.email)}</span>
               </div>
             )}
@@ -88,12 +88,12 @@ export function CloudSyncModal() {
                   onClick={() => void updateConfig({ mode })}
                   className={`rounded-lg border p-3.5 text-left transition-colors disabled:opacity-50 ${
                     selected
-                      ? 'border-indigo-500 bg-indigo-500/12 text-zinc-100'
+                      ? 'border-cyan-500 bg-cyan-500/12 text-zinc-100'
                       : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700'
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <Icon className={`h-4 w-4 ${selected ? 'text-indigo-400' : 'text-zinc-500'}`} />
+                    <Icon className={`h-4 w-4 ${selected ? 'text-cyan-400' : 'text-zinc-500'}`} />
                     <p className="text-xs font-semibold">{t.v3.sync.modes[mode]}</p>
                   </div>
                   <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-400">
@@ -133,7 +133,7 @@ export function CloudSyncModal() {
                     }
                     className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors disabled:opacity-50 ${
                       config.autoPushEnabled
-                        ? 'border-indigo-400 bg-indigo-600'
+                        ? 'border-cyan-400 bg-cyan-500'
                         : 'border-zinc-700 bg-zinc-800'
                     }`}
                   >
@@ -148,7 +148,7 @@ export function CloudSyncModal() {
                 {config.autoPushEnabled && (
                   <div className="space-y-2 border-t border-zinc-800/80 pt-3">
                     <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
-                      <Clock className="h-3.5 w-3.5 text-indigo-400" />
+                      <Clock className="h-3.5 w-3.5 text-cyan-400" />
                       <span>{t.v3.sync.scheduleLabel}</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -160,7 +160,7 @@ export function CloudSyncModal() {
                           onClick={() => void updateConfig({ pushIntervalMinutes: interval })}
                           className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                             config.pushIntervalMinutes === interval
-                              ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
+                              ? 'border-cyan-500 bg-cyan-500/20 text-cyan-200'
                               : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                           }`}
                         >
@@ -180,7 +180,7 @@ export function CloudSyncModal() {
                     disabled={!canManageSync}
                     checked={config.includeMedia}
                     onChange={(e) => void updateConfig({ includeMedia: e.target.checked })}
-                    className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-900 text-indigo-500 focus:ring-indigo-500"
+                    className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-900 text-cyan-500 focus:ring-cyan-500"
                   />
                   <span>{t.v3.sync.includeMediaLabel}</span>
                 </label>
@@ -252,7 +252,7 @@ export function CloudSyncModal() {
                 type="button"
                 disabled={pushDisabled}
                 onClick={() => void pushToCloud()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <CloudUpload className="h-3.5 w-3.5" />
                 <span>{t.v3.sync.pushButton}</span>

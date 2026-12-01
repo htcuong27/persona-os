@@ -134,9 +134,9 @@ export function SaveTakeModal({
         </div>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="flex-1 space-y-4 overflow-y-auto p-5">
-          <div className="rounded-md border border-indigo-500/25 bg-indigo-500/8 p-3 text-[11px] leading-relaxed text-indigo-200">
+          <div className="rounded-md border border-cyan-500/25 bg-cyan-500/8 p-3 text-[11px] leading-relaxed text-cyan-200">
             <div className="flex items-start gap-2">
-              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-400" />
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" />
               <p>{t.take.snapshotFreezeHint}</p>
             </div>
           </div>
@@ -151,7 +151,7 @@ export function SaveTakeModal({
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder={`Take ${nextTakeNumber}`}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
@@ -171,7 +171,7 @@ export function SaveTakeModal({
 
           <div className="rounded-md border border-zinc-800/90 bg-zinc-950/60 p-3">
             <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-zinc-300">
-              <FolderOpen className="h-3.5 w-3.5 text-indigo-400" />
+              <FolderOpen className="h-3.5 w-3.5 text-cyan-400" />
               {t.take.localFileLabel}{' '}
               <span className="text-zinc-500">({t.common.optional})</span>
             </label>
@@ -179,7 +179,7 @@ export function SaveTakeModal({
               <select
                 value={selectedLocalPath}
                 onChange={(e) => setSelectedLocalPath(e.target.value)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 font-mono-code text-[11px] text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 font-mono-code text-[11px] text-zinc-100 focus:border-cyan-500 focus:outline-none"
               >
                 <option value="">{t.take.noLocalFileOption}</option>
                 {localFiles.map((file) => (
@@ -232,7 +232,7 @@ export function SaveTakeModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t.take.notesPlaceholder}
-              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 

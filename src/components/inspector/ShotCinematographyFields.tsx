@@ -10,9 +10,14 @@ import type { ActivityShot, CameraAngle, CameraMotion, LightingStyle } from '../
 interface ShotCinematographyFieldsProps {
   shot: ActivityShot;
   onPatch: (patch: ShotPatch) => void;
+  showLightingNotes?: boolean;
 }
 
-export function ShotCinematographyFields({ shot, onPatch }: ShotCinematographyFieldsProps) {
+export function ShotCinematographyFields({
+  shot,
+  onPatch,
+  showLightingNotes = true,
+}: ShotCinematographyFieldsProps) {
   const { t } = useTranslation();
 
   return (
@@ -25,7 +30,7 @@ export function ShotCinematographyFields({ shot, onPatch }: ShotCinematographyFi
           <select
             value={shot.cameraAngle}
             onChange={(e) => onPatch({ cameraAngle: e.target.value as CameraAngle })}
-            className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
           >
             {CAMERA_ANGLE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -42,7 +47,7 @@ export function ShotCinematographyFields({ shot, onPatch }: ShotCinematographyFi
           <select
             value={shot.cameraMotion}
             onChange={(e) => onPatch({ cameraMotion: e.target.value as CameraMotion })}
-            className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
           >
             {CAMERA_MOTION_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -53,7 +58,7 @@ export function ShotCinematographyFields({ shot, onPatch }: ShotCinematographyFi
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className={showLightingNotes ? 'grid grid-cols-2 gap-2' : ''}>
         <div>
           <label className="mb-1 block text-[11px] font-medium text-zinc-400">
             {t.inspector.lighting}
@@ -61,7 +66,7 @@ export function ShotCinematographyFields({ shot, onPatch }: ShotCinematographyFi
           <select
             value={shot.lighting}
             onChange={(e) => onPatch({ lighting: e.target.value as LightingStyle })}
-            className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
           >
             {LIGHTING_STYLE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -71,18 +76,20 @@ export function ShotCinematographyFields({ shot, onPatch }: ShotCinematographyFi
           </select>
         </div>
 
-        <div>
-          <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-            {t.inspector.lightingNotes}
-          </label>
-          <input
-            type="text"
-            value={shot.lightingNotes ?? ''}
-            onChange={(e) => onPatch({ lightingNotes: e.target.value })}
-            placeholder={t.inspector.lightingNotesPlaceholder}
-            className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
-          />
-        </div>
+        {showLightingNotes && (
+          <div>
+            <label className="mb-1 block text-[11px] font-medium text-zinc-400">
+              {t.inspector.lightingNotes}
+            </label>
+            <input
+              type="text"
+              value={shot.lightingNotes ?? ''}
+              onChange={(e) => onPatch({ lightingNotes: e.target.value })}
+              placeholder={t.inspector.lightingNotesPlaceholder}
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+            />
+          </div>
+        )}
       </div>
     </>
   );

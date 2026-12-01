@@ -124,7 +124,7 @@ export function RoutineTemplateModal({
               placeholder={t.planner.routineTitlePlaceholder}
               required
               autoFocus
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -138,7 +138,7 @@ export function RoutineTemplateModal({
                 value={timeSlot}
                 onChange={(e) => setTimeSlot(e.target.value)}
                 required
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
             </div>
 
@@ -149,7 +149,7 @@ export function RoutineTemplateModal({
               <select
                 value={aspectRatio}
                 onChange={(e) => setAspectRatio(e.target.value as AspectRatio)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               >
                 {ASPECT_RATIO_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -166,7 +166,7 @@ export function RoutineTemplateModal({
               <select
                 value={storyArcId}
                 onChange={(e) => setStoryArcId(e.target.value)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               >
                 <option value="">{t.memory.noArcOption}</option>
                 {storyArcs.map((arc) => (
@@ -192,7 +192,7 @@ export function RoutineTemplateModal({
                     onClick={() => toggleWeekday(day)}
                     className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
                       selected
-                        ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
+                        ? 'border-cyan-500 bg-cyan-500/20 text-cyan-200'
                         : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700'
                     }`}
                   >
@@ -212,7 +212,7 @@ export function RoutineTemplateModal({
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               placeholder={t.planner.summaryPlaceholder}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
 
@@ -231,11 +231,11 @@ export function RoutineTemplateModal({
                       onClick={() => toggleVaultItem(item.id)}
                       className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                         selected
-                          ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
+                          ? 'border-cyan-500 bg-cyan-500/20 text-cyan-200'
                           : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700'
                       }`}
                     >
-                      {selected && <Check className="h-3 w-3 text-indigo-400" />}
+                      {selected && <Check className="h-3 w-3 text-cyan-400" />}
                       <span>{item.name}</span>
                     </button>
                   );
@@ -255,7 +255,7 @@ export function RoutineTemplateModal({
             <button
               type="submit"
               disabled={weekdays.length === 0}
-              className="rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-40"
+              className="rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400 disabled:opacity-40"
             >
               {editingTemplate ? t.common.save : t.common.create}
             </button>

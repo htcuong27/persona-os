@@ -25,7 +25,7 @@ export const CopilotRunCard = memo(function CopilotRunCard({
       <div className="flex items-start justify-between gap-3 border-b border-zinc-800/70 pb-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded border border-indigo-500/40 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-300">
+            <span className="rounded border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-300">
               {t.v3.copilot.kinds[run.kind]}
             </span>
             <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-400">
@@ -59,7 +59,7 @@ export const CopilotRunCard = memo(function CopilotRunCard({
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <span className="font-mono-code text-[11px] text-indigo-300">
+                  <span className="font-mono-code text-[11px] text-cyan-300">
                     {sug.date} · {sug.timeSlot}
                   </span>
                   <h3 className="mt-0.5 text-sm font-semibold text-zinc-100">{sug.title}</h3>
@@ -80,7 +80,7 @@ export const CopilotRunCard = memo(function CopilotRunCard({
                     <button
                       type="button"
                       onClick={() => onApply(sug)}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       {t.v3.copilot.applyButton}
@@ -113,7 +113,7 @@ export const CopilotRunCard = memo(function CopilotRunCard({
                       </div>
                       {shot.action && <p className="mt-1 text-zinc-400">{shot.action}</p>}
                       {shot.audioDialogue && (
-                        <p className="mt-1 text-indigo-300/90">“{shot.audioDialogue}”</p>
+                        <p className="mt-1 text-cyan-300/90">“{shot.audioDialogue}”</p>
                       )}
                     </div>
                   ))}
@@ -129,7 +129,7 @@ export const CopilotRunCard = memo(function CopilotRunCard({
                   )}
                   {sug.caption && <p className="mt-1">{sug.caption}</p>}
                   {sug.hashtags && (
-                    <p className="mt-1 font-mono-code text-[10px] text-indigo-400">
+                    <p className="mt-1 font-mono-code text-[10px] text-cyan-400">
                       {sug.hashtags}
                     </p>
                   )}

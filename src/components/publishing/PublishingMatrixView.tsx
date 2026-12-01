@@ -1,5 +1,14 @@
 import { useMemo, useState } from 'react';
-import { BarChart3, Clapperboard, ExternalLink, FileText, Share2, Table2 } from 'lucide-react';
+import {
+  BarChart3,
+  Clapperboard,
+  ExternalLink,
+  FileText,
+  Loader2,
+  Share2,
+  Sparkles,
+  Table2,
+} from 'lucide-react';
 import { SOCIAL_PLATFORMS, STORY_ARC_COLOR_STYLES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
@@ -10,9 +19,23 @@ import { PerformanceInsightsView } from './PerformanceInsightsView';
 
 const CELL_STATUS_STYLES: Record<ChannelPublishStatus, string> = {
   pending: 'border-amber-500/30 bg-amber-500/10 text-amber-300 hover:border-amber-500/60',
-  scheduled: 'border-sky-500/30 bg-sky-500/10 text-sky-300 hover:border-sky-500/60',
+  scheduled: 'border-blue-500/30 bg-blue-500/10 text-blue-300 hover:border-blue-500/60',
   published: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:border-emerald-500/60',
   skipped: 'border-zinc-800 bg-zinc-900/60 text-zinc-500 hover:border-zinc-700',
+};
+
+const NEXT_CYCLE_STATUS: Record<ChannelPublishStatus, ChannelPublishStatus> = {
+  pending: 'scheduled',
+  scheduled: 'published',
+  published: 'pending',
+  skipped: 'pending',
+};
+
+const STATUS_DOT_CLASSES: Record<ChannelPublishStatus, string> = {
+  pending: 'bg-amber-400',
+  scheduled: 'bg-blue-400',
+  published: 'bg-emerald-400',
+  skipped: 'bg-zinc-500',
 };
 
 export function PublishingMatrixView() {
@@ -20,10 +43,13 @@ export function PublishingMatrixView() {
   const storyArcs = usePersonaStore((s) => s.storyArcs);
   const vaultItems = usePersonaStore((s) => s.vaultItems);
   const openActivityInStudio = usePersonaStore((s) => s.openActivityInStudio);
+  const updateChannelPublish = usePersonaStore((s) => s.updateChannelPublish);
+  const autoAdaptActivityChannels = usePersonaStore((s) => s.autoAdaptActivityChannels);
   const { t } = useTranslation();
 
   const [subTab, setSubTab] = useState<'matrix' | 'insights'>('matrix');
   const [pendingOnly, setPendingOnly] = useState(false);
+  const [adaptingActivityId, setAdaptingActivityId] = useState<string | null>(null);
   const [selectedCell, setSelectedCell] = useState<{
     activityId: string;
     platform: SocialPlatform;
@@ -81,7 +107,7 @@ export function PublishingMatrixView() {
                 onClick={() => setSubTab('matrix')}
                 className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   subTab === 'matrix'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-cyan-500 font-semibold text-zinc-950'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -93,7 +119,7 @@ export function PublishingMatrixView() {
                 onClick={() => setSubTab('insights')}
                 className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   subTab === 'insights'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-cyan-500 font-semibold text-zinc-950'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -203,14 +229,36 @@ export function PublishingMatrixView() {
                                   </span>
                                 )}
                               </div>
-                              <button
-                                type="button"
-                                onClick={() => openActivityInStudio(activity.id)}
-                                title={t.planner.openStudio}
-                                className="shrink-0 rounded border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:border-zinc-700 hover:text-indigo-300"
-                              >
-                                <Clapperboard className="h-3.5 w-3.5" />
-                              </button>
+                              <div className="flex shrink-0 items-center gap-1">
+                                <button
+                                  type="button"
+                                  disabled={adaptingActivityId === activity.id}
+                                  onClick={async () => {
+                                    setAdaptingActivityId(activity.id);
+                                    try {
+                                      await autoAdaptActivityChannels(activity.id);
+                                    } finally {
+                                      setAdaptingActivityId(null);
+                                    }
+                                  }}
+                                  title={t.publishing.rowAiAdaptTooltip}
+                                  className="rounded border border-cyan-500/35 bg-cyan-500/10 p-1.5 text-cyan-300 transition-colors hover:bg-cyan-500/20 disabled:opacity-50"
+                                >
+                                  {adaptingActivityId === activity.id ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <Sparkles className="h-3.5 w-3.5" />
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openActivityInStudio(activity.id)}
+                                  title={t.planner.openStudio}
+                                  className="shrink-0 rounded border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:border-zinc-700 hover:text-cyan-300"
+                                >
+                                  <Clapperboard className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
                             </div>
                           </td>
 
@@ -246,7 +294,28 @@ export function PublishingMatrixView() {
                                   className={`flex w-full flex-col items-start rounded-md border px-2.5 py-1.5 text-left transition-colors ${CELL_STATUS_STYLES[entry.status]}`}
                                 >
                                   <div className="flex w-full items-center justify-between gap-1">
-                                    <span className="text-[11px] font-medium">
+                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium">
+                                      <span
+                                        role="button"
+                                        tabIndex={0}
+                                        title={t.publishing.cycleStatusTooltip}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          void updateChannelPublish(activity.id, platform, {
+                                            status: NEXT_CYCLE_STATUS[entry.status],
+                                          });
+                                        }}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            void updateChannelPublish(activity.id, platform, {
+                                              status: NEXT_CYCLE_STATUS[entry.status],
+                                            });
+                                          }
+                                        }}
+                                        className={`h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-zinc-950/60 transition-transform hover:scale-125 ${STATUS_DOT_CLASSES[entry.status]}`}
+                                      />
                                       {t.publishing.statuses[entry.status]}
                                     </span>
                                     <div className="flex items-center gap-1 opacity-75">

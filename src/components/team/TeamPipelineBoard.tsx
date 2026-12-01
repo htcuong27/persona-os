@@ -1,5 +1,6 @@
-import { memo } from 'react';
-import { ArrowLeft, ArrowRight, Clapperboard, Lock } from 'lucide-react';
+import { memo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Clapperboard, GripVertical, Lock } from 'lucide-react';
+import { DND_TEAM_ACTIVITY } from '../../constants/dnd';
 import {
   STORY_ARC_COLOR_STYLES,
   WORKFLOW_STAGES,
@@ -39,6 +40,7 @@ export const TeamPipelineBoard = memo(function TeamPipelineBoard({
   onOpenStudio,
 }: TeamPipelineBoardProps) {
   const { t } = useTranslation();
+  const [dragOverStage, setDragOverStage] = useState<WorkflowStage | null>(null);
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -48,11 +50,43 @@ export const TeamPipelineBoard = memo(function TeamPipelineBoard({
         const canOperate = canRoleOperateStage(activeRole, stage);
         const nextStage = getNextWorkflowStage(stage);
         const prevStage = getPrevWorkflowStage(stage);
+        const isDragOver = dragOverStage === stage;
 
         return (
           <section
             key={stage}
-            className={`flex min-h-[420px] flex-col rounded-xl border border-zinc-800/90 bg-zinc-900/40 ${stageStyle.headerBorder}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (dragOverStage !== stage) setDragOverStage(stage);
+            }}
+            onDragLeave={() => {
+              if (dragOverStage === stage) setDragOverStage(null);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOverStage(null);
+              const raw = e.dataTransfer.getData(DND_TEAM_ACTIVITY);
+              if (!raw) return;
+              try {
+                const parsed: unknown = JSON.parse(raw);
+                if (typeof parsed !== 'object' || parsed === null) return;
+                const rec = parsed as Record<string, unknown>;
+                if (
+                  typeof rec.id === 'string' &&
+                  typeof rec.fromStage === 'string' &&
+                  rec.fromStage !== stage
+                ) {
+                  onHandoff(rec.id, stage);
+                }
+              } catch {
+                // ignore malformed drag payload
+              }
+            }}
+            className={`flex min-h-[420px] flex-col rounded-xl border transition-colors ${stageStyle.headerBorder} ${
+              isDragOver
+                ? 'border-cyan-400 bg-cyan-500/8'
+                : 'border-zinc-800/90 bg-zinc-900/40'
+            }`}
           >
             <div className="flex items-center justify-between border-b border-zinc-800/80 px-4 py-3">
               <div>
@@ -94,11 +128,23 @@ export const TeamPipelineBoard = memo(function TeamPipelineBoard({
                   return (
                     <article
                       key={act.id}
-                      className="space-y-2.5 rounded-lg border border-zinc-800 bg-zinc-950/90 p-3"
+                      draggable={canOperate}
+                      onDragStart={(e) => {
+                        if (!canOperate) return;
+                        e.dataTransfer.setData(
+                          DND_TEAM_ACTIVITY,
+                          JSON.stringify({ id: act.id, fromStage: stage }),
+                        );
+                        e.dataTransfer.effectAllowed = 'move';
+                      }}
+                      className={`space-y-2.5 rounded-lg border border-zinc-800 bg-zinc-950/90 p-3 ${
+                        canOperate ? 'cursor-grab active:cursor-grabbing' : ''
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <span className="font-mono-code text-[10px] text-zinc-500">
+                          <span className="inline-flex items-center gap-1 font-mono-code text-[10px] text-zinc-500">
+                            {canOperate && <GripVertical className="h-3 w-3 text-zinc-600" />}
                             {act.date} · {act.timeSlot}
                           </span>
                           <h3 className="mt-0.5 text-xs font-semibold text-zinc-100">
@@ -109,7 +155,7 @@ export const TeamPipelineBoard = memo(function TeamPipelineBoard({
                           type="button"
                           onClick={() => onOpenStudio(act.id)}
                           title={t.planner.openStudio}
-                          className="rounded border border-zinc-800 p-1 text-zinc-400 hover:border-indigo-500/40 hover:text-indigo-300"
+                          className="rounded border border-zinc-800 p-1 text-zinc-400 hover:border-cyan-500/40 hover:text-cyan-300"
                         >
                           <Clapperboard className="h-3.5 w-3.5" />
                         </button>
@@ -133,7 +179,7 @@ export const TeamPipelineBoard = memo(function TeamPipelineBoard({
                           onChange={(e) =>
                             onAssignOwner(act.id, stage, e.target.value || undefined)
                           }
-                          className="min-w-0 flex-1 rounded border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-200 focus:border-indigo-500 focus:outline-none disabled:opacity-50"
+                          className="min-w-0 flex-1 rounded border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-200 focus:border-cyan-500 focus:outline-none disabled:opacity-50"
                         >
                           <option value="">{t.v3.team.unassigned}</option>
                           {teamMembers.map((m) => (
@@ -151,7 +197,7 @@ export const TeamPipelineBoard = memo(function TeamPipelineBoard({
                             value={handoffNotes[act.id] ?? ''}
                             onChange={(e) => onHandoffNoteChange(act.id, e.target.value)}
                             placeholder={t.v3.team.handoffNotePlaceholder}
-                            className="w-full rounded border border-zinc-800 bg-zinc-900/70 px-2 py-1 text-[11px] text-zinc-200 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                            className="w-full rounded border border-zinc-800 bg-zinc-900/70 px-2 py-1 text-[11px] text-zinc-200 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                           />
                           <div className="flex items-center justify-between gap-1.5">
                             {prevStage ? (
@@ -171,7 +217,7 @@ export const TeamPipelineBoard = memo(function TeamPipelineBoard({
                               <button
                                 type="button"
                                 onClick={() => onHandoff(act.id, nextStage)}
-                                className="inline-flex items-center gap-1 rounded bg-indigo-600 px-2.5 py-1 text-[10px] font-medium text-white hover:bg-indigo-500"
+                                className="inline-flex items-center gap-1 rounded bg-cyan-500 px-2.5 py-1 text-[10px] font-semibold text-zinc-950 hover:bg-cyan-400"
                               >
                                 {t.v3.team.handoffTo(t.v3.stages[nextStage])}
                                 <ArrowRight className="h-3 w-3" />

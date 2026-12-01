@@ -76,7 +76,7 @@ export function CreatePersonaScreen() {
     <div className="flex min-h-screen w-screen flex-col bg-zinc-950 text-zinc-100">
       <header className="flex h-12 items-center justify-between border-b border-zinc-800/80 px-6">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-indigo-600 text-xs font-bold text-white">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-cyan-500 text-xs font-bold text-zinc-950">
             P
           </span>
           <span className="text-sm font-semibold tracking-tight text-zinc-100">Persona OS</span>
@@ -93,7 +93,7 @@ export function CreatePersonaScreen() {
               onClick={() => void setLanguage(lang)}
               className={`rounded px-2 py-0.5 font-medium uppercase transition-colors ${
                 language === lang
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-cyan-500 font-semibold text-zinc-950'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -106,7 +106,7 @@ export function CreatePersonaScreen() {
       <main className="flex flex-1 items-center justify-center p-6">
         <div className="w-full max-w-2xl rounded-xl border border-zinc-800/90 bg-zinc-900/70 p-6 shadow-2xl">
           <div className="mb-6">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-[11px] font-medium text-indigo-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-medium text-cyan-300">
               {t.onboarding.badge}
             </span>
             <h1 className="mt-3 text-xl font-semibold tracking-tight text-zinc-100">
@@ -121,7 +121,7 @@ export function CreatePersonaScreen() {
               onClick={() => setSetupMode('genesis')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors ${
                 setupMode === 'genesis'
-                  ? 'bg-indigo-600 text-white'
+                  ? 'bg-cyan-500 font-semibold text-zinc-950'
                   : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
@@ -143,9 +143,9 @@ export function CreatePersonaScreen() {
           </div>
 
           {setupMode === 'genesis' && (
-            <div className="mb-6 space-y-3 rounded-xl border border-indigo-500/30 bg-indigo-500/8 p-4">
+            <div className="mb-6 space-y-3 rounded-xl border border-cyan-500/30 bg-cyan-500/8 p-4">
               <div>
-                <h2 className="text-sm font-semibold text-indigo-200">
+                <h2 className="text-sm font-semibold text-cyan-200">
                   {t.automation.inline.genesisTitle}
                 </h2>
                 <p className="mt-0.5 text-xs text-zinc-400">{t.automation.inline.genesisDesc}</p>
@@ -155,13 +155,13 @@ export function CreatePersonaScreen() {
                 value={genesisPrompt}
                 onChange={(e) => setGenesisPrompt(e.target.value)}
                 placeholder={t.automation.inline.genesisPlaceholder}
-                className="w-full resize-none rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                className="w-full resize-none rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
               <button
                 type="button"
                 disabled={isGenesisGenerating || !genesisPrompt.trim()}
                 onClick={() => void createPersonaFromGenesis(genesisPrompt, true)}
-                className="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-indigo-500 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-md bg-cyan-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400 disabled:opacity-50"
               >
                 {isGenesisGenerating ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -187,7 +187,7 @@ export function CreatePersonaScreen() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t.onboarding.namePlaceholder}
-                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -199,7 +199,7 @@ export function CreatePersonaScreen() {
                     value={niche}
                     onChange={(e) => setNiche(e.target.value)}
                     placeholder={t.onboarding.nichePlaceholder}
-                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -213,7 +213,7 @@ export function CreatePersonaScreen() {
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder={t.onboarding.bioPlaceholder}
-                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                 />
               </div>
 
@@ -227,7 +227,7 @@ export function CreatePersonaScreen() {
                     value={ageRange}
                     onChange={(e) => setAgeRange(e.target.value)}
                     placeholder={t.onboarding.ageRangePlaceholder}
-                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -239,7 +239,7 @@ export function CreatePersonaScreen() {
                     value={filmingStyle}
                     onChange={(e) => setFilmingStyle(e.target.value)}
                     placeholder={t.onboarding.filmingStylePlaceholder}
-                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -253,7 +253,7 @@ export function CreatePersonaScreen() {
                   value={faceAndHair}
                   onChange={(e) => setFaceAndHair(e.target.value)}
                   placeholder={t.onboarding.faceHairPlaceholder}
-                  className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+                  className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                 />
               </div>
 
@@ -262,7 +262,7 @@ export function CreatePersonaScreen() {
               <div className="flex justify-end">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-indigo-500"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
                   {t.onboarding.createButton}

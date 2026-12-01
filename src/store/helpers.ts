@@ -20,6 +20,7 @@ export const META_COPILOT_SETTINGS = 'copilotSettings';
 export const META_CLOUD_SYNC_CONFIG = 'cloudSyncConfig';
 export const META_LAST_SYNCED_AT = 'lastSyncedAt';
 export const META_AUTOMATION_SECRETS = 'automationSecrets';
+export const META_TEAM_MODE = 'teamModeEnabled';
 export const LANGUAGE_STORAGE_KEY = 'persona-os-language';
 
 export function readInitialLanguage(): Language {

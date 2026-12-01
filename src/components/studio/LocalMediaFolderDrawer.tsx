@@ -3,6 +3,7 @@ import {
   BookmarkPlus,
   Film,
   FolderOpen,
+  GripVertical,
   Image as ImageIcon,
   RefreshCw,
   Search,
@@ -10,6 +11,7 @@ import {
   Unlink,
   X,
 } from 'lucide-react';
+import { DND_LOCAL_FILE_PATH } from '../../constants/dnd';
 import type { LocalMediaFileEntry, LocalMediaKind } from '../../db/localFolderService';
 import type { LocalMediaFolderState } from '../../hooks/useLocalMediaFolder';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -52,8 +54,16 @@ export function LocalMediaFolderDrawer({
   useEffect(() => {
     if (!open) {
       setPreviewEntry(null);
+      return;
     }
-  }, [open]);
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
 
   const filteredFiles = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -84,20 +94,17 @@ export function LocalMediaFolderDrawer({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/65 backdrop-blur-[1px]"
+    <aside
       role="dialog"
-      aria-modal="true"
-      onClick={onClose}
+      aria-modal="false"
+      aria-label={t.localFolder.drawerTitle}
+      className="fixed inset-y-0 right-0 z-40 flex w-full max-w-md flex-col border-l border-zinc-800 bg-zinc-900 shadow-2xl"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-xl flex-col border-l border-zinc-800 bg-zinc-900 shadow-2xl"
-      >
+      <div className="flex h-full flex-col">
         <div className="flex items-start justify-between border-b border-zinc-800 px-5 py-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <FolderOpen className="h-4 w-4 text-indigo-400" />
+              <FolderOpen className="h-4 w-4 text-cyan-400" />
               <h2 className="text-sm font-semibold text-zinc-100">{t.localFolder.drawerTitle}</h2>
             </div>
             <p className="mt-0.5 text-[11px] text-zinc-400">{t.localFolder.drawerSubtitle}</p>
@@ -119,7 +126,7 @@ export function LocalMediaFolderDrawer({
               <button
                 type="button"
                 onClick={handleConnectClick}
-                className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+                className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
               >
                 <FolderOpen className="h-3.5 w-3.5" />
                 {t.localFolder.connectButton}
@@ -236,7 +243,7 @@ export function LocalMediaFolderDrawer({
                 onClick={() => setKindFilter(kind)}
                 className={`rounded px-2 py-0.5 font-medium transition-colors ${
                   kindFilter === kind
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-cyan-500 font-semibold text-zinc-950'
                     : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
@@ -252,7 +259,7 @@ export function LocalMediaFolderDrawer({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t.localFolder.searchPlaceholder}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 py-1 pr-2 pl-7 text-[11px] text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-md border border-zinc-800 bg-zinc-950 py-1 pr-2 pl-7 text-[11px] text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
           </div>
         </div>
@@ -268,23 +275,32 @@ export function LocalMediaFolderDrawer({
             </div>
           ) : (
             <div className="space-y-1.5">
+              {hasSelectedShot && (
+                <p className="px-1 text-[10px] text-cyan-300/90">{t.localFolder.dragHint}</p>
+              )}
               {filteredFiles.map((entry) => {
                 const isSelected = previewEntry?.relativePath === entry.relativePath;
                 return (
                   <div
                     key={entry.relativePath}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData(DND_LOCAL_FILE_PATH, entry.relativePath);
+                      e.dataTransfer.effectAllowed = 'copy';
+                    }}
                     onClick={() => setPreviewEntry(entry)}
-                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-md border px-3 py-2 transition-colors ${
+                    className={`flex cursor-grab items-center justify-between gap-2 rounded-md border px-3 py-2 transition-colors active:cursor-grabbing ${
                       isSelected
-                        ? 'border-indigo-500/70 bg-indigo-500/12'
+                        ? 'border-cyan-500/70 bg-cyan-500/12'
                         : 'border-zinc-800/80 bg-zinc-950/70 hover:border-zinc-700'
                     }`}
                   >
-                    <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <GripVertical className="h-3.5 w-3.5 shrink-0 text-zinc-600" />
                       {entry.kind === 'video' ? (
                         <Film className="h-4 w-4 shrink-0 text-amber-400" />
                       ) : (
-                        <ImageIcon className="h-4 w-4 shrink-0 text-sky-400" />
+                        <ImageIcon className="h-4 w-4 shrink-0 text-blue-400" />
                       )}
                       <div className="min-w-0">
                         <p className="truncate text-xs font-medium text-zinc-100">{entry.name}</p>
@@ -313,6 +329,6 @@ export function LocalMediaFolderDrawer({
           )}
         </div>
       </div>
-    </div>
+    </aside>
   );
 }

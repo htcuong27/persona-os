@@ -33,6 +33,10 @@ export const VI_STUDIO: StudioTranslations = {
       `Xóa "${title}" khỏi storyboard? Toàn bộ các Take đã lưu của shot này cũng sẽ bị xóa.`,
     noActionYet: 'Chưa mô tả hành động chính...',
     hasSavedTakeBadge: 'Đã lưu Take',
+    dragReorderHint: 'Kéo thả để đổi thứ tự shot, hoặc thả ảnh/video/Vault item trực tiếp lên thẻ',
+    droppedKeyframeToast: (shotTitle) => `Đã gán Keyframe mới cho "${shotTitle}"`,
+    droppedTakeToast: (shotTitle) => `Đã lưu nhanh Take mới cho "${shotTitle}"`,
+    droppedRefPinnedToast: (itemName, shotTitle) => `Đã ghim "${itemName}" vào "${shotTitle}"`,
   },
   localFolder: {
     toolbarButton: 'Thư mục MP4 / Ảnh gốc',
@@ -56,6 +60,7 @@ export const VI_STUDIO: StudioTranslations = {
     emptyListHint: 'Kết nối thư mục chứa file render (.mp4, .mov, .png, .jpg, .webp) từ ổ cứng.',
     attachToTakeButton: 'Lưu thành Take mới',
     useForTake: 'Gắn vào Take',
+    dragHint: 'Kéo thả file vào thẻ Shot ở Storyboard để lưu Take nhanh',
   },
   inspector: {
     heading: 'Shot Inspector',
@@ -90,6 +95,14 @@ export const VI_STUDIO: StudioTranslations = {
     },
     activeRefsSummary: (count) => `Tham chiếu đang hiệu lực (${count})`,
     manageRefsButton: 'Ghim / Quản lý Ref',
+    presetsLabel: 'Mẫu nhanh 1-click',
+    presets: {
+      hook: 'Hook Cận mặt 3s',
+      broll: 'B-roll 4s',
+      pov: 'POV 5s',
+      cta: 'CTA 3s',
+    },
+    advancedSectionToggle: 'Tùy chọn nâng cao (Ánh sáng / Thoại / Negative)',
   },
   compiler: {
     heading: 'Dual Prompt Compiler',
@@ -124,6 +137,7 @@ export const VI_STUDIO: StudioTranslations = {
     heading: 'Lịch sử Take',
     historyHeading: (count) => `Lịch sử Take (${count})`,
     saveTakeButton: 'Lưu Take',
+    quickSaveButton: 'Lưu nhanh',
     replaceTakeButton: 'Lưu Take mới',
     addTakeButton: 'Lưu Take mới',
     finalBadge: 'Final',
@@ -260,5 +274,7 @@ export const VI_STUDIO: StudioTranslations = {
     noMatchingRefs: 'Không tìm thấy tài nguyên phù hợp.',
     emptyVaultHint: 'Media Vault chưa có tài nguyên nào. Hãy thêm ảnh trong tab Vault trước.',
     storyboardHeading: 'Storyboard Shot Grid',
+    quickVaultButton: 'Kho kéo thả nhanh',
+    quickVaultHint: 'Kéo thẻ thả vào Reference Board hoặc thẻ Shot để ghim ngay (hoặc bấm để ghim)',
   },
 };
