@@ -160,6 +160,7 @@ export type ShotPatch = Partial<
     | 'title'
     | 'durationSec'
     | 'keyframeImageId'
+    | 'remoteKeyframeUrl'
     | 'characterSheetIds'
     | 'vaultItemIds'
     | 'cameraAngle'
@@ -183,6 +184,10 @@ export interface SaveTakeInput {
   localMediaRelativePath?: string;
   localMediaFileName?: string;
   localMediaMimeType?: string;
+  remoteMediaUrl?: string;
+  remoteThumbnailUrl?: string;
+  remoteMediaMimeType?: string;
+  webhookJobId?: string;
   notes?: string;
 }
 

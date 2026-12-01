@@ -294,6 +294,10 @@ export const createStudioSlice: SliceCreator<StudioSlice> = (set, get) => ({
       localMediaRelativePath: input.localMediaRelativePath,
       localMediaFileName: input.localMediaFileName,
       localMediaMimeType: input.localMediaMimeType,
+      remoteMediaUrl: input.remoteMediaUrl,
+      remoteThumbnailUrl: input.remoteThumbnailUrl,
+      remoteMediaMimeType: input.remoteMediaMimeType,
+      webhookJobId: input.webhookJobId,
       notes: input.notes?.trim() || undefined,
       snapshot,
     };

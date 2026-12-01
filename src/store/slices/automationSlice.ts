@@ -47,8 +47,11 @@ import {
   META_ACTIVE_PERSONA,
   META_ACTIVE_TAB,
   META_AUTOMATION_SECRETS,
+  getShotTakes,
+  resolveEffectiveVaultItems,
   sortActivitiesChronologically,
 } from '../helpers';
+import { compileShotPrompt } from '../../utils/compilers';
 import type { AutomationSlice, SliceCreator } from '../types';
 
 const activeControllers = new Set<AbortController>();
@@ -339,6 +342,7 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
           copilotSettings: get().copilotSettings,
           secrets: get().automationSecrets,
           webhookBridge: get().webhookBridge ?? undefined,
+          jobId: job.id,
         });
 
         const cleanupOrphanedMedia = async () => {
@@ -357,7 +361,7 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
           throw new Error('Job aborted due to pause or persona switch.');
         }
 
-        if (rendered.skippedLocalWatch) {
+        if (rendered.skippedLocalWatch || rendered.awaitedCallback) {
           await updateJobRecord(job.id, {
             status: 'succeeded',
             completedAt: Date.now(),
@@ -378,6 +382,11 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
           if (rendered.keyframeMediaId && !shot.keyframeImageId) {
             await get().updateShot(activity.id, shot.id, {
               keyframeImageId: rendered.keyframeMediaId,
+            });
+          }
+          if (rendered.remoteKeyframeUrl) {
+            await get().updateShot(activity.id, shot.id, {
+              remoteKeyframeUrl: rendered.remoteKeyframeUrl,
             });
           }
           await get().saveTake(activity.id, shot.id, rendered.takeInput);
@@ -853,6 +862,95 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
       const appliedEventIds: string[] = [];
       for (const evt of events) {
         if (get().activePersonaId !== personaId) break;
+
+        // 1. Contract v1.0 Media Render Callbacks (GPT Image / Meta AI Video + R2)
+        if (
+          evt.eventType === 'render_image_completed' ||
+          evt.eventType === 'render_video_completed' ||
+          evt.eventType === 'render_image_failed' ||
+          evt.eventType === 'render_video_failed'
+        ) {
+          const activity = get().activities.find(
+            (a) => a.id === evt.activityId && a.personaId === personaId,
+          );
+          const shot = evt.shotId ? activity?.shots.find((s) => s.id === evt.shotId) : undefined;
+          const persona = get().personas.find((p) => p.id === personaId);
+          const mode = evt.renderMode ?? (evt.eventType.includes('video') ? 'video' : 'image');
+
+          if (evt.renderStatus === 'failed' || evt.eventType.endsWith('_failed')) {
+            await appendLog(
+              personaId,
+              mode === 'video' ? 'render-shot-video' : 'render-shot-image',
+              'error',
+              `Webhook ${mode} failed (${evt.jobId ?? evt.id})`,
+              evt.errorMessage ?? 'Upstream webhook reported render failure.',
+              evt.jobId,
+            );
+            appliedEventIds.push(evt.id);
+            applied += 1;
+            continue;
+          }
+
+          if (activity && shot && persona && evt.mediaUrl) {
+            const existingTakes = getShotTakes(shot);
+            const duplicateJob =
+              evt.jobId && existingTakes.some((t) => t.webhookJobId === evt.jobId);
+            if (!duplicateJob) {
+              const target =
+                mode === 'video' ? persona.defaultVideoCompiler : persona.defaultImageCompiler;
+              const resolvedVaultItems = resolveEffectiveVaultItems(
+                persona,
+                activity,
+                shot,
+                get().vaultItems,
+              );
+              const compiled = compileShotPrompt(target, {
+                personaName: persona.name,
+                identity: persona.identity,
+                shot,
+                resolvedVaultItems,
+                aspectRatio: activity.aspectRatio,
+              });
+              const promptText = shot.promptOverrides[target] ?? compiled.prompt;
+              const negativePrompt = compiled.negativePrompt ?? shot.negativePrompt;
+
+              if (mode === 'image') {
+                await get().updateShot(activity.id, shot.id, {
+                  remoteKeyframeUrl: evt.mediaUrl,
+                });
+              }
+
+              await get().saveTake(activity.id, shot.id, {
+                label: mode === 'video' ? 'Meta AI Video (R2)' : 'GPT Image (R2)',
+                markAsFinal: mode === 'video' || existingTakes.length === 0,
+                mode,
+                target,
+                promptText,
+                negativePrompt,
+                remoteMediaUrl: evt.mediaUrl,
+                remoteThumbnailUrl: evt.thumbnailUrl,
+                remoteMediaMimeType:
+                  evt.mediaMimeType ?? (mode === 'video' ? 'video/mp4' : 'image/png'),
+                webhookJobId: evt.jobId,
+                notes: `${evt.renderProvider ?? (mode === 'video' ? 'meta-ai' : 'gpt')} · R2`,
+              });
+
+              await appendLog(
+                personaId,
+                mode === 'video' ? 'render-shot-video' : 'render-shot-image',
+                'success',
+                `Received ${mode} from ${evt.renderProvider ?? 'webhook'} (R2)`,
+                `Saved ${evt.mediaUrl} to ${activity.title} · Shot #${shot.order + 1}`,
+                evt.jobId,
+              );
+            }
+            applied += 1;
+          }
+          appliedEventIds.push(evt.id);
+          continue;
+        }
+
+        // 2. Social Publish Metrics / Status Callbacks
         if (!evt.platform) {
           appliedEventIds.push(evt.id);
           continue;

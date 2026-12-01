@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookmarkCheck, Eye, Film, Lock, Plus, Star, Trash2 } from 'lucide-react';
+import { BookmarkCheck, Cloud, Eye, Film, Image as ImageIcon, Lock, Plus, Star, Trash2 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { SavedTake } from '../../types/models';
 import { COMPILER_METADATA } from '../../utils/compilers';
@@ -9,18 +9,22 @@ import { MediaImage } from '../common/MediaImage';
 
 interface SavedTakeCardProps {
   takes: SavedTake[];
+  activeRemoteKeyframeUrl?: string;
   onOpenSaveModal: () => void;
   onOpenSnapshot: (take: SavedTake) => void;
   onSetFinalTake: (takeId: string) => void;
   onDeleteTake: (takeId: string) => void;
+  onUseAsRemoteKeyframe?: (url: string) => void;
 }
 
 export function SavedTakeCard({
   takes,
+  activeRemoteKeyframeUrl,
   onOpenSaveModal,
   onOpenSnapshot,
   onSetFinalTake,
   onDeleteTake,
+  onUseAsRemoteKeyframe,
 }: SavedTakeCardProps) {
   const { t } = useTranslation();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -66,7 +70,7 @@ export function SavedTakeCard({
                 }`}
               >
                 <div className="flex gap-3">
-                  {take.resultThumbnailMediaId && (
+                  {take.resultThumbnailMediaId ? (
                     <div className="h-16 w-12 shrink-0 overflow-hidden rounded border border-zinc-800 bg-zinc-900">
                       <MediaImage
                         mediaId={take.resultThumbnailMediaId}
@@ -74,7 +78,15 @@ export function SavedTakeCard({
                         className="h-full w-full object-cover"
                       />
                     </div>
-                  )}
+                  ) : take.remoteThumbnailUrl || (take.mode === 'image' && take.remoteMediaUrl) ? (
+                    <div className="h-16 w-12 shrink-0 overflow-hidden rounded border border-zinc-800 bg-zinc-900">
+                      <img
+                        src={take.remoteThumbnailUrl ?? take.remoteMediaUrl}
+                        alt={takeName}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ) : null}
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -83,6 +95,12 @@ export function SavedTakeCard({
                         <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40">
                           <Star className="h-2.5 w-2.5 fill-current" />
                           {t.take.finalBadge}
+                        </span>
+                      )}
+                      {take.remoteMediaUrl && (
+                        <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/15 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-sky-300 ring-1 ring-sky-500/35">
+                          <Cloud className="h-2.5 w-2.5" />
+                          R2
                         </span>
                       )}
                       <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono-code text-[10px] text-zinc-300">
@@ -112,7 +130,7 @@ export function SavedTakeCard({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => onOpenSnapshot(take)}
@@ -121,6 +139,24 @@ export function SavedTakeCard({
                       <Eye className="h-3 w-3 text-indigo-400" />
                       {t.take.viewSnapshotButton}
                     </button>
+
+                    {take.mode === 'image' &&
+                      take.remoteMediaUrl &&
+                      onUseAsRemoteKeyframe &&
+                      activeRemoteKeyframeUrl !== take.remoteMediaUrl && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (take.remoteMediaUrl) {
+                              onUseAsRemoteKeyframe(take.remoteMediaUrl);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-1 text-[11px] font-medium text-sky-300 transition-colors hover:bg-sky-500/20"
+                        >
+                          <ImageIcon className="h-3 w-3" />
+                          {t.referenceBoard.useAsVideoFrameButton}
+                        </button>
+                      )}
 
                     {!isFinal && (
                       <button

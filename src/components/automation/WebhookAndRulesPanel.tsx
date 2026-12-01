@@ -98,7 +98,20 @@ export function WebhookAndRulesPanel() {
                 type="url"
                 value={webhookBridge?.outboundRenderUrl ?? ''}
                 onChange={(e) => void updateWebhookBridge({ outboundRenderUrl: e.target.value })}
-                placeholder="https://n8n.your-domain.com/webhook/comfyui-render"
+                placeholder="https://your-r2-site.com/api/webhook/gpt-image"
+                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
+              />
+            </label>
+
+            <label className="space-y-1 text-xs">
+              <span className="text-zinc-400">{t.automation.webhooks.outboundVideoRenderLabel}</span>
+              <input
+                type="url"
+                value={webhookBridge?.outboundVideoRenderUrl ?? ''}
+                onChange={(e) =>
+                  void updateWebhookBridge({ outboundVideoRenderUrl: e.target.value })
+                }
+                placeholder="https://your-r2-site.com/api/webhook/meta-ai-video"
                 className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-indigo-500 focus:outline-none"
               />
             </label>

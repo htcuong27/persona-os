@@ -52,6 +52,12 @@ export interface SavedTake {
   localMediaRelativePath?: string;
   localMediaFileName?: string;
   localMediaMimeType?: string;
+  /** URL ảnh/video lưu trên Cloudflare R2 (trả về qua Webhook Contract v1.0) */
+  remoteMediaUrl?: string;
+  remoteThumbnailUrl?: string;
+  remoteMediaMimeType?: string;
+  /** ID job webhook để chống trùng lặp khi callback retry */
+  webhookJobId?: string;
   notes?: string;
   snapshot: ReferenceSnapshot;
 }
@@ -64,6 +70,8 @@ export interface ActivityShot {
   title: string;
   durationSec: number;
   keyframeImageId?: string;
+  /** URL ảnh R2 đã duyệt (từ GPT Image Webhook) dùng làm start frame cho Meta AI Video */
+  remoteKeyframeUrl?: string;
   /** Nếu có phần tử -> ghi đè bộ Character Sheet mặc định của Persona cho shot này */
   characterSheetIds: string[];
   /** Tài nguyên bổ sung gắn riêng ở cấp shot */

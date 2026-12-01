@@ -49,6 +49,27 @@ export function groupVaultItemsByType(items: VaultItem[]): GroupedVaultItems {
   return { characterSheets, wardrobes, locations, props, supportingCast };
 }
 
+export interface CompilerReferenceSlot {
+  slot: string;
+  item: VaultItem;
+}
+
+/** Gán nhãn @Ref1..@RefN cố định theo thứ tự ưu tiên loại tài nguyên */
+export function buildCompilerReferenceSlots(items: VaultItem[]): CompilerReferenceSlot[] {
+  const grouped = groupVaultItemsByType(items);
+  const ordered = [
+    ...grouped.characterSheets,
+    ...grouped.wardrobes,
+    ...grouped.locations,
+    ...grouped.props,
+    ...grouped.supportingCast,
+  ];
+  return ordered.map((item, idx) => ({
+    slot: `@Ref${idx + 1}`,
+    item,
+  }));
+}
+
 export function buildPersonaSubjectPhrase(
   personaName: string,
   identity: IdentityDNA,

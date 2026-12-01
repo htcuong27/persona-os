@@ -103,7 +103,8 @@ export const automationVi: AutomationTranslations = {
     webhooks: {
       bridgeHeading: 'Cầu nối Webhook (n8n / Make / Zapier / Custom API)',
       outboundPublishLabel: 'Outbound Publish Webhook URL (POST khi đăng bài)',
-      outboundRenderLabel: 'Outbound Render Webhook URL (tuỳ chọn cho ComfyUI / n8n)',
+      outboundRenderLabel: 'GPT Image Webhook URL (Bước 1 — tạo ảnh + R2)',
+      outboundVideoRenderLabel: 'Meta AI Video Webhook URL (Bước 2 — tạo video + R2)',
       signingSecretLabel: 'Webhook Signing Secret (HMAC-SHA256, chỉ lưu cục bộ)',
       inboundCallbackUrlLabel: 'Inbound Callback URL (nhận trạng thái đã đăng & views/likes/orders)',
       inboundTokenLabel: 'Inbound Bearer Token (chỉ lưu cục bộ)',

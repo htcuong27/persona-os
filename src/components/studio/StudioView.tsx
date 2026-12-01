@@ -31,6 +31,7 @@ import {
 import { ShotEditor } from '../inspector/ShotEditor';
 import { ShotCardGrid } from '../storyboard/ShotCardGrid';
 import { ShotRowList } from '../storyboard/ShotRowList';
+import { ActiveReferenceBoard } from './ActiveReferenceBoard';
 import { LocalMediaFolderDrawer } from './LocalMediaFolderDrawer';
 import { SaveTakeModal } from './SaveTakeModal';
 import { SavedTakeCard } from './SavedTakeCard';
@@ -55,6 +56,7 @@ export function StudioView() {
   const reorderShot = usePersonaStore((s) => s.reorderShot);
   const setFinalTake = usePersonaStore((s) => s.setFinalTake);
   const deleteTakeById = usePersonaStore((s) => s.deleteTakeById);
+  const updateShot = usePersonaStore((s) => s.updateShot);
   const enqueueActivityRender = usePersonaStore((s) => s.enqueueActivityRender);
   const isAutomationRunning = usePersonaStore((s) => s.isAutomationRunning);
   const activeCompilerMode = usePersonaStore((s) => s.activeCompilerMode);
@@ -281,6 +283,16 @@ export function StudioView() {
           </div>
         </div>
 
+        {selectedShot && (
+          <ActiveReferenceBoard
+            persona={persona}
+            activity={activity}
+            shot={selectedShot}
+            shotIndex={resolvedIndex}
+            vaultItems={vaultItems}
+          />
+        )}
+
         <div className="flex-1 overflow-y-auto p-4">
           {activity.shots.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-800 bg-zinc-900/30 py-16 text-center">
@@ -359,10 +371,14 @@ export function StudioView() {
 
             <SavedTakeCard
               takes={selectedShotTakes}
+              activeRemoteKeyframeUrl={selectedShot.remoteKeyframeUrl}
               onOpenSaveModal={() => openSaveModalFromCurrent()}
               onOpenSnapshot={(take) => setViewingTake(take)}
               onSetFinalTake={(takeId) => void setFinalTake(activity.id, selectedShot.id, takeId)}
               onDeleteTake={(takeId) => void deleteTakeById(activity.id, selectedShot.id, takeId)}
+              onUseAsRemoteKeyframe={(url) =>
+                void updateShot(activity.id, selectedShot.id, { remoteKeyframeUrl: url })
+              }
             />
           </>
         ) : (

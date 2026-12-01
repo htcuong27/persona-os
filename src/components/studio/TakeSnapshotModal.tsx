@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Film, Lock, Star, X } from 'lucide-react';
+import { Check, Cloud, Copy, Film, Lock, Star, X } from 'lucide-react';
 import type { LocalMediaFileEntry } from '../../db/localFolderService';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
@@ -104,6 +104,42 @@ export function TakeSnapshotModal({ open, take, localFiles, onClose }: TakeSnaps
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto p-5">
+          {take.remoteMediaUrl && (
+            <div className="rounded-md border border-sky-500/30 bg-zinc-950/90 p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-300">
+                  <Cloud className="h-3.5 w-3.5" />
+                  {t.referenceBoard.remoteMediaHeading}
+                </span>
+                <a
+                  href={take.remoteMediaUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="max-w-xs truncate font-mono-code text-[10px] text-zinc-400 underline hover:text-zinc-200"
+                >
+                  {take.remoteMediaUrl}
+                </a>
+              </div>
+              <div className="flex max-h-80 items-center justify-center overflow-hidden rounded border border-zinc-800 bg-black">
+                {take.mode === 'video' ? (
+                  <video
+                    src={take.remoteMediaUrl}
+                    poster={take.remoteThumbnailUrl}
+                    controls
+                    playsInline
+                    className="max-h-80 w-full object-contain"
+                  />
+                ) : (
+                  <img
+                    src={take.remoteMediaUrl}
+                    alt={take.label ?? 'R2 Image'}
+                    className="max-h-80 w-full object-contain"
+                  />
+                )}
+              </div>
+            </div>
+          )}
+
           {take.localMediaRelativePath && (
             <div className="rounded-md border border-amber-500/25 bg-zinc-950/90 p-3">
               <div className="mb-2 flex items-center justify-between gap-2">

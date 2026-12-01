@@ -103,7 +103,10 @@ export interface AutomationRule {
 export interface WebhookBridgeConfig {
   personaId: string;
   outboundPublishUrl: string;
+  /** Outbound Webhook tạo ảnh (GPT Image + R2) */
   outboundRenderUrl: string;
+  /** Outbound Webhook tạo video (Meta AI Video + R2) */
+  outboundVideoRenderUrl?: string;
   enabledPlatforms: SocialPlatform[];
   autoRetryCount: number;
   lastTestedAt?: number;

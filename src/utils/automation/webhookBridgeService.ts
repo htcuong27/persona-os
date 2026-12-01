@@ -22,6 +22,15 @@ export interface InboundWebhookEventItem {
   status?: ChannelPublishStatus;
   postUrl?: string;
   performance?: Partial<ChannelPerformance>;
+  /** Contract v1.0 media render callback fields (GPT Image / Meta AI Video + R2) */
+  jobId?: string;
+  renderMode?: 'image' | 'video';
+  renderProvider?: string;
+  renderStatus?: 'completed' | 'failed';
+  mediaUrl?: string;
+  thumbnailUrl?: string;
+  mediaMimeType?: string;
+  errorMessage?: string;
   createdAt: string;
 }
 
@@ -291,15 +300,70 @@ export async function pullInboundWebhookEvents(
           }
         : undefined;
 
+      const mediaObj = isRecord(parsedPayload.media) ? parsedPayload.media : undefined;
+      const errorObj = isRecord(parsedPayload.error) ? parsedPayload.error : undefined;
+      const eventType = typeof raw.eventType === 'string' ? raw.eventType : 'metrics_update';
+      const rawRenderMode = typeof parsedPayload.mode === 'string' ? parsedPayload.mode : '';
+      const renderMode: 'image' | 'video' | undefined =
+        rawRenderMode === 'video' || eventType.includes('video')
+          ? 'video'
+          : rawRenderMode === 'image' || eventType.includes('image')
+            ? 'image'
+            : undefined;
+      const renderStatus: 'completed' | 'failed' | undefined =
+        parsedPayload.status === 'completed' || eventType.endsWith('_completed')
+          ? 'completed'
+          : parsedPayload.status === 'failed' || eventType.endsWith('_failed')
+            ? 'failed'
+            : undefined;
+      const mediaUrl =
+        mediaObj && typeof mediaObj.url === 'string'
+          ? mediaObj.url
+          : typeof parsedPayload.mediaUrl === 'string'
+            ? parsedPayload.mediaUrl
+            : undefined;
+      const thumbnailUrl =
+        mediaObj && typeof mediaObj.thumbnailUrl === 'string'
+          ? mediaObj.thumbnailUrl
+          : typeof parsedPayload.thumbnailUrl === 'string'
+            ? parsedPayload.thumbnailUrl
+            : undefined;
+      const mediaMimeType =
+        mediaObj && typeof mediaObj.mimeType === 'string'
+          ? mediaObj.mimeType
+          : typeof parsedPayload.mimeType === 'string'
+            ? parsedPayload.mimeType
+            : undefined;
+      const errorMessage =
+        errorObj && typeof errorObj.message === 'string'
+          ? errorObj.message
+          : typeof parsedPayload.error === 'string'
+            ? parsedPayload.error
+            : undefined;
+
       out.push({
         id: raw.id,
-        eventType: typeof raw.eventType === 'string' ? raw.eventType : 'metrics_update',
+        eventType,
         activityId: raw.activityId,
-        shotId: typeof raw.shotId === 'string' ? raw.shotId : undefined,
+        shotId:
+          typeof raw.shotId === 'string' && raw.shotId
+            ? raw.shotId
+            : typeof parsedPayload.shotId === 'string'
+              ? parsedPayload.shotId
+              : undefined,
         platform,
         status,
         postUrl: typeof parsedPayload.postUrl === 'string' ? parsedPayload.postUrl : undefined,
         performance,
+        jobId: typeof parsedPayload.jobId === 'string' ? parsedPayload.jobId : undefined,
+        renderMode,
+        renderProvider:
+          typeof parsedPayload.provider === 'string' ? parsedPayload.provider : undefined,
+        renderStatus,
+        mediaUrl,
+        thumbnailUrl,
+        mediaMimeType,
+        errorMessage,
         createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date().toISOString(),
       });
     }

@@ -8,6 +8,21 @@ function mapOpenAiSize(aspectRatio: string): string {
   return '1024x1536';
 }
 
+async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    enc.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const sig = await crypto.subtle.sign('HMAC', key, enc.encode(message));
+  return Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 export async function handleRender(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST') {
     return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405);
@@ -16,7 +31,8 @@ export async function handleRender(request: Request, env: Env): Promise<Response
   const auth = await requireSession(request, env);
   if ('errorResponse' in auth) return auth.errorResponse;
 
-  const rawBody = await readBoundedText(request, 256 * 1024);
+  // Allow up to 2 MB so a single compressed Composite Reference Board JPEG can be forwarded
+  const rawBody = await readBoundedText(request, 2 * 1024 * 1024);
   if (!rawBody.ok) return rawBody.response;
 
   let body: unknown;
@@ -266,15 +282,52 @@ export async function handleRender(request: Request, env: Env): Promise<Response
     });
   }
 
-  // 5. Custom Render Webhook (ComfyUI / n8n / Render Farm)
+  // 5. Custom Render Webhook (GPT Image / Meta AI Video + R2 / ComfyUI / n8n — JSON Contract v1.0)
   if (provider === 'custom-webhook') {
     const validUrl = validateOutboundUrl(webhookUrl);
     if (!validUrl.ok) {
       return jsonResponse({ ok: false, error: `Invalid webhookUrl: ${validUrl.error}` }, 400);
     }
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+
+    const contractPayload = isRecord(body.contractPayload)
+      ? body.contractPayload
+      : {
+          contractVersion: '1.0',
+          jobId: typeof body.jobId === 'string' && body.jobId ? body.jobId : `job_${crypto.randomUUID()}`,
+          mode,
+          provider: mode === 'video' ? 'meta-ai-video-webhook' : 'gpt-image-webhook',
+          context: isRecord(body.meta) ? body.meta : undefined,
+          script: {
+            compiledPrompt: prompt,
+            negativePrompt,
+            aspectRatio,
+          },
+        };
+
+    const jobId =
+      typeof contractPayload.jobId === 'string' && contractPayload.jobId
+        ? contractPayload.jobId
+        : `job_${crypto.randomUUID()}`;
+    const payloadString = JSON.stringify(contractPayload);
+    const timestamp = new Date().toISOString();
+    const signingSecret =
+      (typeof body.signingSecret === 'string' ? body.signingSecret.trim() : '') ||
+      env.WEBHOOK_SIGNING_SECRET?.trim() ||
+      '';
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-PersonaOS-Contract': 'v1',
+      'X-PersonaOS-Event': mode === 'video' ? 'render.video.requested' : 'render.image.requested',
+      'X-PersonaOS-Job-Id': jobId,
+      'X-PersonaOS-Timestamp': timestamp,
+    };
     if (clientApiKey) {
       headers.Authorization = `Bearer ${clientApiKey}`;
+    }
+    if (signingSecret) {
+      headers['X-PersonaOS-Signature'] =
+        `sha256=${await hmacSha256Hex(signingSecret, `${timestamp}.${payloadString}`)}`;
     }
 
     const upstream = await fetchWithTimeout(
@@ -282,14 +335,7 @@ export async function handleRender(request: Request, env: Env): Promise<Response
       {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          source: 'PersonaOS-V4',
-          mode,
-          prompt,
-          negativePrompt,
-          aspectRatio,
-          meta: isRecord(body.meta) ? body.meta : undefined,
-        }),
+        body: payloadString,
       },
       25_000,
     );
@@ -310,12 +356,44 @@ export async function handleRender(request: Request, env: Env): Promise<Response
     }
 
     if (isRecord(parsed)) {
-      const mediaUrl = typeof parsed.mediaUrl === 'string' ? parsed.mediaUrl : undefined;
-      const imageDataUrl = typeof parsed.imageDataUrl === 'string' ? parsed.imageDataUrl : undefined;
-      return jsonResponse({ ok: true, mode, mediaUrl, imageDataUrl, accepted: true });
+      const mediaObj = isRecord(parsed.media) ? parsed.media : null;
+      const mediaUrl =
+        typeof parsed.mediaUrl === 'string'
+          ? parsed.mediaUrl
+          : mediaObj && typeof mediaObj.url === 'string'
+            ? mediaObj.url
+            : undefined;
+      const thumbnailUrl =
+        mediaObj && typeof mediaObj.thumbnailUrl === 'string'
+          ? mediaObj.thumbnailUrl
+          : typeof parsed.thumbnailUrl === 'string'
+            ? parsed.thumbnailUrl
+            : undefined;
+      const mimeType =
+        mediaObj && typeof mediaObj.mimeType === 'string'
+          ? mediaObj.mimeType
+          : typeof parsed.mimeType === 'string'
+            ? parsed.mimeType
+            : undefined;
+      const imageDataUrl =
+        typeof parsed.imageDataUrl === 'string' ? parsed.imageDataUrl : undefined;
+      const remoteJobId = typeof parsed.remoteJobId === 'string' ? parsed.remoteJobId : undefined;
+      const status = typeof parsed.status === 'string' ? parsed.status : undefined;
+      return jsonResponse({
+        ok: true,
+        mode,
+        jobId,
+        remoteJobId,
+        status,
+        mediaUrl,
+        thumbnailUrl,
+        mimeType,
+        imageDataUrl,
+        accepted: !mediaUrl && !imageDataUrl,
+      });
     }
 
-    return jsonResponse({ ok: true, mode, accepted: true });
+    return jsonResponse({ ok: true, mode, jobId, accepted: true });
   }
 
   return jsonResponse({ ok: false, error: `Unsupported render provider "${provider}".` }, 400);

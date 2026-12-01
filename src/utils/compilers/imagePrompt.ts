@@ -1,5 +1,6 @@
 import type { CompiledPromptOutput, ImageCompilerTarget } from '../../types/models';
 import {
+  buildCompilerReferenceSlots,
   buildPersonaSubjectPhrase,
   capitalizeFirst,
   cleanSentence,
@@ -79,11 +80,17 @@ function buildBaseImagePrompt(
       ? `${clauses.join('. ')}. --ar ${aspectRatio} --style raw`
       : `${clauses.join('. ')}.`;
 
+  const refSlots = buildCompilerReferenceSlots(resolvedVaultItems);
   const hints: string[] = [
     `Aspect Ratio: ${aspectRatio} · Shot Role: ${shot.role.toUpperCase()}`,
     `Active References: ${grouped.characterSheets.length} Character Sheet · ${grouped.wardrobes.length} Outfit · ${grouped.locations.length} Location · ${grouped.props.length} Prop`,
-    'Use generated image as Shot Keyframe or standalone IG/FB post',
   ];
+  if (refSlots.length > 0) {
+    hints.push(
+      `Reference Board Slots: ${refSlots.map((r) => `${r.slot} ${r.item.name}`).join(' · ')}`,
+    );
+  }
+  hints.push('Use generated image as Shot Keyframe or standalone IG/FB post');
 
   return {
     mode: 'image',

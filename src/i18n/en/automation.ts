@@ -103,7 +103,8 @@ export const automationEn: AutomationTranslations = {
     webhooks: {
       bridgeHeading: 'Webhook Automation Bridge (n8n / Make / Zapier / Custom API)',
       outboundPublishLabel: 'Outbound Publish Webhook URL (POST on publish)',
-      outboundRenderLabel: 'Outbound Render Webhook URL (optional for ComfyUI / n8n)',
+      outboundRenderLabel: 'GPT Image Webhook URL (Stage 1 — Image + R2)',
+      outboundVideoRenderLabel: 'Meta AI Video Webhook URL (Stage 2 — Video + R2)',
       signingSecretLabel: 'Webhook Signing Secret (HMAC-SHA256, stored locally only)',
       inboundCallbackUrlLabel: 'Inbound Callback URL (receives published status & views/likes/orders)',
       inboundTokenLabel: 'Inbound Bearer Token (stored locally only)',

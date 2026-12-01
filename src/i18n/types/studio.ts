@@ -144,4 +144,34 @@ export interface StudioTranslations {
     lightingStyles: Record<LightingStyle, string>;
     aspectRatios: Record<AspectRatio, string>;
   };
+  referenceBoard: {
+    heading: (count: number) => string;
+    exportSheetButton: string;
+    exportSuccessToast: (shotCode: string) => string;
+    exportNoImagesToast: string;
+    exportFailedToast: string;
+    syncR2Button: string;
+    syncR2Tooltip: string;
+    sendToMetaVideoButton: string;
+    sendVideoReadyTooltip: string;
+    gateReadyLabel: string;
+    gateBlockedLabel: (missing: string) => string;
+    gateBlockedTooltip: (missing: string) => string;
+    gateMissing: {
+      image: string;
+      prompt: string;
+      action: string;
+      negativePrompt: string;
+    };
+    sources: {
+      'persona-default': string;
+      activity: string;
+      'shot-override': string;
+    };
+    emptyHint: string;
+    r2StartFrameLabel: string;
+    r2ReadySubtitle: string;
+    useAsVideoFrameButton: string;
+    remoteMediaHeading: string;
+  };
 }

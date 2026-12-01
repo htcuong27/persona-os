@@ -72,6 +72,7 @@ export interface AutomationTranslations {
       bridgeHeading: string;
       outboundPublishLabel: string;
       outboundRenderLabel: string;
+      outboundVideoRenderLabel: string;
       signingSecretLabel: string;
       inboundCallbackUrlLabel: string;
       inboundTokenLabel: string;

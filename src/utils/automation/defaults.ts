@@ -147,6 +147,7 @@ export function createDefaultWebhookBridge(personaId: string): WebhookBridgeConf
     personaId,
     outboundPublishUrl: '',
     outboundRenderUrl: '',
+    outboundVideoRenderUrl: '',
     enabledPlatforms: ['tiktok', 'instagram', 'youtube', 'facebook'],
     autoRetryCount: 3,
     updatedAt: Date.now(),
