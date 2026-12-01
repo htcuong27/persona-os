@@ -1,8 +1,12 @@
 import type { CompiledPromptOutput } from '../../types/models';
 import {
+  buildCompilerReferenceSlots,
   buildPersonaSubjectPhrase,
+  buildReferenceBoardHint,
+  buildRefSlotMap,
   capitalizeFirst,
   cleanSentence,
+  formatVaultDescriptionWithRef,
   getCameraAnglePhrase,
   getCameraMotionPhrase,
   getLightingPhrase,
@@ -16,9 +20,12 @@ export function compileRunwayPrompt({
   shot,
   resolvedVaultItems,
   aspectRatio,
+  includeRefTags = true,
 }: CompilerInput): CompiledPromptOutput {
   const grouped = groupVaultItemsByType(resolvedVaultItems);
-  const subject = buildPersonaSubjectPhrase(personaName, identity, grouped);
+  const refSlots = buildCompilerReferenceSlots(resolvedVaultItems);
+  const slotMap = buildRefSlotMap(refSlots, includeRefTags);
+  const subject = buildPersonaSubjectPhrase(personaName, identity, grouped, slotMap);
 
   const parts: string[] = [
     `${capitalizeFirst(getCameraMotionPhrase(shot.cameraMotion))}, ${getCameraAnglePhrase(shot.cameraAngle)}`,
@@ -28,7 +35,11 @@ export function compileRunwayPrompt({
   parts.push(actionClean ? `${subject}: ${actionClean}` : subject);
 
   if (grouped.locations.length > 0) {
-    parts.push(grouped.locations.map((l) => cleanSentence(l.promptDescription)).join(', '));
+    const locText = grouped.locations
+      .map((l) => formatVaultDescriptionWithRef(l, slotMap))
+      .filter(Boolean)
+      .join(', ');
+    if (locText) parts.push(locText);
   }
 
   parts.push(getLightingPhrase(shot.lighting));
@@ -36,10 +47,16 @@ export function compileRunwayPrompt({
     parts.push(cleanSentence(identity.filmingStyle));
   }
 
+  const hints: string[] = [`Aspect Ratio: ${aspectRatio} · Concise motion-first I2V prompt`];
+  const refHint = buildReferenceBoardHint(refSlots);
+  if (refHint) {
+    hints.push(refHint);
+  }
+
   return {
     mode: 'video',
     target: 'runway-gen-4.5',
     prompt: `${parts.join('. ')}.`,
-    hints: [`Aspect Ratio: ${aspectRatio} · Concise motion-first I2V prompt`],
+    hints,
   };
 }

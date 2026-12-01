@@ -1,36 +1,38 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Check, RotateCcw } from 'lucide-react';
+import { Image as ImageIcon, Layers, Plus } from 'lucide-react';
 import { SHOT_ROLES } from '../../constants/persona';
 import { saveMediaFile } from '../../db/mediaService';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore, type ShotPatch } from '../../store/usePersonaStore';
 import type { Activity, ActivityShot, Persona, ShotRole, VaultItem } from '../../types/models';
+import { buildReferenceBoardSlots } from '../../utils/referenceBoard';
 import { ImageUploader } from '../common/ImageUploader';
+import { MediaImage } from '../common/MediaImage';
 import { ShotCinematographyFields } from './ShotCinematographyFields';
 
 interface ShotEditorProps {
   persona: Persona;
   activity: Activity;
   shot: ActivityShot;
-  shotCode: string;
   vaultItems: VaultItem[];
+  onOpenPinPicker: () => void;
 }
 
-export function ShotEditor({ persona, activity, shot, shotCode, vaultItems }: ShotEditorProps) {
+export function ShotEditor({
+  persona,
+  activity,
+  shot,
+  vaultItems,
+  onOpenPinPicker,
+}: ShotEditorProps) {
   const updateShot = usePersonaStore((s) => s.updateShot);
-  const toggleShotCharacterSheet = usePersonaStore((s) => s.toggleShotCharacterSheet);
-  const toggleShotVaultItem = usePersonaStore((s) => s.toggleShotVaultItem);
   const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
   const [isUploading, setIsUploading] = useState(false);
 
-  const characterSheets = useMemo(
-    () => vaultItems.filter((item) => item.type === 'character-sheet'),
-    [vaultItems],
-  );
-  const otherVaultItems = useMemo(
-    () => vaultItems.filter((item) => item.type !== 'character-sheet'),
-    [vaultItems],
+  const activeSlots = useMemo(
+    () => buildReferenceBoardSlots(persona, activity, shot, vaultItems),
+    [persona, activity, shot, vaultItems],
   );
 
   const handlePatch = useCallback(
@@ -52,28 +54,23 @@ export function ShotEditor({ persona, activity, shot, shotCode, vaultItems }: Sh
     }
   };
 
-  const hasCustomSheets = shot.characterSheetIds.length > 0;
-  const activityVaultSet = new Set(activity.attachedVaultItemIds);
-
   return (
     <div className="space-y-4 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="rounded bg-indigo-500/15 px-2 py-0.5 font-mono-code text-[11px] font-semibold text-indigo-300 ring-1 ring-indigo-500/30">
-          {shotCode}
-        </span>
+      <div className="space-y-1.5">
         {isUploading && (
-          <span className="text-[11px] text-zinc-400">{t.inspector.compressingImage}</span>
+          <div className="flex justify-end">
+            <span className="text-[11px] text-zinc-400">{t.inspector.compressingImage}</span>
+          </div>
         )}
+        <ImageUploader
+          label={t.inspector.keyframeLabel}
+          existingMediaId={shot.keyframeImageId}
+          pendingFile={null}
+          removedExisting={false}
+          onSelectFile={(file) => void handleSelectKeyframe(file)}
+          onClear={() => void updateShot(activity.id, shot.id, { keyframeImageId: undefined })}
+        />
       </div>
-
-      <ImageUploader
-        label={t.inspector.keyframeLabel}
-        existingMediaId={shot.keyframeImageId}
-        pendingFile={null}
-        removedExisting={false}
-        onSelectFile={(file) => void handleSelectKeyframe(file)}
-        onClear={() => void updateShot(activity.id, shot.id, { keyframeImageId: undefined })}
-      />
 
       <div className="grid grid-cols-3 gap-2">
         <div className="col-span-2">
@@ -133,87 +130,54 @@ export function ShotEditor({ persona, activity, shot, shotCode, vaultItems }: Sh
         </div>
       </div>
 
-      {characterSheets.length > 0 && (
-        <div className="rounded-md border border-zinc-800/80 bg-zinc-950/60 p-2.5">
-          <div className="mb-1.5 flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-zinc-300">
-              {t.inspector.characterSheetOverride}
-            </span>
-            {hasCustomSheets && (
-              <button
-                type="button"
-                onClick={() => handlePatch({ characterSheetIds: [] })}
-                className="inline-flex items-center gap-1 text-[10px] text-indigo-400 hover:text-indigo-300"
-              >
-                <RotateCcw className="h-2.5 w-2.5" />
-                {t.inspector.resetToDefaultSheets}
-              </button>
-            )}
-          </div>
-          {!hasCustomSheets && (
-            <p className="mb-1.5 text-[10px] text-zinc-500">
-              {t.inspector.usingDefaultSheets(persona.defaultCharacterSheetIds.length)}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-1">
-            {characterSheets.map((sheet) => {
-              const isSelected = hasCustomSheets
-                ? shot.characterSheetIds.includes(sheet.id)
-                : persona.defaultCharacterSheetIds.includes(sheet.id);
-              return (
-                <button
-                  key={sheet.id}
-                  type="button"
-                  onClick={() => void toggleShotCharacterSheet(activity.id, shot.id, sheet.id)}
-                  className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${
-                    isSelected
-                      ? hasCustomSheets
-                        ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
-                        : 'border-zinc-700 bg-zinc-800 text-zinc-200'
-                      : 'border-zinc-800 bg-zinc-900 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300'
-                  }`}
-                >
-                  {isSelected && <Check className="h-2.5 w-2.5" />}
-                  {sheet.name}
-                </button>
-              );
-            })}
-          </div>
+      <div className="rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-2.5">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
+            <Layers className="h-3.5 w-3.5 text-indigo-400" />
+            {t.inspector.activeRefsSummary(activeSlots.length)}
+          </span>
+          <button
+            type="button"
+            onClick={onOpenPinPicker}
+            className="inline-flex items-center gap-1 rounded border border-indigo-500/40 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-medium text-indigo-200 transition-colors hover:bg-indigo-500/25"
+          >
+            <Plus className="h-2.5 w-2.5" />
+            {t.inspector.manageRefsButton}
+          </button>
         </div>
-      )}
 
-      {otherVaultItems.length > 0 && (
-        <div>
-          <label className="mb-1.5 block text-[11px] font-medium text-zinc-400">
-            {t.inspector.extraVaultItems}
-          </label>
-          <div className="flex flex-wrap gap-1">
-            {otherVaultItems.map((item) => {
-              const inherited = activityVaultSet.has(item.id);
-              const attached = shot.vaultItemIds.includes(item.id);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  disabled={inherited}
-                  onClick={() => void toggleShotVaultItem(activity.id, shot.id, item.id)}
-                  title={inherited ? t.inspector.inheritedFromActivity : item.name}
-                  className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${
-                    inherited
-                      ? 'cursor-default border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                      : attached
-                        ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
-                        : 'border-zinc-800 bg-zinc-950 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300'
-                  }`}
-                >
-                  {(inherited || attached) && <Check className="h-2.5 w-2.5" />}
-                  <span>{item.name}</span>
-                </button>
-              );
-            })}
+        {activeSlots.length === 0 ? (
+          <p className="text-[10px] text-zinc-500">{t.referenceBoard.emptyHint}</p>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {activeSlots.map(({ slot, item }) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={onOpenPinPicker}
+                title={`${slot} · ${item.name}`}
+                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900/90 py-0.5 pr-2 pl-0.5 text-[10px] text-zinc-200 transition-colors hover:border-indigo-500/60"
+              >
+                <span className="h-5 w-5 shrink-0 overflow-hidden rounded bg-zinc-950">
+                  {item.referenceImageId ? (
+                    <MediaImage
+                      mediaId={item.referenceImageId}
+                      alt={item.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center text-zinc-600">
+                      <ImageIcon className="h-3 w-3" />
+                    </span>
+                  )}
+                </span>
+                <span className="font-mono-code text-[9px] font-bold text-indigo-300">{slot}</span>
+                <span className="max-w-[96px] truncate">{item.name}</span>
+              </button>
+            ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <ShotCinematographyFields shot={shot} onPatch={handlePatch} />
 

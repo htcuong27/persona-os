@@ -14,6 +14,7 @@ export interface CompilerInput {
   shot: ActivityShot;
   resolvedVaultItems: VaultItem[];
   aspectRatio: AspectRatio;
+  includeRefTags?: boolean;
 }
 
 export type PromptCompilerFn = (input: CompilerInput) => CompiledPromptOutput;

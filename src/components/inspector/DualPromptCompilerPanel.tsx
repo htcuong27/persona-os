@@ -1,5 +1,16 @@
-import { useMemo, useState } from 'react';
-import { Check, Copy, Film, Image as ImageIcon, Loader2, Pencil, RotateCcw, Sparkles, Zap } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import {
+  Check,
+  Copy,
+  Film,
+  Image as ImageIcon,
+  Loader2,
+  Pencil,
+  RotateCcw,
+  Sparkles,
+  Tag,
+  Zap,
+} from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { resolveEffectiveVaultItems } from '../../store/helpers';
 import { usePersonaStore } from '../../store/usePersonaStore';
@@ -12,6 +23,7 @@ import type {
   VaultItem,
 } from '../../types/models';
 import { COMPILER_METADATA, compileShotPrompt } from '../../utils/compilers';
+import { buildReferenceBoardSlots } from '../../utils/referenceBoard';
 
 export interface ActiveCompiledPrompt {
   mode: CompilerMode;
@@ -26,6 +38,23 @@ interface DualPromptCompilerPanelProps {
   shot: ActivityShot;
   vaultItems: VaultItem[];
   onTriggerSaveTake: (compiled: ActiveCompiledPrompt) => void;
+}
+
+function renderHighlightedPrompt(promptText: string): ReactNode {
+  const parts = promptText.split(/(@Ref\d+)/g);
+  return parts.map((part, idx) => {
+    if (/^@Ref\d+$/.test(part)) {
+      return (
+        <span
+          key={`${part}-${idx}`}
+          className="inline-block rounded bg-indigo-500/20 px-1 py-0.25 font-semibold text-indigo-300 ring-1 ring-indigo-500/40"
+        >
+          {part}
+        </span>
+      );
+    }
+    return part;
+  });
 }
 
 export function DualPromptCompilerPanel({
@@ -45,12 +74,18 @@ export function DualPromptCompilerPanel({
 
   const [copiedKey, setCopiedKey] = useState<'main' | 'negative' | null>(null);
   const [isRenderingShot, setIsRenderingShot] = useState(false);
+  const [includeRefTags, setIncludeRefTags] = useState(true);
 
   const activeTarget: CompilerTarget =
     activeCompilerMode === 'image' ? persona.defaultImageCompiler : persona.defaultVideoCompiler;
 
   const resolvedVaultItems = useMemo(
     () => resolveEffectiveVaultItems(persona, activity, shot, vaultItems),
+    [persona, activity, shot, vaultItems],
+  );
+
+  const refSlots = useMemo(
+    () => buildReferenceBoardSlots(persona, activity, shot, vaultItems),
     [persona, activity, shot, vaultItems],
   );
 
@@ -62,8 +97,17 @@ export function DualPromptCompilerPanel({
         shot,
         resolvedVaultItems,
         aspectRatio: activity.aspectRatio,
+        includeRefTags,
       }),
-    [activeTarget, persona.name, persona.identity, shot, resolvedVaultItems, activity.aspectRatio],
+    [
+      activeTarget,
+      persona.name,
+      persona.identity,
+      shot,
+      resolvedVaultItems,
+      activity.aspectRatio,
+      includeRefTags,
+    ],
   );
 
   const overrideValue = shot.promptOverrides[activeTarget];
@@ -89,8 +133,24 @@ export function DualPromptCompilerPanel({
     }
   };
 
+  const handleClickRefChip = async (slotTag: string) => {
+    if (isOverridden) {
+      const next = displayedPrompt.trimEnd()
+        ? `${displayedPrompt.trimEnd()} ${slotTag}`
+        : slotTag;
+      await setShotPromptOverride(activity.id, shot.id, activeTarget, next);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(slotTag);
+      addToast(t.referenceBoard.copiedSlotToast(slotTag), 'success');
+    } catch {
+      addToast(t.compiler.clipboardDenied, 'error');
+    }
+  };
+
   return (
-    <section className="flex flex-col border-t border-zinc-800/90 bg-zinc-950/90">
+    <section className="flex flex-col bg-zinc-950/60">
       <div className="flex items-center justify-between gap-2 border-b border-zinc-800/80 px-4 py-2.5">
         <div className="flex items-center gap-1.5">
           <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
@@ -180,9 +240,50 @@ export function DualPromptCompilerPanel({
           })}
         </div>
 
+        {refSlots.length > 0 && (
+          <div className="rounded-md border border-zinc-800/80 bg-zinc-900/50 px-2.5 py-2">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
+                {t.compiler.refSlotsBarLabel}
+              </span>
+              <span className="text-[10px] text-zinc-500">
+                {isOverridden ? t.compiler.clickRefToInsertHint : t.compiler.clickRefToCopyHint}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {refSlots.map(({ slot, item }) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => void handleClickRefChip(slot)}
+                  title={`${slot} · ${item.name}`}
+                  className="inline-flex items-center gap-1 rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] text-indigo-200 ring-1 ring-indigo-500/30 transition-colors hover:bg-indigo-500/25"
+                >
+                  <span className="font-mono-code font-bold text-indigo-300">{slot}</span>
+                  <span className="max-w-[96px] truncate text-zinc-300">{item.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500">
           <span className="truncate">{t.compiler.taglines[activeTarget]}</span>
           <div className="flex shrink-0 items-center gap-1.5">
+            {!isOverridden && (
+              <button
+                type="button"
+                onClick={() => setIncludeRefTags((prev) => !prev)}
+                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                  includeRefTags
+                    ? 'border-indigo-500/50 bg-indigo-500/15 text-indigo-200'
+                    : 'border-zinc-800 bg-zinc-900 text-zinc-500 hover:text-zinc-300'
+                }`}
+              >
+                <Tag className="h-2.5 w-2.5" />
+                {t.compiler.includeRefTagsLabel}
+              </button>
+            )}
             {isOverridden ? (
               <button
                 type="button"
@@ -209,7 +310,7 @@ export function DualPromptCompilerPanel({
 
         {isOverridden ? (
           <textarea
-            rows={7}
+            rows={8}
             value={displayedPrompt}
             onChange={(e) =>
               void setShotPromptOverride(activity.id, shot.id, activeTarget, e.target.value)
@@ -217,8 +318,8 @@ export function DualPromptCompilerPanel({
             className="w-full resize-y rounded-md border border-amber-500/40 bg-zinc-900/90 p-3 font-mono-code text-[11px] leading-relaxed text-zinc-100 focus:border-amber-400 focus:outline-none"
           />
         ) : (
-          <pre className="max-h-52 overflow-y-auto rounded-md border border-zinc-800 bg-zinc-900/70 p-3 font-mono-code text-[11px] leading-relaxed whitespace-pre-wrap text-zinc-200">
-            {displayedPrompt}
+          <pre className="max-h-64 overflow-y-auto rounded-md border border-zinc-800 bg-zinc-900/70 p-3 font-mono-code text-[11px] leading-relaxed whitespace-pre-wrap text-zinc-200">
+            {renderHighlightedPrompt(displayedPrompt)}
           </pre>
         )}
 

@@ -48,24 +48,41 @@ export function ShotCardGrid({
   const takes = getShotTakes(shot);
   const finalTake = getFinalShotTake(shot);
   const previewMediaId = shot.keyframeImageId ?? finalTake?.resultThumbnailMediaId;
+  const remotePreviewUrl =
+    shot.remoteKeyframeUrl ??
+    (finalTake?.mode === 'image' ? finalTake.remoteMediaUrl : undefined);
 
   return (
     <article
       onClick={onSelect}
-      className={`group flex cursor-pointer flex-col overflow-hidden rounded-lg border transition-colors ${
+      className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border transition-all ${
         isSelected
-          ? 'border-indigo-500 bg-zinc-900 ring-1 ring-indigo-500/40'
+          ? 'border-indigo-500 bg-zinc-900 ring-1 ring-indigo-500/45 shadow-lg shadow-indigo-950/30'
           : 'border-zinc-800/90 bg-zinc-900/65 hover:border-zinc-700'
       }`}
     >
       <div
         className={`relative w-full overflow-hidden border-b border-zinc-800/80 bg-zinc-950 ${ASPECT_CLASSES[aspectRatio]}`}
       >
-        <MediaImage
-          mediaId={previewMediaId}
-          alt={shot.title}
-          className="h-full w-full object-cover"
-        />
+        {previewMediaId ? (
+          <MediaImage
+            mediaId={previewMediaId}
+            alt={shot.title}
+            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+          />
+        ) : remotePreviewUrl ? (
+          <img
+            src={remotePreviewUrl}
+            alt={shot.title}
+            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+          />
+        ) : (
+          <MediaImage
+            mediaId={undefined}
+            alt={shot.title}
+            className="h-full w-full object-cover"
+          />
+        )}
 
         <div className="absolute top-2 left-2 flex flex-wrap items-center gap-1">
           <span className="rounded bg-zinc-950/90 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-zinc-200 ring-1 ring-zinc-700">
@@ -81,6 +98,12 @@ export function ShotCardGrid({
         <span className="absolute top-2 right-2 rounded bg-zinc-950/90 px-1.5 py-0.5 font-mono-code text-[10px] text-amber-300 ring-1 ring-zinc-800">
           {formatDuration(shot.durationSec)}
         </span>
+
+        {remotePreviewUrl && !previewMediaId && (
+          <span className="absolute bottom-2 left-2 rounded bg-emerald-600/90 px-1.5 py-0.5 font-mono-code text-[9px] font-bold text-white shadow">
+            R2
+          </span>
+        )}
 
         {takes.length > 0 && (
           <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded bg-emerald-600/90 px-1.5 py-0.5 text-[10px] font-medium text-white shadow">

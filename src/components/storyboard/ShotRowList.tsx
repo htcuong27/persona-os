@@ -39,6 +39,9 @@ export function ShotRowList({
   const takes = getShotTakes(shot);
   const finalTake = getFinalShotTake(shot);
   const previewMediaId = shot.keyframeImageId ?? finalTake?.resultThumbnailMediaId;
+  const remotePreviewUrl =
+    shot.remoteKeyframeUrl ??
+    (finalTake?.mode === 'image' ? finalTake.remoteMediaUrl : undefined);
 
   return (
     <article
@@ -50,11 +53,25 @@ export function ShotRowList({
       }`}
     >
       <div className="h-16 w-10 shrink-0 overflow-hidden rounded border border-zinc-800 bg-zinc-950">
-        <MediaImage
-          mediaId={previewMediaId}
-          alt={shot.title}
-          className="h-full w-full object-cover"
-        />
+        {previewMediaId ? (
+          <MediaImage
+            mediaId={previewMediaId}
+            alt={shot.title}
+            className="h-full w-full object-cover"
+          />
+        ) : remotePreviewUrl ? (
+          <img
+            src={remotePreviewUrl}
+            alt={shot.title}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <MediaImage
+            mediaId={undefined}
+            alt={shot.title}
+            className="h-full w-full object-cover"
+          />
+        )}
       </div>
 
       <div className="min-w-0 flex-1">

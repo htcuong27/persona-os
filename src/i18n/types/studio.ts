@@ -83,6 +83,13 @@ export interface StudioTranslations {
     audioDialoguePlaceholder: string;
     negativePrompt: string;
     negativePromptPlaceholder: string;
+    tabs: {
+      shot: string;
+      compiler: string;
+      takes: (count: number) => string;
+    };
+    activeRefsSummary: (count: number) => string;
+    manageRefsButton: string;
   };
   compiler: {
     heading: string;
@@ -96,6 +103,10 @@ export interface StudioTranslations {
     resetToAuto: string;
     override: string;
     negativePrompt: string;
+    includeRefTagsLabel: string;
+    refSlotsBarLabel: string;
+    clickRefToCopyHint: string;
+    clickRefToInsertHint: string;
     taglines: Record<CompilerTarget, string>;
   };
   take: {
@@ -173,5 +184,19 @@ export interface StudioTranslations {
     r2ReadySubtitle: string;
     useAsVideoFrameButton: string;
     remoteMediaHeading: string;
+    pinRefButton: string;
+    pinModalTitle: string;
+    pinModalSubtitle: string;
+    searchRefsPlaceholder: string;
+    allTypesFilter: string;
+    unpinShotRefTooltip: string;
+    copiedSlotToast: (slot: string) => string;
+    keyframeCardLabel: string;
+    startFrameSubtitle: string;
+    scopeShotButton: string;
+    scopeActivityButton: string;
+    noMatchingRefs: string;
+    emptyVaultHint: string;
+    storyboardHeading: string;
   };
 }

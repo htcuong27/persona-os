@@ -2,8 +2,11 @@ import type { CompiledPromptOutput, ImageCompilerTarget } from '../../types/mode
 import {
   buildCompilerReferenceSlots,
   buildPersonaSubjectPhrase,
+  buildReferenceBoardHint,
+  buildRefSlotMap,
   capitalizeFirst,
   cleanSentence,
+  formatVaultDescriptionWithRef,
   getCameraAnglePhrase,
   getLightingPhrase,
   groupVaultItemsByType,
@@ -23,10 +26,12 @@ const IMAGE_DEFAULT_NEGATIVES = [
 
 function buildBaseImagePrompt(
   target: ImageCompilerTarget,
-  { personaName, identity, shot, resolvedVaultItems, aspectRatio }: CompilerInput,
+  { personaName, identity, shot, resolvedVaultItems, aspectRatio, includeRefTags = true }: CompilerInput,
 ): CompiledPromptOutput {
   const grouped = groupVaultItemsByType(resolvedVaultItems);
-  const subject = buildPersonaSubjectPhrase(personaName, identity, grouped);
+  const refSlots = buildCompilerReferenceSlots(resolvedVaultItems);
+  const slotMap = buildRefSlotMap(refSlots, includeRefTags);
+  const subject = buildPersonaSubjectPhrase(personaName, identity, grouped, slotMap);
   const anglePhrase = getCameraAnglePhrase(shot.cameraAngle);
   const lightingPhrase = getLightingPhrase(shot.lighting);
 
@@ -44,20 +49,30 @@ function buildBaseImagePrompt(
   }
 
   if (grouped.props.length > 0) {
-    const propsText = grouped.props.map((p) => cleanSentence(p.promptDescription)).join(', ');
-    clauses.push(`Featuring ${propsText}`);
+    const propsText = grouped.props
+      .map((p) => formatVaultDescriptionWithRef(p, slotMap))
+      .filter(Boolean)
+      .join(', ');
+    if (propsText) clauses.push(`Featuring ${propsText}`);
   }
 
   if (grouped.supportingCast.length > 0) {
     const castText = grouped.supportingCast
-      .map((c) => `${c.name} (${cleanSentence(c.promptDescription)})`)
+      .map((c) => {
+        const tag = slotMap?.get(c.id);
+        const prefix = tag ? `${tag} ` : '';
+        return `${prefix}${c.name} (${cleanSentence(c.promptDescription)})`;
+      })
       .join(', ');
     clauses.push(`Together with ${castText}`);
   }
 
   if (grouped.locations.length > 0) {
-    const locText = grouped.locations.map((l) => cleanSentence(l.promptDescription)).join(', ');
-    clauses.push(`Setting: ${locText}`);
+    const locText = grouped.locations
+      .map((l) => formatVaultDescriptionWithRef(l, slotMap))
+      .filter(Boolean)
+      .join(', ');
+    if (locText) clauses.push(`Setting: ${locText}`);
   }
 
   const lightingParts = [lightingPhrase];
@@ -80,15 +95,13 @@ function buildBaseImagePrompt(
       ? `${clauses.join('. ')}. --ar ${aspectRatio} --style raw`
       : `${clauses.join('. ')}.`;
 
-  const refSlots = buildCompilerReferenceSlots(resolvedVaultItems);
   const hints: string[] = [
     `Aspect Ratio: ${aspectRatio} · Shot Role: ${shot.role.toUpperCase()}`,
     `Active References: ${grouped.characterSheets.length} Character Sheet · ${grouped.wardrobes.length} Outfit · ${grouped.locations.length} Location · ${grouped.props.length} Prop`,
   ];
-  if (refSlots.length > 0) {
-    hints.push(
-      `Reference Board Slots: ${refSlots.map((r) => `${r.slot} ${r.item.name}`).join(' · ')}`,
-    );
+  const refHint = buildReferenceBoardHint(refSlots);
+  if (refHint) {
+    hints.push(refHint);
   }
   hints.push('Use generated image as Shot Keyframe or standalone IG/FB post');
 

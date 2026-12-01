@@ -571,3 +571,42 @@ test('referenceBoard slots and 2-stage GPT/Meta AI webhook hard gates enforce si
   assert.equal(readyGate.sourceImageUrl, 'https://cdn.example.com/r2/shot_s2.png');
   assert.equal(readyGate.missing.length, 0);
 });
+
+test('all 7 compilers sync @Ref1..@RefN tags with Reference Board and respect includeRefTags flag', () => {
+  const shot = makeShot('s-ref', {
+    action: 'Lifts iced matcha latte with a warm smile',
+  });
+  const act = makeActivity({ shots: [shot] });
+  const slots = buildReferenceBoardSlots(persona, act, shot, vaultItems);
+  const resolvedVaultItems = slots.map((s) => s.item);
+
+  assert.ok(slots.length >= 2);
+  assert.equal(slots[0].slot, '@Ref1');
+
+  const targets = Object.keys(COMPILER_METADATA) as Array<keyof typeof COMPILER_METADATA>;
+  for (const target of targets) {
+    const withTags = compileShotPrompt(target, {
+      personaName: persona.name,
+      identity: persona.identity,
+      shot,
+      resolvedVaultItems,
+      aspectRatio: act.aspectRatio,
+      includeRefTags: true,
+    });
+    assert.ok(withTags.prompt.includes('@Ref1'), `expected @Ref1 in ${target} prompt`);
+    assert.ok(
+      withTags.hints.some((h) => h.includes('Reference Board Slots:') && h.includes('@Ref1')),
+      `expected Reference Board Slots hint in ${target}`,
+    );
+
+    const withoutTags = compileShotPrompt(target, {
+      personaName: persona.name,
+      identity: persona.identity,
+      shot,
+      resolvedVaultItems,
+      aspectRatio: act.aspectRatio,
+      includeRefTags: false,
+    });
+    assert.equal(withoutTags.prompt.includes('@Ref1'), false, `expected no @Ref1 in ${target}`);
+  }
+});

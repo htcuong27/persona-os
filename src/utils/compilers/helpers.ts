@@ -70,28 +70,59 @@ export function buildCompilerReferenceSlots(items: VaultItem[]): CompilerReferen
   }));
 }
 
+export function buildRefSlotMap(
+  slots: CompilerReferenceSlot[],
+  includeRefTags = true,
+): Map<string, string> | undefined {
+  if (!includeRefTags || slots.length === 0) return undefined;
+  return new Map(slots.map((entry) => [entry.item.id, entry.slot]));
+}
+
+export function formatVaultDescriptionWithRef(
+  item: VaultItem,
+  slotMap?: Map<string, string>,
+): string {
+  const cleaned = cleanSentence(item.promptDescription);
+  const slot = slotMap?.get(item.id);
+  if (slot && cleaned) return `${slot} ${cleaned}`;
+  if (slot) return `${slot} ${item.name}`;
+  return cleaned;
+}
+
+export function buildReferenceBoardHint(slots: CompilerReferenceSlot[]): string | null {
+  if (slots.length === 0) return null;
+  return `Reference Board Slots: ${slots.map((r) => `${r.slot} ${r.item.name}`).join(' · ')}`;
+}
+
 export function buildPersonaSubjectPhrase(
   personaName: string,
   identity: IdentityDNA,
   grouped: GroupedVaultItems,
+  slotMap?: Map<string, string>,
 ): string {
   const traits = [identity.ageRange, identity.faceAndHair, identity.bodyAndBuild]
     .map(cleanSentence)
     .filter(Boolean);
+
+  const sheetTags = grouped.characterSheets
+    .map((s) => slotMap?.get(s.id))
+    .filter((tag): tag is string => Boolean(tag));
 
   const sheetTraits = grouped.characterSheets
     .map((s) => cleanSentence(s.promptDescription))
     .filter(Boolean);
 
   const wardrobeTraits = grouped.wardrobes
-    .map((w) => cleanSentence(w.promptDescription))
+    .map((w) => formatVaultDescriptionWithRef(w, slotMap))
     .filter(Boolean);
 
   const segments: string[] = [];
+  const subjectPrefix =
+    sheetTags.length > 0 ? `${sheetTags.join('/')} ${personaName}` : personaName;
   if (traits.length > 0) {
-    segments.push(`${personaName} (${traits.join(', ')})`);
+    segments.push(`${subjectPrefix} (${traits.join(', ')})`);
   } else {
-    segments.push(personaName);
+    segments.push(subjectPrefix);
   }
 
   if (sheetTraits.length > 0) {

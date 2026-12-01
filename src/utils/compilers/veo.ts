@@ -1,8 +1,12 @@
 import type { CompiledPromptOutput } from '../../types/models';
 import {
+  buildCompilerReferenceSlots,
   buildPersonaSubjectPhrase,
+  buildReferenceBoardHint,
+  buildRefSlotMap,
   capitalizeFirst,
   cleanSentence,
+  formatVaultDescriptionWithRef,
   getCameraAnglePhrase,
   getCameraMotionPhrase,
   getLightingPhrase,
@@ -16,9 +20,12 @@ export function compileVeoPrompt({
   shot,
   resolvedVaultItems,
   aspectRatio,
+  includeRefTags = true,
 }: CompilerInput): CompiledPromptOutput {
   const grouped = groupVaultItemsByType(resolvedVaultItems);
-  const subject = buildPersonaSubjectPhrase(personaName, identity, grouped);
+  const refSlots = buildCompilerReferenceSlots(resolvedVaultItems);
+  const slotMap = buildRefSlotMap(refSlots, includeRefTags);
+  const subject = buildPersonaSubjectPhrase(personaName, identity, grouped, slotMap);
   const anglePhrase = getCameraAnglePhrase(shot.cameraAngle);
   const motionPhrase = getCameraMotionPhrase(shot.cameraMotion);
   const lightingPhrase = getLightingPhrase(shot.lighting);
@@ -30,15 +37,19 @@ export function compileVeoPrompt({
   ];
 
   if (grouped.locations.length > 0) {
-    openingParts.push(
-      `Set in ${grouped.locations.map((l) => cleanSentence(l.promptDescription)).join(', ')}.`,
-    );
+    const locText = grouped.locations
+      .map((l) => formatVaultDescriptionWithRef(l, slotMap))
+      .filter(Boolean)
+      .join(', ');
+    if (locText) openingParts.push(`Set in ${locText}.`);
   }
 
   if (grouped.props.length > 0) {
-    openingParts.push(
-      `Key props: ${grouped.props.map((p) => cleanSentence(p.promptDescription)).join(', ')}.`,
-    );
+    const propsText = grouped.props
+      .map((p) => formatVaultDescriptionWithRef(p, slotMap))
+      .filter(Boolean)
+      .join(', ');
+    if (propsText) openingParts.push(`Key props: ${propsText}.`);
   }
 
   paragraphs.push(openingParts.join(' '));
@@ -69,6 +80,10 @@ export function compileVeoPrompt({
     `Aspect Ratio: ${aspectRatio} · Target Duration: ${shot.durationSec}s`,
     'Natural cinematic prose with native audio direction for Veo 3.1',
   ];
+  const refHint = buildReferenceBoardHint(refSlots);
+  if (refHint) {
+    hints.push(refHint);
+  }
 
   return {
     mode: 'video',

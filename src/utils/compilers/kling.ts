@@ -1,7 +1,11 @@
 import type { CompiledPromptOutput } from '../../types/models';
 import {
+  buildCompilerReferenceSlots,
   buildPersonaSubjectPhrase,
+  buildReferenceBoardHint,
+  buildRefSlotMap,
   cleanSentence,
+  formatVaultDescriptionWithRef,
   getCameraAnglePhrase,
   getCameraMotionPhrase,
   getLightingPhrase,
@@ -26,15 +30,22 @@ export function compileKlingPrompt({
   shot,
   resolvedVaultItems,
   aspectRatio,
+  includeRefTags = true,
 }: CompilerInput): CompiledPromptOutput {
   const grouped = groupVaultItemsByType(resolvedVaultItems);
-  const subject = buildPersonaSubjectPhrase(personaName, identity, grouped);
+  const refSlots = buildCompilerReferenceSlots(resolvedVaultItems);
+  const slotMap = buildRefSlotMap(refSlots, includeRefTags);
+  const subject = buildPersonaSubjectPhrase(personaName, identity, grouped, slotMap);
 
   const lines: string[] = [`[Subject] ${subject}.`];
 
   if (grouped.supportingCast.length > 0) {
     const cast = grouped.supportingCast
-      .map((c) => `${c.name} (${cleanSentence(c.promptDescription)})`)
+      .map((c) => {
+        const tag = slotMap?.get(c.id);
+        const prefix = tag ? `${tag} ` : '';
+        return `${prefix}${c.name} (${cleanSentence(c.promptDescription)})`;
+      })
       .join('; ');
     lines.push(`[Co-Subject] ${cast}.`);
   }
@@ -45,8 +56,11 @@ export function compileKlingPrompt({
     actionParts.push(actionClean);
   }
   if (grouped.props.length > 0) {
-    const propsText = grouped.props.map((p) => cleanSentence(p.promptDescription)).join(', ');
-    actionParts.push(`interacting with ${propsText}`);
+    const propsText = grouped.props
+      .map((p) => formatVaultDescriptionWithRef(p, slotMap))
+      .filter(Boolean)
+      .join(', ');
+    if (propsText) actionParts.push(`interacting with ${propsText}`);
   }
   if (actionParts.length > 0) {
     lines.push(
@@ -56,7 +70,11 @@ export function compileKlingPrompt({
 
   const envParts: string[] = [];
   if (grouped.locations.length > 0) {
-    envParts.push(grouped.locations.map((l) => cleanSentence(l.promptDescription)).join(', '));
+    const locText = grouped.locations
+      .map((l) => formatVaultDescriptionWithRef(l, slotMap))
+      .filter(Boolean)
+      .join(', ');
+    if (locText) envParts.push(locText);
   }
   envParts.push(getLightingPhrase(shot.lighting));
   if (shot.lightingNotes && shot.lightingNotes.trim()) {
@@ -86,6 +104,10 @@ export function compileKlingPrompt({
     `Aspect Ratio: ${aspectRatio} · Shot Role: ${shot.role.toUpperCase()} · Suggested Kling mode: ${suggestedDuration} Pro`,
     `Active References: ${grouped.characterSheets.length} Character Sheet · ${grouped.wardrobes.length} Outfit · ${grouped.locations.length} Location · ${grouped.props.length} Prop`,
   ];
+  const refHint = buildReferenceBoardHint(refSlots);
+  if (refHint) {
+    hints.push(refHint);
+  }
   if (shot.keyframeImageId) {
     hints.push('Keyframe attached — upload as Start Frame in Kling Image-to-Video');
   }
