@@ -45,6 +45,11 @@ const TeamWorkflowView = lazy(() =>
     default: m.TeamWorkflowView,
   })),
 );
+const AutomationHubView = lazy(() =>
+  import('./components/automation/AutomationHubView').then((m) => ({
+    default: m.AutomationHubView,
+  })),
+);
 const CloudSyncModal = lazy(() =>
   import('./components/sync/CloudSyncModal').then((m) => ({ default: m.CloudSyncModal })),
 );
@@ -67,6 +72,9 @@ export default function App() {
   const cloudSyncConfig = usePersonaStore((s) => s.cloudSyncConfig);
   const cloudSyncModalOpen = usePersonaStore((s) => s.cloudSyncModalOpen);
   const pushPersonaToCloud = usePersonaStore((s) => s.pushPersonaToCloud);
+  const automationConfig = usePersonaStore((s) => s.automationConfig);
+  const pollLocalFolderWatcherNow = usePersonaStore((s) => s.pollLocalFolderWatcherNow);
+  const syncInboundWebhookEventsNow = usePersonaStore((s) => s.syncInboundWebhookEventsNow);
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -102,6 +110,36 @@ export default function App() {
     cloudSyncConfig.autoPushEnabled,
     cloudSyncConfig.pushIntervalMinutes,
     pushPersonaToCloud,
+  ]);
+
+  // Background Local Folder Auto-Watcher & Inbound Webhook Event Sync (V4 Autonomous Engine)
+  useEffect(() => {
+    if (!authUser || !isHydrated || !activePersona || !automationConfig?.enabled) {
+      return;
+    }
+
+    const folderTimer = automationConfig.autoWatchLocalFolder
+      ? window.setInterval(() => {
+          void pollLocalFolderWatcherNow({ interactive: false });
+        }, 8_000)
+      : null;
+
+    const webhookTimer = window.setInterval(() => {
+      void syncInboundWebhookEventsNow({ silent: true });
+    }, 60_000);
+
+    return () => {
+      if (folderTimer !== null) window.clearInterval(folderTimer);
+      window.clearInterval(webhookTimer);
+    };
+  }, [
+    authUser,
+    isHydrated,
+    activePersona,
+    automationConfig?.enabled,
+    automationConfig?.autoWatchLocalFolder,
+    pollLocalFolderWatcherNow,
+    syncInboundWebhookEventsNow,
   ]);
 
   if (!authChecked || (authUser && !isHydrated)) {
@@ -164,6 +202,7 @@ export default function App() {
           {activeTab === 'publishing' && <PublishingMatrixView />}
           {activeTab === 'copilot' && <CopilotView />}
           {activeTab === 'team' && <TeamWorkflowView />}
+          {activeTab === 'automation' && <AutomationHubView />}
         </Suspense>
       </div>
 

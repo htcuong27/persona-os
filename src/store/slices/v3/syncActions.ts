@@ -3,9 +3,12 @@ import { db, switchUserDatabase } from '../../../db/database';
 import { getTranslations } from '../../../i18n/translations';
 import type { CloudSyncLog } from '../../../types/models';
 import { fetchAuthSession, logoutAuthSession } from '../../../utils/authService';
+import { createDefaultAutomationSecrets } from '../../../utils/automation/defaults';
+import { clearAllSeenFolderFingerprints } from '../../../utils/automation/folderWatcherService';
 import { createId } from '../../../utils/id';
 import { META_CLOUD_SYNC_CONFIG, META_LAST_SYNCED_AT } from '../../helpers';
 import type { SliceCreator, V3Slice } from '../../types';
+import { abortActiveAutomation } from '../automationSlice';
 
 type SyncSlicePart = Pick<
   V3Slice,
@@ -90,6 +93,8 @@ export const createSyncSlicePart: SliceCreator<SyncSlicePart> = (set, get) => ({
   },
 
   logout: async () => {
+    abortActiveAutomation();
+    clearAllSeenFolderFingerprints();
     await logoutAuthSession();
     switchUserDatabase(null);
     set({
@@ -104,6 +109,16 @@ export const createSyncSlicePart: SliceCreator<SyncSlicePart> = (set, get) => ({
       continuityEntries: [],
       routineTemplates: [],
       copilotRuns: [],
+      automationConfig: null,
+      automationJobs: [],
+      approvalGates: [],
+      automationRules: [],
+      webhookBridge: null,
+      automationSecrets: createDefaultAutomationSecrets(),
+      automationLogs: [],
+      isAutomationRunning: false,
+      isGenesisGenerating: false,
+      lastAutopilotCycleAt: null,
       cloudSyncLogs: [],
       cloudSyncStatus: 'idle',
       isHydrated: true,
@@ -177,6 +192,9 @@ export const createSyncSlicePart: SliceCreator<SyncSlicePart> = (set, get) => ({
       continuityEntries,
       routineTemplates,
       teamMembers,
+      automationConfig,
+      automationRules,
+      webhookBridge,
       cloudSyncConfig,
       language,
     } = get();
@@ -195,6 +213,9 @@ export const createSyncSlicePart: SliceCreator<SyncSlicePart> = (set, get) => ({
         continuityEntries,
         routineTemplates,
         teamMembers,
+        automationConfig: automationConfig ?? undefined,
+        automationRules,
+        webhookBridge: webhookBridge ?? undefined,
         includeMedia: cloudSyncConfig.includeMedia,
       });
 
@@ -292,6 +313,9 @@ export const createSyncSlicePart: SliceCreator<SyncSlicePart> = (set, get) => ({
             continuityEntries: bundle.continuityEntries,
             routineTemplates: bundle.routineTemplates,
             teamMembers: bundle.teamMembers,
+            automationConfig: bundle.automationConfig,
+            automationRules: bundle.automationRules,
+            webhookBridge: bundle.webhookBridge,
           },
         );
       }

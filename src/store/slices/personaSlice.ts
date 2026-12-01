@@ -14,6 +14,7 @@ import {
   META_ACTIVE_MEMBER,
   META_ACTIVE_PERSONA,
   META_ACTIVE_TAB,
+  META_AUTOMATION_SECRETS,
   META_CLOUD_SYNC_CONFIG,
   META_COPILOT_SETTINGS,
   META_LANGUAGE,
@@ -25,8 +26,16 @@ import {
 } from '../helpers';
 import type { PersonaSlice, SliceCreator } from '../types';
 import {
+  createDefaultAutomationConfig,
+  createDefaultAutomationRules,
+  createDefaultWebhookBridge,
+} from '../../utils/automation/defaults';
+import { clearSeenFolderFingerprints } from '../../utils/automation/folderWatcherService';
+import { abortActiveAutomation } from './automationSlice';
+import {
   createDefaultTeamRoster,
   loadPersonaWorkspaceData,
+  parseAutomationSecrets,
   parseCloudSyncConfig,
   parseCopilotSettings,
 } from './persona/hydrateHelpers';
@@ -58,6 +67,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
         copilotSettingsMeta,
         cloudSyncConfigMeta,
         lastSyncedMeta,
+        automationSecretsMeta,
       ] = await Promise.all([
         db.personas.orderBy('updatedAt').reverse().toArray(),
         db.meta.get(META_ACTIVE_PERSONA),
@@ -70,6 +80,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
         db.meta.get(META_COPILOT_SETTINGS),
         db.meta.get(META_CLOUD_SYNC_CONFIG),
         db.meta.get(META_LAST_SYNCED_AT),
+        db.meta.get(META_AUTOMATION_SECRETS),
       ]);
 
       let teamMembers = [...existingMembers].sort((a, b) => a.createdAt - b.createdAt);
@@ -84,6 +95,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
       }
       const resolvedCopilotSettings = parseCopilotSettings(copilotSettingsMeta?.value);
       const resolvedCloudSyncConfig = parseCloudSyncConfig(cloudSyncConfigMeta?.value);
+      const resolvedAutomationSecrets = parseAutomationSecrets(automationSecretsMeta?.value);
       const resolvedLastSyncedAt =
         lastSyncedMeta?.value && Number.isFinite(Number(lastSyncedMeta.value))
           ? Number(lastSyncedMeta.value)
@@ -117,6 +129,13 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
           activeMemberId: resolvedActiveMemberId,
           copilotSettings: resolvedCopilotSettings,
           cloudSyncConfig: resolvedCloudSyncConfig,
+          automationSecrets: resolvedAutomationSecrets,
+          automationConfig: null,
+          automationJobs: [],
+          approvalGates: [],
+          automationRules: [],
+          webhookBridge: null,
+          automationLogs: [],
           lastSyncedAt: resolvedLastSyncedAt,
           activeActivityId: null,
           selectedShotId: null,
@@ -144,6 +163,7 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
         activeMemberId: resolvedActiveMemberId,
         copilotSettings: resolvedCopilotSettings,
         cloudSyncConfig: resolvedCloudSyncConfig,
+        automationSecrets: resolvedAutomationSecrets,
         lastSyncedAt: resolvedLastSyncedAt,
         activeActivityId: firstActivity?.id ?? null,
         selectedShotId: firstActivity?.shots[0]?.id ?? null,
@@ -165,7 +185,8 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
     const target = get().personas.find((p) => p.id === personaId);
     if (!target || personaId === get().activePersonaId) return;
 
-    set({ isLoading: true });
+    abortActiveAutomation();
+    set({ isLoading: true, isAutomationRunning: false });
     try {
       const workspaceData = await loadPersonaWorkspaceData(personaId);
       const latestActivity =
@@ -195,6 +216,8 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
     const trimmedName = input.name.trim();
     if (!trimmedName) return;
 
+    abortActiveAutomation();
+
     const persona: Persona = {
       id: createId('persona'),
       name: trimmedName,
@@ -209,9 +232,18 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
       updatedAt: now,
     };
 
-    await db.personas.put(persona);
-    await db.meta.put({ key: META_ACTIVE_PERSONA, value: persona.id });
-    await db.meta.put({ key: META_ACTIVE_TAB, value: 'vault' });
+    const defaultConfig = createDefaultAutomationConfig(persona.id);
+    const defaultRules = createDefaultAutomationRules(persona.id);
+    const defaultWebhook = createDefaultWebhookBridge(persona.id);
+
+    await Promise.all([
+      db.personas.put(persona),
+      db.automationConfigs.put(defaultConfig),
+      db.automationRules.bulkPut(defaultRules),
+      db.webhookBridges.put(defaultWebhook),
+      db.meta.put({ key: META_ACTIVE_PERSONA, value: persona.id }),
+      db.meta.put({ key: META_ACTIVE_TAB, value: 'vault' }),
+    ]);
 
     set((state) => ({
       personas: [persona, ...state.personas],
@@ -222,6 +254,12 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
       continuityEntries: [],
       routineTemplates: [],
       copilotRuns: [],
+      automationConfig: defaultConfig,
+      automationJobs: [],
+      approvalGates: [],
+      automationRules: defaultRules,
+      webhookBridge: defaultWebhook,
+      automationLogs: [],
       activeActivityId: null,
       selectedShotId: null,
       activeTab: 'vault',
@@ -276,6 +314,9 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
     const target = get().personas.find((p) => p.id === personaId);
     if (!target) return;
 
+    abortActiveAutomation();
+    clearSeenFolderFingerprints(personaId);
+
     await Promise.all([
       db.personas.delete(personaId),
       db.vaultItems.where('personaId').equals(personaId).delete(),
@@ -284,6 +325,12 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
       db.continuityEntries.where('personaId').equals(personaId).delete(),
       db.routineTemplates.where('personaId').equals(personaId).delete(),
       db.copilotRuns.where('personaId').equals(personaId).delete(),
+      db.automationConfigs.delete(personaId),
+      db.automationJobs.where('personaId').equals(personaId).delete(),
+      db.approvalGates.where('personaId').equals(personaId).delete(),
+      db.automationRules.where('personaId').equals(personaId).delete(),
+      db.webhookBridges.delete(personaId),
+      db.automationLogs.where('personaId').equals(personaId).delete(),
       disconnectLocalMediaFolder(personaId),
       deletePersonaMedia(personaId),
     ]);
@@ -300,6 +347,14 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
         continuityEntries: [],
         routineTemplates: [],
         copilotRuns: [],
+        automationConfig: null,
+        automationJobs: [],
+        approvalGates: [],
+        automationRules: [],
+        webhookBridge: null,
+        automationLogs: [],
+        isAutomationRunning: false,
+        lastAutopilotCycleAt: null,
         activeActivityId: null,
         selectedShotId: null,
       });

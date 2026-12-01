@@ -19,6 +19,7 @@ async function tryWorkerCopilotProxy(
   try {
     response = await fetch('/api/copilot', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         provider,
@@ -33,8 +34,13 @@ async function tryWorkerCopilotProxy(
   }
 
   const contentType = response.headers.get('Content-Type') ?? '';
-  // Under local `vite dev` without Wrangler, `/api/copilot` returns 404 or index.html
-  if (response.status === 404 || !contentType.includes('application/json')) {
+  // Under local `vite dev` without Wrangler, `/api/copilot` returns 404 or index.html.
+  // If unauthenticated (401) but user provided a client BYOK key, fall back to direct browser call.
+  if (
+    response.status === 404 ||
+    (response.status === 401 && Boolean(settings.apiKey.trim())) ||
+    !contentType.includes('application/json')
+  ) {
     return { handled: false };
   }
 

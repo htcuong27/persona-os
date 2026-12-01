@@ -2,8 +2,14 @@ import type { StateCreator } from 'zustand';
 import type {
   Activity,
   ActivityShot,
+  ApprovalGateItem,
+  ApprovalGateKind,
   AspectRatio,
   AuthUser,
+  AutomationJob,
+  AutomationRule,
+  AutomationRunLog,
+  AutomationSecretStore,
   ChannelPublishEntry,
   CharacterSheetTag,
   CloudSyncConfig,
@@ -21,6 +27,7 @@ import type {
   Language,
   MediaRecord,
   Persona,
+  PersonaAutomationConfig,
   PlannerViewMode,
   ProductionStatus,
   RoutineTemplate,
@@ -37,6 +44,8 @@ import type {
   VaultItem,
   VaultItemType,
   VideoCompilerTarget,
+  VisionDescribeResult,
+  WebhookBridgeConfig,
   Weekday,
   WorkflowStage,
   WorkspaceTab,
@@ -204,6 +213,9 @@ export interface PersonaSlice {
       continuityEntries?: ContinuityEntry[];
       routineTemplates?: RoutineTemplate[];
       teamMembers?: TeamMember[];
+      automationConfig?: PersonaAutomationConfig;
+      automationRules?: AutomationRule[];
+      webhookBridge?: WebhookBridgeConfig;
     },
   ) => Promise<void>;
 }
@@ -340,12 +352,68 @@ export interface V3Slice {
   pullPersonaFromCloud: () => Promise<boolean>;
 }
 
+export interface AutomationSlice {
+  automationConfig: PersonaAutomationConfig | null;
+  automationJobs: AutomationJob[];
+  approvalGates: ApprovalGateItem[];
+  automationRules: AutomationRule[];
+  webhookBridge: WebhookBridgeConfig | null;
+  automationSecrets: AutomationSecretStore;
+  automationLogs: AutomationRunLog[];
+  isAutomationRunning: boolean;
+  isGenesisGenerating: boolean;
+  lastAutopilotCycleAt: number | null;
+
+  updateAutomationConfig: (patch: Partial<PersonaAutomationConfig>) => Promise<void>;
+  toggleAutonomyPause: () => Promise<void>;
+  updateWebhookBridge: (patch: Partial<WebhookBridgeConfig>) => Promise<void>;
+  updateAutomationSecrets: (patch: Partial<AutomationSecretStore>) => Promise<void>;
+  toggleAutomationRule: (ruleId: string, enabled: boolean) => Promise<void>;
+
+  runAutopilotCycleNow: (options?: { silent?: boolean }) => Promise<void>;
+  runAutoPlanHorizonNow: (options?: { silent?: boolean }) => Promise<number>;
+  pollLocalFolderWatcherNow: (options?: { interactive?: boolean }) => Promise<number>;
+  syncInboundWebhookEventsNow: (options?: { silent?: boolean }) => Promise<number>;
+  testWebhookBridgeNow: () => Promise<boolean>;
+
+  createPersonaFromGenesis: (
+    conceptPrompt: string,
+    autoRunInitialCycle?: boolean,
+  ) => Promise<boolean>;
+  autoDescribeVaultImage: (
+    file: File,
+    hintType?: VaultItemType,
+  ) => Promise<VisionDescribeResult>;
+
+  enqueueShotRender: (
+    activityId: string,
+    shotId: string,
+    mode: CompilerMode,
+  ) => Promise<void>;
+  enqueueActivityRender: (
+    activityId: string,
+    mode: CompilerMode,
+  ) => Promise<void>;
+  autoAdaptActivityChannels: (activityId: string) => Promise<void>;
+  dispatchChannelNow: (activityId: string, platform: SocialPlatform) => Promise<boolean>;
+
+  approveGateItem: (gateId: string) => Promise<void>;
+  rejectGateItem: (gateId: string) => Promise<void>;
+  approveAllPendingGates: (kind?: ApprovalGateKind) => Promise<void>;
+
+  retryAutomationJob: (jobId: string) => Promise<void>;
+  cancelAutomationJob: (jobId: string) => Promise<void>;
+  clearCompletedAutomationJobs: () => Promise<void>;
+  clearAutomationLogs: () => Promise<void>;
+}
+
 export type PersonaStoreState = PersonaSlice &
   VaultSlice &
   MemorySlice &
   PlannerSlice &
   StudioSlice &
   UiSlice &
-  V3Slice;
+  V3Slice &
+  AutomationSlice;
 
 export type SliceCreator<T> = StateCreator<PersonaStoreState, [], [], T>;

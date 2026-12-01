@@ -5,15 +5,28 @@ import {
 import { db } from '../../../db/database';
 import type {
   Activity,
+  ApprovalGateItem,
+  AutomationJob,
+  AutomationRule,
+  AutomationRunLog,
+  AutomationSecretStore,
   CloudSyncConfig,
   ContinuityEntry,
   CopilotRunRecord,
   CopilotSettings,
+  PersonaAutomationConfig,
   RoutineTemplate,
   StoryArc,
   TeamMember,
   VaultItem,
+  WebhookBridgeConfig,
 } from '../../../types/models';
+import {
+  createDefaultAutomationConfig,
+  createDefaultAutomationRules,
+  createDefaultAutomationSecrets,
+  createDefaultWebhookBridge,
+} from '../../../utils/automation/defaults';
 import { isRecord } from '../../../utils/exportImport/validators';
 import { createId } from '../../../utils/id';
 import { sortActivitiesChronologically } from '../../helpers';
@@ -109,6 +122,29 @@ export function createDefaultTeamRoster(): TeamMember[] {
   ];
 }
 
+export function parseAutomationSecrets(raw?: string): AutomationSecretStore {
+  const defaults = createDefaultAutomationSecrets();
+  if (!raw) return defaults;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed)) return defaults;
+    return {
+      falKey: typeof parsed.falKey === 'string' ? parsed.falKey : '',
+      replicateToken: typeof parsed.replicateToken === 'string' ? parsed.replicateToken : '',
+      customWebhookToken:
+        typeof parsed.customWebhookToken === 'string' ? parsed.customWebhookToken : '',
+      webhookSigningSecret:
+        typeof parsed.webhookSigningSecret === 'string' ? parsed.webhookSigningSecret : '',
+      inboundCallbackToken:
+        typeof parsed.inboundCallbackToken === 'string' && parsed.inboundCallbackToken.trim()
+          ? parsed.inboundCallbackToken
+          : defaults.inboundCallbackToken,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
 export async function loadPersonaWorkspaceData(personaId: string): Promise<{
   vaultItems: VaultItem[];
   activities: Activity[];
@@ -116,16 +152,75 @@ export async function loadPersonaWorkspaceData(personaId: string): Promise<{
   continuityEntries: ContinuityEntry[];
   routineTemplates: RoutineTemplate[];
   copilotRuns: CopilotRunRecord[];
+  automationConfig: PersonaAutomationConfig;
+  automationJobs: AutomationJob[];
+  approvalGates: ApprovalGateItem[];
+  automationRules: AutomationRule[];
+  webhookBridge: WebhookBridgeConfig;
+  automationLogs: AutomationRunLog[];
 }> {
-  const [vaultItems, activities, storyArcs, continuityEntries, routineTemplates, copilotRuns] =
-    await Promise.all([
-      db.vaultItems.where('personaId').equals(personaId).toArray(),
-      db.activities.where('personaId').equals(personaId).toArray(),
-      db.storyArcs.where('personaId').equals(personaId).toArray(),
-      db.continuityEntries.where('personaId').equals(personaId).toArray(),
-      db.routineTemplates.where('personaId').equals(personaId).toArray(),
-      db.copilotRuns.where('personaId').equals(personaId).toArray(),
-    ]);
+  const [
+    vaultItems,
+    activities,
+    storyArcs,
+    continuityEntries,
+    routineTemplates,
+    copilotRuns,
+    existingConfig,
+    automationJobs,
+    approvalGates,
+    existingRules,
+    existingWebhook,
+    automationLogs,
+  ] = await Promise.all([
+    db.vaultItems.where('personaId').equals(personaId).toArray(),
+    db.activities.where('personaId').equals(personaId).toArray(),
+    db.storyArcs.where('personaId').equals(personaId).toArray(),
+    db.continuityEntries.where('personaId').equals(personaId).toArray(),
+    db.routineTemplates.where('personaId').equals(personaId).toArray(),
+    db.copilotRuns.where('personaId').equals(personaId).toArray(),
+    db.automationConfigs.get(personaId),
+    db.automationJobs.where('personaId').equals(personaId).toArray(),
+    db.approvalGates.where('personaId').equals(personaId).toArray(),
+    db.automationRules.where('personaId').equals(personaId).toArray(),
+    db.webhookBridges.get(personaId),
+    db.automationLogs.where('personaId').equals(personaId).toArray(),
+  ]);
+
+  let automationConfig = existingConfig;
+  if (!automationConfig) {
+    automationConfig = createDefaultAutomationConfig(personaId);
+    await db.automationConfigs.put(automationConfig);
+  }
+
+  let automationRules = existingRules;
+  if (automationRules.length === 0) {
+    automationRules = createDefaultAutomationRules(personaId);
+    await db.automationRules.bulkPut(automationRules);
+  }
+
+  let webhookBridge = existingWebhook;
+  if (!webhookBridge) {
+    webhookBridge = createDefaultWebhookBridge(personaId);
+    await db.webhookBridges.put(webhookBridge);
+  }
+
+  // Recover any automation jobs left stuck in 'running' state after a reload/crash
+  const now = Date.now();
+  const stuckRunning = automationJobs.filter((j) => j.status === 'running');
+  let normalizedJobs = automationJobs;
+  if (stuckRunning.length > 0) {
+    const recovered: AutomationJob[] = stuckRunning.map((j) => ({
+      ...j,
+      status: 'failed',
+      errorMessage: 'Interrupted by page reload',
+      completedAt: now,
+      updatedAt: now,
+    }));
+    await db.automationJobs.bulkPut(recovered);
+    const recoveredMap = new Map(recovered.map((j) => [j.id, j]));
+    normalizedJobs = automationJobs.map((j) => recoveredMap.get(j.id) ?? j);
+  }
 
   vaultItems.sort((a, b) => b.createdAt - a.createdAt);
   storyArcs.sort((a, b) => b.updatedAt - a.updatedAt);
@@ -134,6 +229,9 @@ export async function loadPersonaWorkspaceData(personaId: string): Promise<{
   );
   routineTemplates.sort((a, b) => a.timeSlot.localeCompare(b.timeSlot));
   copilotRuns.sort((a, b) => b.createdAt - a.createdAt);
+  normalizedJobs.sort((a, b) => b.createdAt - a.createdAt);
+  approvalGates.sort((a, b) => b.createdAt - a.createdAt);
+  automationLogs.sort((a, b) => b.createdAt - a.createdAt);
 
   return {
     vaultItems,
@@ -142,5 +240,11 @@ export async function loadPersonaWorkspaceData(personaId: string): Promise<{
     continuityEntries,
     routineTemplates,
     copilotRuns,
+    automationConfig,
+    automationJobs: normalizedJobs,
+    approvalGates,
+    automationRules,
+    webhookBridge,
+    automationLogs: automationLogs.slice(0, 120),
   };
 }

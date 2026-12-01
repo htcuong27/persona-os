@@ -10,6 +10,7 @@
     "check": "node scripts/check-invariants.mjs",
     "build": "vite build --logLevel warn",
     "verify": "npm run typecheck && npm run typecheck:worker && npm run check && npm run build",
+    "test": "node scripts/run-tests.mjs",
     "preview": "vite preview",
     "cf:dev": "npm run build && wrangler pages dev dist",
     "cf:migrate": "wrangler d1 migrations apply persona-os-db --remote",

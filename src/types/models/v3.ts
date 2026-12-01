@@ -12,6 +12,11 @@ import type {
   StoryArc,
   VaultItem,
 } from './persona';
+import type {
+  AutomationRule,
+  PersonaAutomationConfig,
+  WebhookBridgeConfig,
+} from './automation';
 import type { Activity } from './studio';
 
 /** Schema cho file Export / Import Backup JSON (hỗ trợ cả V1, V2 và V3) */
@@ -25,7 +30,7 @@ export interface SerializedMedia {
 }
 
 export interface PersonaOSExportPayload {
-  schemaVersion: 1 | 2 | 3;
+  schemaVersion: 1 | 2 | 3 | 4;
   exportedAt: string;
   app: 'PersonaOS';
   persona: Persona;
@@ -35,6 +40,9 @@ export interface PersonaOSExportPayload {
   continuityEntries?: ContinuityEntry[];
   routineTemplates?: RoutineTemplate[];
   teamMembers?: TeamMember[];
+  automationConfig?: PersonaAutomationConfig;
+  automationRules?: AutomationRule[];
+  webhookBridge?: WebhookBridgeConfig;
   media: SerializedMedia[];
 }
 

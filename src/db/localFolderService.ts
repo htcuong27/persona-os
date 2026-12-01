@@ -166,7 +166,10 @@ export async function getConnectedFolderInfo(personaId: string): Promise<{
   };
 }
 
-export async function ensureFolderPermission(personaId: string): Promise<boolean> {
+export async function ensureFolderPermission(
+  personaId: string,
+  options?: { interactive?: boolean },
+): Promise<boolean> {
   if (fallbackFileStore.has(personaId)) return true;
 
   const record = await db.localFolders.get(personaId);
@@ -175,6 +178,11 @@ export async function ensureFolderPermission(personaId: string): Promise<boolean
   if (record.handle.queryPermission) {
     const current = await record.handle.queryPermission({ mode: 'read' });
     if (current === 'granted') return true;
+    if (options?.interactive === false) return false;
+  }
+
+  if (options?.interactive === false) {
+    return false;
   }
 
   if (record.handle.requestPermission) {
@@ -221,7 +229,10 @@ async function scanDirectoryRecursive(
   }
 }
 
-export async function listLocalFolderMedia(personaId: string): Promise<LocalMediaFileEntry[]> {
+export async function listLocalFolderMedia(
+  personaId: string,
+  options?: { interactive?: boolean },
+): Promise<LocalMediaFileEntry[]> {
   const fallback = fallbackFileStore.get(personaId);
   if (fallback) {
     const entries: LocalMediaFileEntry[] = [];
@@ -245,7 +256,7 @@ export async function listLocalFolderMedia(personaId: string): Promise<LocalMedi
   const record = await db.localFolders.get(personaId);
   if (!record || !isDirectoryHandle(record.handle)) return [];
 
-  const granted = await ensureFolderPermission(personaId);
+  const granted = await ensureFolderPermission(personaId, options);
   if (!granted) return [];
 
   const results: LocalMediaFileEntry[] = [];

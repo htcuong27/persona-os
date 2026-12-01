@@ -1,5 +1,10 @@
 import { db } from '../../../db/database';
 import { getTranslations } from '../../../i18n/translations';
+import {
+  createDefaultAutomationConfig,
+  createDefaultAutomationRules,
+  createDefaultWebhookBridge,
+} from '../../../utils/automation/defaults';
 import { getTodayDateString } from '../../../utils/format';
 import {
   META_ACTIVE_PERSONA,
@@ -7,6 +12,7 @@ import {
   sortActivitiesChronologically,
 } from '../../helpers';
 import type { PersonaSlice, SliceCreator } from '../../types';
+import { abortActiveAutomation } from '../automationSlice';
 
 type PersonaImportSamplePart = Pick<
   PersonaSlice,
@@ -18,10 +24,15 @@ export const createPersonaImportSamplePart: SliceCreator<PersonaImportSamplePart
   get,
 ) => ({
   loadSamplePersona: async () => {
-    set({ isLoading: true });
+    abortActiveAutomation();
+    set({ isLoading: true, isAutomationRunning: false });
     try {
       const { buildSamplePersonaBundle } = await import('../../../db/samplePersona');
       const bundle = await buildSamplePersonaBundle();
+      const defaultConfig = createDefaultAutomationConfig(bundle.persona.id);
+      const defaultRules = createDefaultAutomationRules(bundle.persona.id);
+      const defaultWebhook = createDefaultWebhookBridge(bundle.persona.id);
+
       await db.transaction(
         'rw',
         [
@@ -31,6 +42,9 @@ export const createPersonaImportSamplePart: SliceCreator<PersonaImportSamplePart
           db.storyArcs,
           db.continuityEntries,
           db.routineTemplates,
+          db.automationConfigs,
+          db.automationRules,
+          db.webhookBridges,
           db.media,
           db.meta,
         ],
@@ -45,6 +59,9 @@ export const createPersonaImportSamplePart: SliceCreator<PersonaImportSamplePart
           if (bundle.routineTemplates.length > 0) {
             await db.routineTemplates.bulkPut(bundle.routineTemplates);
           }
+          await db.automationConfigs.put(defaultConfig);
+          await db.automationRules.bulkPut(defaultRules);
+          await db.webhookBridges.put(defaultWebhook);
           if (bundle.mediaRecords.length > 0) await db.media.bulkPut(bundle.mediaRecords);
           await db.meta.put({ key: META_ACTIVE_PERSONA, value: bundle.persona.id });
           await db.meta.put({ key: META_ACTIVE_TAB, value: 'planner' });
@@ -63,6 +80,14 @@ export const createPersonaImportSamplePart: SliceCreator<PersonaImportSamplePart
         continuityEntries: bundle.continuityEntries,
         routineTemplates: bundle.routineTemplates,
         copilotRuns: [],
+        automationConfig: defaultConfig,
+        automationJobs: [],
+        approvalGates: [],
+        automationRules: defaultRules,
+        webhookBridge: defaultWebhook,
+        automationLogs: [],
+        isAutomationRunning: false,
+        lastAutopilotCycleAt: null,
         activeActivityId: todayActivity?.id ?? null,
         selectedShotId: todayActivity?.shots[0]?.id ?? null,
         selectedDate: getTodayDateString(),
@@ -78,10 +103,18 @@ export const createPersonaImportSamplePart: SliceCreator<PersonaImportSamplePart
   },
 
   importPersonaPayload: async (persona, vaultItems, activities, mediaRecords, v2Extras) => {
+    abortActiveAutomation();
     const storyArcs = v2Extras?.storyArcs ?? [];
     const continuityEntries = v2Extras?.continuityEntries ?? [];
     const routineTemplates = v2Extras?.routineTemplates ?? [];
     const importedMembers = v2Extras?.teamMembers ?? [];
+    const automationConfig =
+      v2Extras?.automationConfig ?? createDefaultAutomationConfig(persona.id);
+    const automationRules =
+      v2Extras?.automationRules && v2Extras.automationRules.length > 0
+        ? v2Extras.automationRules
+        : createDefaultAutomationRules(persona.id);
+    const webhookBridge = v2Extras?.webhookBridge ?? createDefaultWebhookBridge(persona.id);
 
     await db.transaction(
       'rw',
@@ -93,6 +126,9 @@ export const createPersonaImportSamplePart: SliceCreator<PersonaImportSamplePart
         db.continuityEntries,
         db.routineTemplates,
         db.teamMembers,
+        db.automationConfigs,
+        db.automationRules,
+        db.webhookBridges,
         db.media,
         db.meta,
       ],
@@ -108,6 +144,9 @@ export const createPersonaImportSamplePart: SliceCreator<PersonaImportSamplePart
           const newMembers = importedMembers.filter((m) => !existingIds.has(m.id));
           if (newMembers.length > 0) await db.teamMembers.bulkPut(newMembers);
         }
+        await db.automationConfigs.put(automationConfig);
+        await db.automationRules.bulkPut(automationRules);
+        await db.webhookBridges.put(webhookBridge);
         if (mediaRecords.length > 0) await db.media.bulkPut(mediaRecords);
         await db.meta.put({ key: META_ACTIVE_PERSONA, value: persona.id });
       },
@@ -129,6 +168,14 @@ export const createPersonaImportSamplePart: SliceCreator<PersonaImportSamplePart
       routineTemplates,
       copilotRuns: [],
       teamMembers: allTeamMembers,
+      automationConfig,
+      automationJobs: [],
+      approvalGates: [],
+      automationRules,
+      webhookBridge,
+      automationLogs: [],
+      isAutomationRunning: false,
+      lastAutopilotCycleAt: null,
       activeActivityId: latestActivity?.id ?? null,
       selectedShotId: latestActivity?.shots[0]?.id ?? null,
       selectedDate: latestActivity?.date ?? getTodayDateString(),

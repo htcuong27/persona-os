@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { Cloud, Download, LogOut, Trash2, Upload, Users } from 'lucide-react';
+import { Cloud, Download, Loader2, LogOut, Pause, Play, Trash2, Upload, Users, Zap } from 'lucide-react';
 import { SOCIAL_PLATFORMS, TEAM_ROLE_STYLES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import {
@@ -19,6 +19,12 @@ export function TopBar() {
   const continuityEntries = usePersonaStore((s) => s.continuityEntries);
   const routineTemplates = usePersonaStore((s) => s.routineTemplates);
   const teamMembers = usePersonaStore((s) => s.teamMembers);
+  const automationConfig = usePersonaStore((s) => s.automationConfig);
+  const automationRules = usePersonaStore((s) => s.automationRules);
+  const webhookBridge = usePersonaStore((s) => s.webhookBridge);
+  const approvalGates = usePersonaStore((s) => s.approvalGates);
+  const isAutomationRunning = usePersonaStore((s) => s.isAutomationRunning);
+  const toggleAutonomyPause = usePersonaStore((s) => s.toggleAutonomyPause);
   const cloudSyncConfig = usePersonaStore((s) => s.cloudSyncConfig);
   const cloudSyncStatus = usePersonaStore((s) => s.cloudSyncStatus);
   const authUser = usePersonaStore((s) => s.authUser);
@@ -54,6 +60,9 @@ export function TopBar() {
         continuityEntries,
         routineTemplates,
         teamMembers,
+        automationConfig: automationConfig ?? undefined,
+        automationRules,
+        webhookBridge: webhookBridge ?? undefined,
       });
       addToast(t.topBar.exportedToast(fileName), 'success');
     } catch {
@@ -78,6 +87,9 @@ export function TopBar() {
           continuityEntries: bundle.continuityEntries,
           routineTemplates: bundle.routineTemplates,
           teamMembers: bundle.teamMembers,
+          automationConfig: bundle.automationConfig,
+          automationRules: bundle.automationRules,
+          webhookBridge: bundle.webhookBridge,
         },
       );
     } catch (err) {
@@ -131,6 +143,48 @@ export function TopBar() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {automationConfig && (
+            <div className="hidden items-center overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 sm:inline-flex">
+              <button
+                type="button"
+                onClick={() => void setActiveTab('automation')}
+                className="inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-zinc-900"
+              >
+                {isAutomationRunning ? (
+                  <Loader2 className="h-3 w-3 animate-spin text-indigo-400" />
+                ) : (
+                  <Zap
+                    className={`h-3 w-3 ${
+                      automationConfig.enabled ? 'text-emerald-400' : 'text-zinc-500'
+                    }`}
+                  />
+                )}
+                <span>{t.automation.modes[automationConfig.autonomyMode].shortLabel}</span>
+                {approvalGates.filter((g) => g.status === 'pending').length > 0 && (
+                  <span className="rounded bg-amber-500/20 px-1 font-mono-code text-[10px] text-amber-300">
+                    {approvalGates.filter((g) => g.status === 'pending').length}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => void toggleAutonomyPause()}
+                title={
+                  automationConfig.enabled
+                    ? t.automation.pauseAutopilot
+                    : t.automation.resumeAutopilot
+                }
+                className="border-l border-zinc-800 px-1.5 py-1 text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+              >
+                {automationConfig.enabled ? (
+                  <Pause className="h-3 w-3 text-amber-400" />
+                ) : (
+                  <Play className="h-3 w-3 text-emerald-400" />
+                )}
+              </button>
+            </div>
+          )}
+
           {activeMember && (
             <button
               type="button"

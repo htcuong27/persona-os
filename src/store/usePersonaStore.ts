@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Activity, Persona, TeamMember } from '../types/models';
+import { createAutomationSlice } from './slices/automationSlice';
 import { createMemorySlice } from './slices/memorySlice';
 import { createPersonaSlice } from './slices/personaSlice';
 import { createPlannerSlice } from './slices/plannerSlice';
@@ -17,6 +18,7 @@ export const usePersonaStore = create<PersonaStoreState>()((...a) => ({
   ...createStudioSlice(...a),
   ...createUiSlice(...a),
   ...createV3Slice(...a),
+  ...createAutomationSlice(...a),
 }));
 
 export function selectActivePersona(state: PersonaStoreState): Persona | undefined {

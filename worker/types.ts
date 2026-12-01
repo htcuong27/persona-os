@@ -9,6 +9,14 @@ export interface Env {
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_ROLE_KEY?: string;
   SUPABASE_STORAGE_BUCKET?: string;
+  FAL_API_KEY?: string;
+  REPLICATE_API_TOKEN?: string;
+  WEBHOOK_SIGNING_SECRET?: string;
+  AUTOMATION_CRON_SECRET?: string;
+}
+
+export interface WorkerExecutionContext {
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 export interface AuthUserRow {

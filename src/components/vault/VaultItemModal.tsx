@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
+import { Loader2, Sparkles, X } from 'lucide-react';
 import { CHARACTER_SHEET_TAGS, VAULT_ITEM_TYPES } from '../../constants/persona';
 import { saveMediaFile } from '../../db/mediaService';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -24,6 +24,7 @@ export function VaultItemModal({
 }: VaultItemModalProps) {
   const addVaultItem = usePersonaStore((s) => s.addVaultItem);
   const updateVaultItem = usePersonaStore((s) => s.updateVaultItem);
+  const autoDescribeVaultImage = usePersonaStore((s) => s.autoDescribeVaultImage);
   const { t } = useTranslation();
 
   const [type, setType] = useState<VaultItemType>(defaultType);
@@ -34,6 +35,7 @@ export function VaultItemModal({
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [removedExisting, setRemovedExisting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isAnalyzingVision, setIsAnalyzingVision] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -175,6 +177,38 @@ export function VaultItemModal({
               setRemovedExisting(true);
             }}
           />
+
+          {pendingFile && (
+            <div className="flex items-center justify-end">
+              <button
+                type="button"
+                disabled={isAnalyzingVision}
+                onClick={async () => {
+                  setIsAnalyzingVision(true);
+                  try {
+                    const res = await autoDescribeVaultImage(pendingFile, type);
+                    if (!name.trim()) setName(res.name);
+                    setType(res.suggestedType);
+                    if (res.suggestedSheetTag) setSheetTag(res.suggestedSheetTag);
+                    setPromptDescription(res.promptDescription);
+                    if (res.notes && !notes.trim()) setNotes(res.notes);
+                  } finally {
+                    setIsAnalyzingVision(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-3 py-1.5 text-xs font-medium text-indigo-200 transition-colors hover:bg-indigo-500/25 disabled:opacity-50"
+              >
+                {isAnalyzingVision ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                {isAnalyzingVision
+                  ? t.automation.inline.visionAnalyzing
+                  : t.automation.inline.visionAutoDescribe}
+              </button>
+            </div>
+          )}
 
           <div>
             <label className="mb-1 block text-xs font-medium text-zinc-300">

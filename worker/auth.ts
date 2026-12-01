@@ -1,3 +1,4 @@
+import { fetchWithTimeout, timingSafeEqual } from './security';
 import { isRecord, jsonResponse, type AuthUserRow, type Env, type SessionUser } from './types';
 
 const SESSION_COOKIE = 'persona_session';
@@ -19,7 +20,7 @@ function randomToken(byteLength = 24): string {
 }
 
 function getSigningSecret(env: Env): string {
-  return (env.SESSION_SECRET?.trim() || env.GOOGLE_CLIENT_SECRET?.trim() || '').trim();
+  return env.SESSION_SECRET?.trim() || '';
 }
 
 async function signValue(secret: string, value: string): Promise<string> {
@@ -43,7 +44,13 @@ function parseCookies(request: Request): Record<string, string> {
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
     const val = part.slice(idx + 1).trim();
-    if (key) map[key] = decodeURIComponent(val);
+    if (key) {
+      try {
+        map[key] = decodeURIComponent(val);
+      } catch {
+        // Ignore malformed cookie values
+      }
+    }
   }
   return map;
 }
@@ -68,7 +75,11 @@ function buildCookieHeader(
 }
 
 export function isOAuthConfigured(env: Env): boolean {
-  return Boolean(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim());
+  return Boolean(
+    env.GOOGLE_CLIENT_ID?.trim() &&
+      env.GOOGLE_CLIENT_SECRET?.trim() &&
+      env.SESSION_SECRET?.trim(),
+  );
 }
 
 export interface SessionCheckResult {
@@ -99,7 +110,7 @@ export async function getSessionFromRequest(
   const payload = rawCookie.slice(0, dotIdx);
   const providedSig = rawCookie.slice(dotIdx + 1);
   const expectedSig = await signValue(secret, payload);
-  if (providedSig !== expectedSig) {
+  if (!timingSafeEqual(providedSig, expectedSig)) {
     return { user: null, sessionRevoked: false };
   }
 
@@ -250,22 +261,26 @@ export async function handleGoogleCallback(request: Request, env: Env): Promise<
   const cookies = parseCookies(request);
   const expectedState = cookies[STATE_COOKIE];
 
-  if (!code || !state || !expectedState || state !== expectedState) {
+  if (!code || !state || !expectedState || !timingSafeEqual(state, expectedState)) {
     return Response.redirect(`${url.origin}/?auth_error=invalid_state`, 302);
   }
 
   const redirectUri = `${url.origin}/api/auth/google/callback`;
-  const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      code,
-      client_id: clientId,
-      client_secret: clientSecret,
-      redirect_uri: redirectUri,
-      grant_type: 'authorization_code',
-    }),
-  });
+  const tokenRes = await fetchWithTimeout(
+    'https://oauth2.googleapis.com/token',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: redirectUri,
+        grant_type: 'authorization_code',
+      }),
+    },
+    10_000,
+  );
 
   if (!tokenRes.ok) {
     return Response.redirect(`${url.origin}/?auth_error=token_exchange_failed`, 302);
@@ -276,9 +291,13 @@ export async function handleGoogleCallback(request: Request, env: Env): Promise<
     return Response.redirect(`${url.origin}/?auth_error=missing_access_token`, 302);
   }
 
-  const userInfoRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
-    headers: { Authorization: `Bearer ${tokenData.access_token}` },
-  });
+  const userInfoRes = await fetchWithTimeout(
+    'https://openidconnect.googleapis.com/v1/userinfo',
+    {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    },
+    10_000,
+  );
   if (!userInfoRes.ok) {
     return Response.redirect(`${url.origin}/?auth_error=userinfo_failed`, 302);
   }
@@ -290,6 +309,9 @@ export async function handleGoogleCallback(request: Request, env: Env): Promise<
     typeof profile.email !== 'string'
   ) {
     return Response.redirect(`${url.origin}/?auth_error=invalid_profile`, 302);
+  }
+  if (profile.email_verified !== true) {
+    return Response.redirect(`${url.origin}/?auth_error=unverified_email`, 302);
   }
 
   const googleSub = profile.sub;

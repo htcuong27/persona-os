@@ -8,6 +8,7 @@ import {
   Columns3,
   Plus,
   Repeat,
+  Zap,
 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
@@ -45,6 +46,8 @@ export function DailyPlannerView() {
   const setProductionStatus = usePersonaStore((s) => s.setProductionStatus);
   const updateContinuityNote = usePersonaStore((s) => s.updateContinuityNote);
   const applyRoutineTemplatesToWeek = usePersonaStore((s) => s.applyRoutineTemplatesToWeek);
+  const runAutoPlanHorizonNow = usePersonaStore((s) => s.runAutoPlanHorizonNow);
+  const isAutomationRunning = usePersonaStore((s) => s.isAutomationRunning);
   const { t } = useTranslation();
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -145,6 +148,16 @@ export function DailyPlannerView() {
                 </button>
               </>
             )}
+
+            <button
+              type="button"
+              disabled={isAutomationRunning}
+              onClick={() => void runAutoPlanHorizonNow()}
+              className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-3 py-1.5 text-xs font-medium text-indigo-200 transition-colors hover:bg-indigo-500/25 disabled:opacity-50"
+            >
+              <Zap className="h-3.5 w-3.5" />
+              {t.automation.inline.autoFillWeekButton}
+            </button>
 
             <button
               type="button"

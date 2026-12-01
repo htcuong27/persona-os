@@ -61,7 +61,8 @@ const TS_SUPPRESS_RE = /@ts-(ignore|expect-error)\b/;
 const EXPLICIT_ANY_RE = /(:\s*any\b|\bas\s+any\b|<any>|any\[\])/;
 const DEXIE_IMPORT_RE = /^\s*import\b.*from\s+['"](?:dexie|.*\/db\/database)['"]/;
 const MEDIA_DELETE_RE = /\bdb\.media\.(delete|bulkDelete)\s*\(/;
-const EXPORT_SECRET_RE = /\b(db\.meta|apiKey|ApiKey)\b/;
+const EXPORT_SECRET_RE =
+  /\b(db\.meta|apiKey|ApiKey|automationSecrets|falKey|replicateToken|webhookSigningSecret|inboundCallbackToken|customWebhookToken)\b/;
 
 for (const file of tsFiles) {
   const relPath = rel(file);

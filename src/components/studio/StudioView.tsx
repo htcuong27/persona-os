@@ -6,7 +6,9 @@ import {
   FolderOpen,
   LayoutGrid,
   List,
+  Loader2,
   Plus,
+  Zap,
 } from 'lucide-react';
 import { PRODUCTION_STATUSES } from '../../constants/persona';
 import type { LocalMediaFileEntry } from '../../db/localFolderService';
@@ -53,6 +55,9 @@ export function StudioView() {
   const reorderShot = usePersonaStore((s) => s.reorderShot);
   const setFinalTake = usePersonaStore((s) => s.setFinalTake);
   const deleteTakeById = usePersonaStore((s) => s.deleteTakeById);
+  const enqueueActivityRender = usePersonaStore((s) => s.enqueueActivityRender);
+  const isAutomationRunning = usePersonaStore((s) => s.isAutomationRunning);
+  const activeCompilerMode = usePersonaStore((s) => s.activeCompilerMode);
   const { t } = useTranslation();
 
   const localFolder = useLocalMediaFolder(persona?.id ?? null);
@@ -164,6 +169,20 @@ export function StudioView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isAutomationRunning || activity.shots.length === 0}
+              onClick={() => void enqueueActivityRender(activity.id, activeCompilerMode)}
+              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-indigo-500 disabled:opacity-50"
+            >
+              {isAutomationRunning ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Zap className="h-3.5 w-3.5" />
+              )}
+              {t.automation.inline.batchRenderEpisodeButton}
+            </button>
+
             <button
               type="button"
               onClick={() => setFolderDrawerOpen(true)}

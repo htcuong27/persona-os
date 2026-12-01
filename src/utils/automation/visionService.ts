@@ -1,0 +1,146 @@
+import { blobToDataUrl, compressImageFile } from '../../db/mediaService';
+import type {
+  CharacterSheetTag,
+  CopilotSettings,
+  Persona,
+  VaultItemType,
+  VisionDescribeResult,
+} from '../../types/models';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const VALID_TYPES = new Set<VaultItemType>([
+  'character-sheet',
+  'wardrobe',
+  'location',
+  'prop',
+  'supporting-cast',
+]);
+
+const VALID_TAGS = new Set<CharacterSheetTag>([
+  'front',
+  'three-quarter',
+  'profile',
+  'full-body',
+  'happy',
+  'surprised',
+  'focused',
+  'other',
+]);
+
+function buildFallbackVision(
+  fileName: string,
+  hintType?: VaultItemType,
+): VisionDescribeResult {
+  const cleanName = fileName
+    .replace(/\.[^.]+$/, '')
+    .replace(/[_-]+/g, ' ')
+    .trim();
+  const displayName = cleanName
+    ? cleanName.charAt(0).toUpperCase() + cleanName.slice(1)
+    : 'Reference Visual Asset';
+
+  const lower = cleanName.toLowerCase();
+  const inferredType: VaultItemType =
+    hintType ??
+    (/face|portrait|sheet|headshot|front|profile/.test(lower)
+      ? 'character-sheet'
+      : /outfit|dress|shirt|jacket|hoodie|jeans|wardrobe/.test(lower)
+        ? 'wardrobe'
+        : /room|cafe|studio|street|gym|balcony|kitchen|office/.test(lower)
+          ? 'location'
+          : /cat|dog|pet|friend|cast/.test(lower)
+            ? 'supporting-cast'
+            : 'prop');
+
+  const descriptions: Record<VaultItemType, string> = {
+    'character-sheet': `Consistent portrait reference (${displayName}), natural skin texture, balanced soft daylight, crisp facial proportions and hair silhouette`,
+    wardrobe: `${displayName}, clean modern fabric texture and silhouette, realistic garment folds, natural daylight color fidelity`,
+    location: `${displayName}, cohesive interior/exterior environmental depth, warm natural window lighting, cinematic 9:16 composition`,
+    prop: `${displayName}, tactile detailed hero object, clean material highlights, naturally scaled for handheld close-up shots`,
+    'supporting-cast': `${displayName}, expressive secondary character/companion with consistent coloring and natural candid posture`,
+  };
+
+  return {
+    name: displayName,
+    suggestedType: inferredType,
+    suggestedSheetTag: inferredType === 'character-sheet' ? 'front' : undefined,
+    promptDescription: descriptions[inferredType],
+    notes: 'Generated via local offline fallback (connect Gemini/OpenAI in Copilot for live AI Vision).',
+    usedFallback: true,
+  };
+}
+
+export async function analyzeVaultImageWithVision(
+  file: File,
+  persona: Persona | undefined,
+  settings: CopilotSettings,
+  hintType?: VaultItemType,
+): Promise<VisionDescribeResult> {
+  const fallback = buildFallbackVision(file.name, hintType);
+  if (settings.provider === 'offline-heuristic') {
+    return fallback;
+  }
+
+  try {
+    const compressed = await compressImageFile(file);
+    const imageDataUrl = await blobToDataUrl(compressed.blob);
+    const personaContext = persona
+      ? `${persona.name} (${persona.niche}) — ${persona.identity.filmingStyle}`
+      : '';
+
+    const res = await fetch('/api/vision', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        provider: settings.provider,
+        imageDataUrl,
+        personaContext,
+        apiKey: settings.apiKey,
+        model: settings.model,
+        baseUrl: settings.baseUrl,
+      }),
+    });
+
+    if (!res.ok) return fallback;
+    const payload: unknown = await res.json();
+    if (!isRecord(payload) || payload.ok !== true || typeof payload.text !== 'string') {
+      return fallback;
+    }
+
+    const parsed: unknown = JSON.parse(payload.text);
+    if (!isRecord(parsed)) return fallback;
+
+    const rawType = typeof parsed.suggestedType === 'string' ? (parsed.suggestedType as VaultItemType) : fallback.suggestedType;
+    const suggestedType: VaultItemType = VALID_TYPES.has(rawType) ? rawType : fallback.suggestedType;
+    const rawTag =
+      typeof parsed.suggestedSheetTag === 'string'
+        ? (parsed.suggestedSheetTag as CharacterSheetTag)
+        : undefined;
+
+    return {
+      name:
+        typeof parsed.name === 'string' && parsed.name.trim()
+          ? parsed.name.trim()
+          : fallback.name,
+      suggestedType,
+      suggestedSheetTag:
+        suggestedType === 'character-sheet'
+          ? rawTag && VALID_TAGS.has(rawTag)
+            ? rawTag
+            : 'front'
+          : undefined,
+      promptDescription:
+        typeof parsed.promptDescription === 'string' && parsed.promptDescription.trim()
+          ? parsed.promptDescription.trim()
+          : fallback.promptDescription,
+      notes: typeof parsed.notes === 'string' ? parsed.notes.trim() : undefined,
+      usedFallback: false,
+    };
+  } catch {
+    return fallback;
+  }
+}

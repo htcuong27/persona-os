@@ -1,4 +1,5 @@
 import { requireSession } from './auth';
+import { fetchWithTimeout } from './security';
 import { jsonResponse, type Env } from './types';
 
 function sanitizeMediaKey(raw: string): string | null {
@@ -53,44 +54,61 @@ export async function handleSupabaseMedia(
   };
 
   if (request.method === 'GET') {
-    const upstream = await fetch(objectUrl, { method: 'GET', headers: authHeaders });
+    const upstream = await fetchWithTimeout(objectUrl, { method: 'GET', headers: authHeaders }, 15_000);
     if (!upstream.ok) {
-      return jsonResponse({ ok: false, error: `Media fetch failed (${upstream.status}).` }, upstream.status);
+      const status = upstream.status === 404 ? 404 : 502;
+      return jsonResponse({ ok: false, error: `Media fetch failed (${upstream.status}).` }, status);
     }
+    const contentType = upstream.headers.get('Content-Type') || 'application/octet-stream';
+    const normalizedType = contentType.split(';')[0].trim().toLowerCase();
+    const isSafeInlineMedia =
+      (normalizedType.startsWith('image/') && normalizedType !== 'image/svg+xml') ||
+      normalizedType.startsWith('video/') ||
+      normalizedType.startsWith('audio/');
     const headers = new Headers();
-    headers.set('Content-Type', upstream.headers.get('Content-Type') || 'application/octet-stream');
+    headers.set('Content-Type', contentType);
+    headers.set('X-Content-Type-Options', 'nosniff');
+    if (!isSafeInlineMedia) {
+      headers.set('Content-Disposition', 'attachment');
+    }
     headers.set('Cache-Control', 'private, max-age=31536000, immutable');
     return new Response(upstream.body, { status: 200, headers });
   }
 
   if (request.method === 'PUT') {
     const contentType = request.headers.get('Content-Type') || 'application/octet-stream';
-    const upstream = await fetch(objectUrl, {
-      method: 'POST',
-      headers: {
-        ...authHeaders,
-        'Content-Type': contentType,
-        'x-upsert': 'true',
+    const upstream = await fetchWithTimeout(
+      objectUrl,
+      {
+        method: 'POST',
+        headers: {
+          ...authHeaders,
+          'Content-Type': contentType,
+          'x-upsert': 'true',
+        },
+        body: request.body,
       },
-      body: request.body,
-    });
+      25_000,
+    );
     if (!upstream.ok) {
-      const errText = await upstream.text().catch(() => '');
       return jsonResponse(
-        { ok: false, error: `Supabase Storage upload failed (${upstream.status}): ${errText.slice(0, 160)}` },
-        upstream.status,
+        { ok: false, error: `Supabase Storage upload failed (${upstream.status}).` },
+        502,
       );
     }
     return jsonResponse({ ok: true, bucket, key: scopedKey, contentType });
   }
 
   if (request.method === 'DELETE') {
-    const upstream = await fetch(objectUrl, { method: 'DELETE', headers: authHeaders });
-    if (!upstream.ok) {
-      const errText = await upstream.text().catch(() => '');
+    const upstream = await fetchWithTimeout(
+      objectUrl,
+      { method: 'DELETE', headers: authHeaders },
+      15_000,
+    );
+    if (!upstream.ok && upstream.status !== 404) {
       return jsonResponse(
-        { ok: false, error: `Supabase Storage delete failed (${upstream.status}): ${errText.slice(0, 160)}` },
-        upstream.status,
+        { ok: false, error: `Supabase Storage delete failed (${upstream.status}).` },
+        502,
       );
     }
     return jsonResponse({ ok: true, bucket, key: scopedKey, deleted: true });

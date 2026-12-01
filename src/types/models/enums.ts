@@ -55,7 +55,8 @@ export type WorkspaceTab =
   | 'studio'
   | 'publishing'
   | 'copilot'
-  | 'team';
+  | 'team'
+  | 'automation';
 
 export type VaultItemType =
   | 'character-sheet'
@@ -109,3 +110,46 @@ export interface ToastMessage {
   message: string;
   variant: ToastVariant;
 }
+
+/** V4: Autonomous Persona Engine enums */
+export type AutomationAutonomyMode = 'assist' | 'semi-auto' | 'full-autopilot';
+
+export type RenderProviderKind =
+  | 'mock-render'
+  | 'local-folder-watch'
+  | 'gemini-media'
+  | 'fal-ai'
+  | 'replicate'
+  | 'openai-media'
+  | 'custom-webhook';
+
+export type AutomationJobKind =
+  | 'persona-genesis'
+  | 'vision-describe-vault'
+  | 'auto-plan-horizon'
+  | 'auto-script-shots'
+  | 'render-shot-image'
+  | 'render-shot-video'
+  | 'distill-continuity'
+  | 'adapt-channel-packs'
+  | 'dispatch-publish-webhook';
+
+export type AutomationJobStatus =
+  | 'queued'
+  | 'awaiting-approval'
+  | 'running'
+  | 'succeeded'
+  | 'failed'
+  | 'cancelled';
+
+export type ApprovalGateKind = 'script-before-render' | 'take-before-publish';
+
+export type AutomationTriggerEvent =
+  | 'schedule_horizon_low'
+  | 'activity_created_empty'
+  | 'shots_scripted'
+  | 'all_shots_finalized'
+  | 'publish_time_due'
+  | 'metrics_received';
+
+export type AutomationLogLevel = 'info' | 'success' | 'warning' | 'error';

@@ -15,3 +15,9 @@ OPENAI_BASE_URL=https://api.openai.com/v1
 # Optional Supabase Storage proxy for /api/media/:key
 SUPABASE_URL=https://your-project-ref.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=
+
+# Optional V4 Autonomous Render & Webhook Bridge secrets
+FAL_API_KEY=
+REPLICATE_API_TOKEN=
+WEBHOOK_SIGNING_SECRET=
+AUTOMATION_CRON_SECRET=

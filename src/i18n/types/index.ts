@@ -1,3 +1,4 @@
+import type { AutomationTranslations } from './automation';
 import type { CoreTranslations } from './core';
 import type { PersonaTranslations } from './persona';
 import type { MemoryTranslations } from './memory';
@@ -13,7 +14,10 @@ export interface Translations
     PlannerTranslations,
     StudioTranslations,
     PublishingTranslations,
-    V3Translations {}
+    V3Translations,
+    AutomationTranslations {}
+
+export type { AutomationTranslations } from './automation';
 
 export type { CoreTranslations } from './core';
 export type { PersonaTranslations } from './persona';

@@ -1,14 +1,20 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type {
   Activity,
+  ApprovalGateItem,
+  AutomationJob,
+  AutomationRule,
+  AutomationRunLog,
   ContinuityEntry,
   CopilotRunRecord,
   MediaRecord,
   Persona,
+  PersonaAutomationConfig,
   RoutineTemplate,
   StoryArc,
   TeamMember,
   VaultItem,
+  WebhookBridgeConfig,
 } from '../types/models';
 
 export interface MetaRecord {
@@ -35,6 +41,12 @@ class PersonaOSDatabase extends Dexie {
   localFolders!: EntityTable<LocalFolderRecord, 'personaId'>;
   teamMembers!: EntityTable<TeamMember, 'id'>;
   copilotRuns!: EntityTable<CopilotRunRecord, 'id'>;
+  automationConfigs!: EntityTable<PersonaAutomationConfig, 'personaId'>;
+  automationJobs!: EntityTable<AutomationJob, 'id'>;
+  approvalGates!: EntityTable<ApprovalGateItem, 'id'>;
+  automationRules!: EntityTable<AutomationRule, 'id'>;
+  webhookBridges!: EntityTable<WebhookBridgeConfig, 'personaId'>;
+  automationLogs!: EntityTable<AutomationRunLog, 'id'>;
 
   constructor(name = 'PersonaOSDB') {
     super(name);
@@ -70,6 +82,26 @@ class PersonaOSDatabase extends Dexie {
       localFolders: 'personaId',
       teamMembers: 'id, role, isActive, updatedAt',
       copilotRuns: 'id, personaId, createdAt',
+    });
+
+    this.version(4).stores({
+      personas: 'id, updatedAt, createdAt',
+      vaultItems: 'id, personaId, type, [personaId+type], updatedAt',
+      activities: 'id, personaId, date, storyArcId, [personaId+date], updatedAt',
+      media: 'id, personaId, createdAt',
+      meta: 'key',
+      storyArcs: 'id, personaId, status, updatedAt',
+      continuityEntries: 'id, personaId, date, storyArcId, createdAt',
+      routineTemplates: 'id, personaId, isActive, updatedAt',
+      localFolders: 'personaId',
+      teamMembers: 'id, role, isActive, updatedAt',
+      copilotRuns: 'id, personaId, createdAt',
+      automationConfigs: 'personaId, updatedAt',
+      automationJobs: 'id, personaId, status, [personaId+status], scheduledFor, updatedAt',
+      approvalGates: 'id, personaId, status, [personaId+status], activityId, createdAt',
+      automationRules: 'id, personaId, trigger, enabled',
+      webhookBridges: 'personaId, updatedAt',
+      automationLogs: 'id, personaId, createdAt',
     });
   }
 }

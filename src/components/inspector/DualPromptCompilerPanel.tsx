@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, Copy, Film, Image as ImageIcon, Pencil, RotateCcw, Sparkles } from 'lucide-react';
+import { Check, Copy, Film, Image as ImageIcon, Loader2, Pencil, RotateCcw, Sparkles, Zap } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { resolveEffectiveVaultItems } from '../../store/helpers';
 import { usePersonaStore } from '../../store/usePersonaStore';
@@ -39,10 +39,12 @@ export function DualPromptCompilerPanel({
   const setActiveCompilerMode = usePersonaStore((s) => s.setActiveCompilerMode);
   const setShotPromptOverride = usePersonaStore((s) => s.setShotPromptOverride);
   const clearShotPromptOverride = usePersonaStore((s) => s.clearShotPromptOverride);
+  const enqueueShotRender = usePersonaStore((s) => s.enqueueShotRender);
   const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
 
   const [copiedKey, setCopiedKey] = useState<'main' | 'negative' | null>(null);
+  const [isRenderingShot, setIsRenderingShot] = useState(false);
 
   const activeTarget: CompilerTarget =
     activeCompilerMode === 'image' ? persona.defaultImageCompiler : persona.defaultVideoCompiler;
@@ -102,23 +104,46 @@ export function DualPromptCompilerPanel({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => void handleCopy(displayedPrompt, 'main')}
-          className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-indigo-500"
-        >
-          {copiedKey === 'main' ? (
-            <>
-              <Check className="h-3 w-3 text-emerald-300" />
-              {t.compiler.copied}
-            </>
-          ) : (
-            <>
-              <Copy className="h-3 w-3" />
-              {t.compiler.copyPrompt}
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={isRenderingShot}
+            onClick={async () => {
+              setIsRenderingShot(true);
+              try {
+                await enqueueShotRender(activity.id, shot.id, activeCompilerMode);
+              } finally {
+                setIsRenderingShot(false);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-200 transition-colors hover:bg-emerald-500/25 disabled:opacity-50"
+          >
+            {isRenderingShot ? (
+              <Loader2 className="h-3 w-3 animate-spin" />
+            ) : (
+              <Zap className="h-3 w-3" />
+            )}
+            {t.automation.inline.autoRenderShotButton}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleCopy(displayedPrompt, 'main')}
+            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-indigo-500"
+          >
+            {copiedKey === 'main' ? (
+              <>
+                <Check className="h-3 w-3 text-emerald-300" />
+                {t.compiler.copied}
+              </>
+            ) : (
+              <>
+                <Copy className="h-3 w-3" />
+                {t.compiler.copyPrompt}
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       <div className="space-y-3 p-4">

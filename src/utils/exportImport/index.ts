@@ -6,9 +6,11 @@ import {
 } from '../../db/mediaService';
 import type {
   Activity,
+  AutomationRule,
   ContinuityEntry,
   MediaRecord,
   Persona,
+  PersonaAutomationConfig,
   PersonaOSExportPayload,
   RoutineTemplate,
   SavedTake,
@@ -16,6 +18,7 @@ import type {
   StoryArc,
   TeamMember,
   VaultItem,
+  WebhookBridgeConfig,
 } from '../../types/models';
 import { createId } from '../id';
 import { isPersonaOSExportPayload } from './validators';
@@ -36,6 +39,9 @@ export interface ExportExtras {
   continuityEntries?: ContinuityEntry[];
   routineTemplates?: RoutineTemplate[];
   teamMembers?: TeamMember[];
+  automationConfig?: PersonaAutomationConfig;
+  automationRules?: AutomationRule[];
+  webhookBridge?: WebhookBridgeConfig;
   includeMedia?: boolean;
 }
 
@@ -66,7 +72,7 @@ export async function buildPersonaExportPayload(
   }
 
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     exportedAt: new Date().toISOString(),
     app: 'PersonaOS',
     persona,
@@ -76,6 +82,9 @@ export async function buildPersonaExportPayload(
     continuityEntries: extras?.continuityEntries ?? [],
     routineTemplates: extras?.routineTemplates ?? [],
     teamMembers: extras?.teamMembers ?? [],
+    automationConfig: extras?.automationConfig,
+    automationRules: extras?.automationRules ?? [],
+    webhookBridge: extras?.webhookBridge,
     media: serializedMedia,
   };
 }
@@ -112,6 +121,9 @@ export interface ImportedPersonaBundle {
   continuityEntries: ContinuityEntry[];
   routineTemplates: RoutineTemplate[];
   teamMembers: TeamMember[];
+  automationConfig?: PersonaAutomationConfig;
+  automationRules?: AutomationRule[];
+  webhookBridge?: WebhookBridgeConfig;
   mediaRecords: MediaRecord[];
 }
 
@@ -272,6 +284,34 @@ export async function preparePersonaImportFromPayload(
     },
   }));
 
+  const automationConfig: PersonaAutomationConfig | undefined = parsed.automationConfig
+    ? {
+        ...parsed.automationConfig,
+        personaId: newPersonaId,
+        approvalGates: [...parsed.automationConfig.approvalGates],
+        preferredPublishTimes: { ...parsed.automationConfig.preferredPublishTimes },
+        updatedAt: now,
+      }
+    : undefined;
+
+  const automationRules: AutomationRule[] | undefined = parsed.automationRules
+    ? parsed.automationRules.map((rule) => ({
+        ...rule,
+        id: createId('rule'),
+        personaId: newPersonaId,
+        updatedAt: now,
+      }))
+    : undefined;
+
+  const webhookBridge: WebhookBridgeConfig | undefined = parsed.webhookBridge
+    ? {
+        ...parsed.webhookBridge,
+        personaId: newPersonaId,
+        enabledPlatforms: [...parsed.webhookBridge.enabledPlatforms],
+        updatedAt: now,
+      }
+    : undefined;
+
   return {
     persona,
     vaultItems,
@@ -280,6 +320,9 @@ export async function preparePersonaImportFromPayload(
     continuityEntries,
     routineTemplates,
     teamMembers: parsed.teamMembers ?? [],
+    automationConfig,
+    automationRules,
+    webhookBridge,
     mediaRecords,
   };
 }

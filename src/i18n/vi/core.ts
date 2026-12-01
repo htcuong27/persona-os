@@ -56,6 +56,11 @@ export const VI_CORE: CoreTranslations = {
       shortLabel: 'Team',
       description: 'Phân quyền công đoạn Script → Gen AI → Đăng kênh',
     },
+    automation: {
+      label: 'Tự động hoá (V4)',
+      shortLabel: 'Auto',
+      description: 'Autopilot, cổng duyệt, hàng đợi render & cầu nối webhook',
+    },
   },
   multiPersona: {
     switcherLabel: 'Nhân vật đang chọn',

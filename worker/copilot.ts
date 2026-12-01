@@ -1,3 +1,5 @@
+import { requireSession } from './auth';
+import { fetchWithTimeout, readBoundedText, validateOutboundUrl } from './security';
 import { isRecord, jsonResponse, type Env } from './types';
 
 export async function handleCopilot(request: Request, env: Env): Promise<Response> {
@@ -5,9 +7,15 @@ export async function handleCopilot(request: Request, env: Env): Promise<Respons
     return jsonResponse({ ok: false, error: 'Method not allowed.' }, 405);
   }
 
+  const auth = await requireSession(request, env);
+  if ('errorResponse' in auth) return auth.errorResponse;
+
+  const rawBody = await readBoundedText(request, 256 * 1024);
+  if (!rawBody.ok) return rawBody.response;
+
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(rawBody.text);
   } catch {
     return jsonResponse({ ok: false, error: 'Invalid JSON body.' }, 400);
   }
@@ -39,29 +47,35 @@ export async function handleCopilot(request: Request, env: Env): Promise<Respons
     }
 
     const targetModel = model || 'gemini-2.5-flash';
-    const upstreamUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const upstreamUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent`;
 
-    const upstream = await fetch(upstreamUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.7,
-          responseMimeType: 'application/json',
+    const upstream = await fetchWithTimeout(
+      upstreamUrl,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
         },
-      }),
-    });
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.7,
+            responseMimeType: 'application/json',
+          },
+        }),
+      },
+      25_000,
+    );
 
     if (!upstream.ok) {
-      const errText = await upstream.text().catch(() => '');
       return jsonResponse(
-        { ok: false, error: `Gemini API error (${upstream.status}): ${errText.slice(0, 200)}` },
-        upstream.status,
+        { ok: false, error: `Gemini API upstream error (${upstream.status}).` },
+        502,
       );
     }
 
-    const data: unknown = await upstream.json();
+    const data: unknown = await upstream.json().catch(() => null);
     if (!isRecord(data) || !Array.isArray(data.candidates) || data.candidates.length === 0) {
       return jsonResponse({ ok: false, error: 'Gemini API returned empty candidates.' }, 502);
     }
@@ -78,7 +92,26 @@ export async function handleCopilot(request: Request, env: Env): Promise<Respons
   }
 
   if (provider === 'openai-compatible') {
-    const apiKey = clientApiKey || env.OPENAI_API_KEY?.trim() || '';
+    let baseUrl = (env.OPENAI_BASE_URL?.trim() || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    let apiKey: string;
+
+    if (clientBaseUrl) {
+      const validUrl = validateOutboundUrl(clientBaseUrl);
+      if (!validUrl.ok) {
+        return jsonResponse({ ok: false, error: `Invalid baseUrl: ${validUrl.error}` }, 400);
+      }
+      if (!clientApiKey) {
+        return jsonResponse(
+          { ok: false, error: 'Custom baseUrl requires a client BYOK API key.' },
+          400,
+        );
+      }
+      baseUrl = validUrl.url.toString().replace(/\/+$/, '');
+      apiKey = clientApiKey;
+    } else {
+      apiKey = clientApiKey || env.OPENAI_API_KEY?.trim() || '';
+    }
+
     if (!apiKey) {
       return jsonResponse(
         {
@@ -90,41 +123,39 @@ export async function handleCopilot(request: Request, env: Env): Promise<Respons
       );
     }
 
-    const baseUrl = (
-      clientBaseUrl ||
-      env.OPENAI_BASE_URL?.trim() ||
-      'https://api.openai.com/v1'
-    ).replace(/\/+$/, '');
     const targetModel = model || 'gpt-4o-mini';
 
-    const upstream = await fetch(`${baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
+    const upstream = await fetchWithTimeout(
+      `${baseUrl}/chat/completions`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: targetModel,
+          temperature: 0.7,
+          messages: [
+            {
+              role: 'system',
+              content: 'You are Persona OS AI Copilot. Always reply with strictly valid JSON.',
+            },
+            { role: 'user', content: prompt },
+          ],
+        }),
       },
-      body: JSON.stringify({
-        model: targetModel,
-        temperature: 0.7,
-        messages: [
-          {
-            role: 'system',
-            content: 'You are Persona OS AI Copilot. Always reply with strictly valid JSON.',
-          },
-          { role: 'user', content: prompt },
-        ],
-      }),
-    });
+      25_000,
+    );
 
     if (!upstream.ok) {
-      const errText = await upstream.text().catch(() => '');
       return jsonResponse(
-        { ok: false, error: `LLM API error (${upstream.status}): ${errText.slice(0, 200)}` },
-        upstream.status,
+        { ok: false, error: `LLM API upstream error (${upstream.status}).` },
+        502,
       );
     }
 
-    const data: unknown = await upstream.json();
+    const data: unknown = await upstream.json().catch(() => null);
     if (!isRecord(data) || !Array.isArray(data.choices) || data.choices.length === 0) {
       return jsonResponse({ ok: false, error: 'LLM API returned empty choices.' }, 502);
     }

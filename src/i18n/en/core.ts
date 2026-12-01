@@ -56,6 +56,11 @@ export const EN_CORE: CoreTranslations = {
       shortLabel: 'Team',
       description: 'Stage permissions: Script → Gen AI → Publishing',
     },
+    automation: {
+      label: 'Automation (V4)',
+      shortLabel: 'Auto',
+      description: 'Autopilot, approval gates, render queue & webhook bridge',
+    },
   },
   multiPersona: {
     switcherLabel: 'Active Persona',

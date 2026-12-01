@@ -1,4 +1,5 @@
 import { requireSession } from './auth';
+import { safeDecodeURIComponent } from './security';
 import { isRecord, jsonResponse, type Env } from './types';
 
 interface ManifestRow {
@@ -83,7 +84,10 @@ export async function handleSyncRoute(
 
   // /api/sync/persona/:personaId
   if (url.pathname.startsWith('/api/sync/persona/')) {
-    const rawId = decodeURIComponent(url.pathname.slice('/api/sync/persona/'.length));
+    const rawId = safeDecodeURIComponent(url.pathname.slice('/api/sync/persona/'.length));
+    if (rawId === null) {
+      return jsonResponse({ ok: false, error: 'Malformed personaId encoding.' }, 400);
+    }
     const personaId = sanitizePersonaId(rawId);
     if (!personaId) {
       return jsonResponse({ ok: false, error: 'Invalid personaId.' }, 400);
@@ -115,6 +119,12 @@ export async function handleSyncRoute(
         return jsonResponse(
           { ok: false, error: 'contentHash and payloadData are required.' },
           400,
+        );
+      }
+      if (payloadData.length > 1_800_000) {
+        return jsonResponse(
+          { ok: false, error: 'Snapshot payload exceeds D1 size limit (1.8 MB).' },
+          413,
         );
       }
 

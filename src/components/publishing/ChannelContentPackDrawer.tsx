@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BarChart3, Check, Copy, ExternalLink, X } from 'lucide-react';
+import { BarChart3, Check, Copy, ExternalLink, Send, Sparkles, X } from 'lucide-react';
 import { CHANNEL_PUBLISH_STATUSES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
@@ -29,9 +29,12 @@ export function ChannelContentPackDrawer({
   onClose,
 }: ChannelContentPackDrawerProps) {
   const updateChannelPublish = usePersonaStore((s) => s.updateChannelPublish);
+  const autoAdaptActivityChannels = usePersonaStore((s) => s.autoAdaptActivityChannels);
+  const dispatchChannelNow = usePersonaStore((s) => s.dispatchChannelNow);
   const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
+  const [busyAction, setBusyAction] = useState<'adapt' | 'dispatch' | null>(null);
 
   if (!activity || !platform) return null;
 
@@ -276,15 +279,51 @@ export function ChannelContentPackDrawer({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-zinc-800 px-5 py-3">
-          <button
-            type="button"
-            onClick={() => void handleCopyFullPack()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
-          >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? t.common.copied : t.publishing.copyFullPack}
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 px-5 py-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={async () => {
+                setBusyAction('adapt');
+                try {
+                  await autoAdaptActivityChannels(activity.id);
+                } finally {
+                  setBusyAction(null);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-1.5 text-xs font-medium text-indigo-200 hover:bg-indigo-500/25 disabled:opacity-50"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              {t.automation.inline.autoAdapt4ChannelsButton}
+            </button>
+
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={async () => {
+                setBusyAction('dispatch');
+                try {
+                  await dispatchChannelNow(activity.id, platform);
+                } finally {
+                  setBusyAction(null);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
+            >
+              <Send className="h-3.5 w-3.5" />
+              {t.automation.inline.dispatchWebhookButton}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleCopyFullPack()}
+              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
+            >
+              {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? t.common.copied : t.publishing.copyFullPack}
+            </button>
+          </div>
 
           <button
             type="button"
