@@ -17,6 +17,7 @@
     "cf:deploy": "npm run verify && wrangler pages deploy dist --project-name persona-os-studio --force"
   },
   "dependencies": {
+    "@xyflow/react": "^13.0.3",
     "dexie": "^4.0.11",
     "lucide-react": "^0.475.0",
     "react": "^19.0.0",

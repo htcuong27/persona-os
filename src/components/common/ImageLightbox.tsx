@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useMediaUrl } from '../../hooks/useMediaUrl';
 import { useTranslation } from '../../hooks/useTranslation';
 
@@ -10,6 +10,9 @@ interface ImageLightboxProps {
   mediaId?: string;
   alt: string;
   onClose: () => void;
+  onPrev?: () => void;
+  onNext?: () => void;
+  counterLabel?: string;
 }
 
 const MIN_ZOOM = 0.5;
@@ -20,7 +23,16 @@ function clampZoom(value: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(value * 100) / 100));
 }
 
-export function ImageLightbox({ open, src, mediaId, alt, onClose }: ImageLightboxProps) {
+export function ImageLightbox({
+  open,
+  src,
+  mediaId,
+  alt,
+  onClose,
+  onPrev,
+  onNext,
+  counterLabel,
+}: ImageLightboxProps) {
   const { t } = useTranslation();
   const { url: mediaUrl } = useMediaUrl(open && !src ? mediaId : undefined);
   const resolvedSrc = src ?? mediaUrl;
@@ -69,11 +81,17 @@ export function ImageLightbox({ open, src, mediaId, alt, onClose }: ImageLightbo
       } else if (e.key === '0') {
         e.preventDefault();
         resetView();
+      } else if (e.key === 'ArrowLeft' && onPrev) {
+        e.preventDefault();
+        onPrev();
+      } else if (e.key === 'ArrowRight' && onNext) {
+        e.preventDefault();
+        onNext();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose, adjustZoom, resetView]);
+  }, [open, onClose, adjustZoom, resetView, onPrev, onNext]);
 
   if (!open || !resolvedSrc) return null;
 
@@ -136,7 +154,14 @@ export function ImageLightbox({ open, src, mediaId, alt, onClose }: ImageLightbo
         className="flex items-center justify-between gap-4 border-b border-zinc-800/80 bg-zinc-950/85 px-4 py-2.5"
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="truncate text-xs font-medium text-zinc-200">{alt}</p>
+        <div className="flex min-w-0 items-center gap-2">
+          <p className="truncate text-xs font-medium text-zinc-200">{alt}</p>
+          {counterLabel && (
+            <span className="shrink-0 rounded bg-zinc-900 px-1.5 py-0.5 font-mono-code text-[10px] text-zinc-400 ring-1 ring-zinc-800">
+              {counterLabel}
+            </span>
+          )}
+        </div>
         <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
@@ -186,9 +211,22 @@ export function ImageLightbox({ open, src, mediaId, alt, onClose }: ImageLightbo
       </div>
 
       <div
-        className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4"
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4"
         onWheel={handleWheel}
       >
+        {onPrev && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onPrev();
+            }}
+            className="absolute left-4 z-10 rounded-full border border-zinc-700/80 bg-zinc-950/80 p-2.5 text-zinc-200 shadow-lg transition-colors hover:border-cyan-500/60 hover:bg-zinc-900 hover:text-white"
+            aria-label="Previous"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+        )}
         <img
           src={resolvedSrc}
           alt={alt}
@@ -212,6 +250,19 @@ export function ImageLightbox({ open, src, mediaId, alt, onClose }: ImageLightbo
                 : 'cursor-zoom-in transition-transform duration-150'
           }`}
         />
+        {onNext && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onNext();
+            }}
+            className="absolute right-4 z-10 rounded-full border border-zinc-700/80 bg-zinc-950/80 p-2.5 text-zinc-200 shadow-lg transition-colors hover:border-cyan-500/60 hover:bg-zinc-900 hover:text-white"
+            aria-label="Next"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        )}
       </div>
 
       <div

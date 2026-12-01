@@ -131,12 +131,29 @@ export const createVaultSlice: SliceCreator<VaultSlice> = (set, get) => ({
 
     await db.activities.bulkPut(updatedActivities);
 
+    const updatedStoryArcs = get().storyArcs.map((arc) => {
+      if (!arc.graphNodes?.some((node) => node.vaultItemIds.includes(itemId))) return arc;
+      return {
+        ...arc,
+        graphNodes: arc.graphNodes.map((node) => ({
+          ...node,
+          vaultItemIds: node.vaultItemIds.filter((id) => id !== itemId),
+        })),
+        updatedAt: Date.now(),
+      };
+    });
+    const changedArcs = updatedStoryArcs.filter((arc, idx) => arc !== get().storyArcs[idx]);
+    if (changedArcs.length > 0) {
+      await db.storyArcs.bulkPut(changedArcs);
+    }
+
     set((state) => ({
       personas: updatedPersona
         ? state.personas.map((p) => (p.id === personaId ? updatedPersona : p))
         : state.personas,
       vaultItems: state.vaultItems.filter((item) => item.id !== itemId),
       activities: updatedActivities,
+      storyArcs: updatedStoryArcs,
     }));
 
     // Reference-Safe GC: ảnh của VaultItem vẫn được giữ nếu có SavedTake.snapshot trỏ tới nó

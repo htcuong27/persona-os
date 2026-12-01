@@ -67,6 +67,27 @@ export interface VaultItem {
   updatedAt: number;
 }
 
+/** Một nút cảnh (Scene Node) trên bảng Story Arc nối dây */
+export interface StoryArcGraphNode {
+  id: string;
+  title: string;
+  note?: string;
+  x: number;
+  y: number;
+  /** Danh sách VaultItem.id làm ảnh tham chiếu (nhân vật A, bối cảnh, trang phục...) */
+  vaultItemIds: string[];
+  /** Liên kết tùy chọn tới Activity trong Planner/Studio */
+  activityId?: string;
+}
+
+/** Đường nối giữa hai nút cảnh trong Story Arc */
+export interface StoryArcGraphEdge {
+  id: string;
+  source: string;
+  target: string;
+  label?: string;
+}
+
 /** Trụ cột 2 (V2): Tuyến chuyện dài kỳ gom nhiều hoạt động */
 export interface StoryArc {
   id: string;
@@ -77,6 +98,9 @@ export interface StoryArc {
   color: StoryArcColor;
   startDate?: string;
   endDate?: string;
+  /** Bảng trực quan các cảnh & đường nối (Visual Story Flow) */
+  graphNodes?: StoryArcGraphNode[];
+  graphEdges?: StoryArcGraphEdge[];
   createdAt: number;
   updatedAt: number;
 }

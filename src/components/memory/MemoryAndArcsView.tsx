@@ -4,10 +4,12 @@ import {
   BookOpen,
   Clapperboard,
   GitBranch,
+  List,
   Pencil,
   Plus,
   Search,
   Trash2,
+  Workflow,
 } from 'lucide-react';
 import { STORY_ARC_COLOR_STYLES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -15,6 +17,7 @@ import { usePersonaStore } from '../../store/usePersonaStore';
 import type { Activity, ContinuityEntry, StoryArc } from '../../types/models';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ContinuityEntryModal } from './ContinuityEntryModal';
+import { StoryArcFlowBoard } from './StoryArcFlowBoard';
 import { StoryArcModal } from './StoryArcModal';
 
 interface TimelineItem {
@@ -39,6 +42,7 @@ export function MemoryAndArcsView() {
   const { t } = useTranslation();
 
   const [selectedArcId, setSelectedArcId] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'flow' | 'timeline'>('flow');
   const [searchQuery, setSearchQuery] = useState('');
   const [arcModalOpen, setArcModalOpen] = useState(false);
   const [editingArc, setEditingArc] = useState<StoryArc | null>(null);
@@ -108,6 +112,18 @@ export function MemoryAndArcsView() {
       });
   }, [activities, continuityEntries, selectedArcId, searchQuery]);
 
+  const activeFlowArc = useMemo(() => {
+    if (selectedArcId !== 'all') {
+      return arcMap.get(selectedArcId) ?? storyArcs[0] ?? null;
+    }
+    return storyArcs[0] ?? null;
+  }, [selectedArcId, arcMap, storyArcs]);
+
+  const activeFlowArcActivities = useMemo(() => {
+    if (!activeFlowArc) return [];
+    return activities.filter((a) => a.storyArcId === activeFlowArc.id);
+  }, [activities, activeFlowArc]);
+
   const selectedArcEpisodes = useMemo(() => {
     if (selectedArcId === 'all') return [];
     return activities.filter((a) => a.storyArcId === selectedArcId);
@@ -125,6 +141,33 @@ export function MemoryAndArcsView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-md border border-zinc-800 bg-zinc-900 p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode('flow')}
+                className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  viewMode === 'flow'
+                    ? 'bg-zinc-800 text-cyan-300'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Workflow className="h-3.5 w-3.5" />
+                {t.memory.viewModeFlow}
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('timeline')}
+                className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  viewMode === 'timeline'
+                    ? 'bg-zinc-800 text-cyan-300'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" />
+                {t.memory.viewModeTimeline}
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => {
@@ -181,12 +224,17 @@ export function MemoryAndArcsView() {
               {storyArcs.map((arc) => {
                 const stats = arcStats.get(arc.id) ?? { episodes: 0, ready: 0 };
                 const style = STORY_ARC_COLOR_STYLES[arc.color];
-                const isSelected = selectedArcId === arc.id;
+                const isSelected =
+                  viewMode === 'flow' ? activeFlowArc?.id === arc.id : selectedArcId === arc.id;
 
                 return (
                   <article
                     key={arc.id}
-                    onClick={() => setSelectedArcId(isSelected ? 'all' : arc.id)}
+                    onClick={() =>
+                      setSelectedArcId(
+                        viewMode === 'flow' ? arc.id : isSelected ? 'all' : arc.id,
+                      )
+                    }
                     className={`cursor-pointer rounded-lg border border-l-4 p-3.5 transition-colors ${style.border} ${
                       isSelected
                         ? 'border-cyan-500/70 bg-zinc-900 ring-1 ring-cyan-500/30'
@@ -251,7 +299,11 @@ export function MemoryAndArcsView() {
             </div>
           )}
 
-          {selectedArcId !== 'all' && selectedArcEpisodes.length > 0 && (
+          {viewMode === 'flow' && activeFlowArc && (
+            <StoryArcFlowBoard arc={activeFlowArc} arcActivities={activeFlowArcActivities} />
+          )}
+
+          {viewMode === 'timeline' && selectedArcId !== 'all' && selectedArcEpisodes.length > 0 && (
             <div className="rounded-lg border border-zinc-800/90 bg-zinc-900/40 p-3.5">
               <p className="mb-2 text-[11px] font-semibold text-zinc-300">
                 {t.memory.arcEpisodesHeading(selectedArcEpisodes.length)}

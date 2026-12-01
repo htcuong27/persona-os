@@ -35,6 +35,8 @@ import type {
   SocialPlatform,
   StoryArc,
   StoryArcColor,
+  StoryArcGraphEdge,
+  StoryArcGraphNode,
   StoryArcStatus,
   StoryboardViewMode,
   TeamMember,
@@ -88,7 +90,10 @@ export interface StoryArcInput {
   endDate?: string;
 }
 
-export type StoryArcPatch = Partial<StoryArcInput>;
+export type StoryArcPatch = Partial<StoryArcInput> & {
+  graphNodes?: StoryArcGraphNode[];
+  graphEdges?: StoryArcGraphEdge[];
+};
 
 export interface ContinuityEntryInput {
   date: string;

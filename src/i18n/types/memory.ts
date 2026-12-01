@@ -43,5 +43,23 @@ export interface MemoryTranslations {
     logContentPlaceholder: string;
     deleteLogTitle: string;
     deleteLogDescription: (title: string) => string;
+    viewModeFlow: string;
+    viewModeTimeline: string;
+    flowSelectArcHint: string;
+    flowAddSceneNode: string;
+    flowNextSceneButton: string;
+    flowAttachRefButton: string;
+    flowNoRefImages: string;
+    flowSceneTitlePlaceholder: string;
+    flowSceneNotePlaceholder: string;
+    flowOpenStudio: string;
+    flowCreateActivity: string;
+    flowDeleteNode: string;
+    flowSeedFromActivities: string;
+    flowEmptyHint: string;
+    flowDragHint: string;
+    flowDefaultFirstScene: string;
+    flowDefaultNextScene: (fromTitle: string) => string;
+    flowActivityCreatedToast: (title: string) => string;
   };
 }
