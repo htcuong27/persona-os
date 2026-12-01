@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Check, Copy, Globe, Loader2, Sparkles, Upload, Webhook, X } from 'lucide-react';
 import { ACCEPTED_IMAGE_TYPES } from '../../constants/dnd';
+import { useImagePaste } from '../../hooks/useImagePaste';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { VaultItemType } from '../../types/models';
 
@@ -22,6 +23,7 @@ export function VaultAutoImportModal({
   onImportFiles,
 }: VaultAutoImportModalProps) {
   const { t } = useTranslation();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [tab, setTab] = useState<ImportTab>('upload');
@@ -29,6 +31,17 @@ export function VaultAutoImportModal({
   const [isFetchingUrl, setIsFetchingUrl] = useState(false);
   const [urlError, setUrlError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  useImagePaste({
+    containerRef: dialogRef,
+    enabled: open && tab === 'upload',
+    onPasteFiles: (files) => {
+      const accepted = files.filter((file) => ACCEPTED_IMAGE_TYPES.includes(file.type));
+      if (accepted.length === 0) return;
+      onClose();
+      void onImportFiles(accepted);
+    },
+  });
 
   if (!open) return null;
 
@@ -92,6 +105,7 @@ export function VaultAutoImportModal({
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"

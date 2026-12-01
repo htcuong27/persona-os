@@ -4,6 +4,82 @@ import { createId } from '../utils/id';
 
 const MAX_DIMENSION = 1280;
 const JPEG_QUALITY = 0.82;
+const pendingCloudFetches = new Map<string, Promise<MediaRecord | undefined>>();
+
+function canUseCloudMediaApi(): boolean {
+  return typeof window !== 'undefined' && typeof fetch === 'function';
+}
+
+function getCloudMediaEndpoint(mediaId: string): string {
+  return `/api/media/${encodeURIComponent(mediaId)}`;
+}
+
+async function uploadMediaToCloud(record: MediaRecord): Promise<void> {
+  if (!canUseCloudMediaApi()) return;
+  try {
+    await fetch(getCloudMediaEndpoint(record.id), {
+      method: 'PUT',
+      credentials: 'include',
+      headers: {
+        'Content-Type': record.mimeType || 'image/webp',
+      },
+      body: record.blob,
+    });
+  } catch {
+    // Offline hoặc chưa đăng nhập / chưa bật R2 — giữ bản cục bộ trong IndexedDB
+  }
+}
+
+async function deleteMediaFromCloud(mediaId: string): Promise<void> {
+  if (!canUseCloudMediaApi()) return;
+  try {
+    await fetch(getCloudMediaEndpoint(mediaId), {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+  } catch {
+    // Bỏ qua lỗi mạng khi dọn R2
+  }
+}
+
+async function fetchMediaFromCloud(mediaId: string): Promise<MediaRecord | undefined> {
+  if (!canUseCloudMediaApi()) return undefined;
+  const inflight = pendingCloudFetches.get(mediaId);
+  if (inflight) return inflight;
+
+  const task = (async (): Promise<MediaRecord | undefined> => {
+    try {
+      const response = await fetch(getCloudMediaEndpoint(mediaId), {
+        method: 'GET',
+        credentials: 'include',
+      });
+      if (!response.ok) return undefined;
+      const blob = await response.blob();
+      if (blob.size === 0) return undefined;
+
+      const record: MediaRecord = {
+        id: mediaId,
+        personaId: 'cloud-cache',
+        blob,
+        mimeType: blob.type || response.headers.get('Content-Type') || 'image/webp',
+        fileName: `${mediaId}.webp`,
+        width: 0,
+        height: 0,
+        sizeBytes: blob.size,
+        createdAt: Date.now(),
+      };
+      await db.media.put(record);
+      return record;
+    } catch {
+      return undefined;
+    } finally {
+      pendingCloudFetches.delete(mediaId);
+    }
+  })();
+
+  pendingCloudFetches.set(mediaId, task);
+  return task;
+}
 
 interface CompressedImageResult {
   blob: Blob;
@@ -91,6 +167,7 @@ export async function saveMediaFile(personaId: string, file: File): Promise<Medi
   };
 
   await db.media.put(record);
+  void uploadMediaToCloud(record);
   return record;
 }
 
@@ -114,11 +191,14 @@ export async function saveMediaBlob(
   };
 
   await db.media.put(record);
+  void uploadMediaToCloud(record);
   return record;
 }
 
 export async function getMediaRecord(mediaId: string): Promise<MediaRecord | undefined> {
-  return db.media.get(mediaId);
+  const local = await db.media.get(mediaId);
+  if (local) return local;
+  return fetchMediaFromCloud(mediaId);
 }
 
 export async function deletePersonaMedia(personaId: string): Promise<void> {
@@ -199,6 +279,7 @@ export async function deleteMediaIfUnreferenced(
   }
 
   await db.media.delete(mediaId);
+  void deleteMediaFromCloud(mediaId);
   return true;
 }
 

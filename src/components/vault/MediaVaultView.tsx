@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react';
+import { useCallback, useMemo, useRef, useState, type DragEvent } from 'react';
 import {
   BookOpen,
   FolderOpen,
@@ -13,6 +13,7 @@ import {
 import { ACCEPTED_IMAGE_TYPES } from '../../constants/dnd';
 import { VAULT_ITEM_TYPES } from '../../constants/persona';
 import { saveMediaFile } from '../../db/mediaService';
+import { useImagePaste } from '../../hooks/useImagePaste';
 import { useTranslation } from '../../hooks/useTranslation';
 import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStore';
 import type { VaultItem, VaultItemType } from '../../types/models';
@@ -50,6 +51,7 @@ export function MediaVaultView() {
   const [lightboxItemId, setLightboxItemId] = useState<string | null>(null);
   const [isBulkDragOver, setIsBulkDragOver] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
+  const vaultSectionRef = useRef<HTMLElement | null>(null);
 
   const filteredItems = useMemo(() => {
     if (filter === 'all') return vaultItems;
@@ -123,36 +125,23 @@ export function MediaVaultView() {
     [persona, filter, autoDescribeVaultImage, addVaultItem, addToast, t],
   );
 
-  // Ctrl+V / Cmd+V dán ảnh trực tiếp vào Vault để tự thêm qua AI Vision
-  useEffect(() => {
-    if (vaultSubTab !== 'assets' || modalOpen) return;
-    const handlePaste = (e: ClipboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable)
-      ) {
-        return;
+  // Ctrl+V / Cmd+V dán ảnh vào Vault (mặc định ưu tiên hơn Ảnh hồ sơ gốc, trừ khi focus đang ở khu vực Hồ sơ gốc)
+  useImagePaste({
+    containerRef: vaultSectionRef,
+    enabled:
+      vaultSubTab === 'assets' &&
+      !modalOpen &&
+      !autoImportOpen &&
+      !lightboxItemId &&
+      !pendingDelete,
+    priority: 10,
+    onPasteFiles: (files) => {
+      const accepted = files.filter((file) => ACCEPTED_IMAGE_TYPES.includes(file.type));
+      if (accepted.length > 0) {
+        void ingestImageFiles(accepted);
       }
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      const files: File[] = [];
-      for (const item of Array.from(items)) {
-        if (item.kind === 'file' && ACCEPTED_IMAGE_TYPES.includes(item.type)) {
-          const file = item.getAsFile();
-          if (file) files.push(file);
-        }
-      }
-      if (files.length > 0) {
-        e.preventDefault();
-        void ingestImageFiles(files);
-      }
-    };
-    window.addEventListener('paste', handlePaste);
-    return () => window.removeEventListener('paste', handlePaste);
-  }, [vaultSubTab, modalOpen, ingestImageFiles]);
+    },
+  });
 
   if (!persona) return null;
 
@@ -206,6 +195,8 @@ export function MediaVaultView() {
           <IdentityDnaForm />
 
           <section
+            ref={vaultSectionRef}
+            tabIndex={-1}
             onDragOver={(e) => {
               if (e.dataTransfer.types.includes('Files')) {
                 e.preventDefault();
@@ -218,7 +209,7 @@ export function MediaVaultView() {
               }
             }}
             onDrop={(e) => void handleBulkDropFiles(e)}
-            className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-zinc-950"
+            className="relative flex min-w-0 flex-1 flex-col overflow-hidden bg-zinc-950 focus:outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-cyan-500/30"
           >
             {isBulkDragOver && (
               <div className="pointer-events-none absolute inset-3 z-30 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-cyan-400 bg-cyan-950/60 p-6 text-center backdrop-blur-xs">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type RefObject } from 'react';
 import { ClipboardPaste, Trash2, Upload, ZoomIn } from 'lucide-react';
 import { readImageFromClipboard, useImagePaste } from '../../hooks/useImagePaste';
 import { useMediaUrl } from '../../hooks/useMediaUrl';
@@ -15,6 +15,8 @@ interface ImageUploaderProps {
   label?: string;
   aspectClassName?: string;
   enablePaste?: boolean;
+  pasteFocusScopeRef?: RefObject<HTMLElement | null>;
+  pastePriority?: number;
 }
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -28,6 +30,8 @@ export function ImageUploader({
   label,
   aspectClassName = 'aspect-video',
   enablePaste = true,
+  pasteFocusScopeRef,
+  pastePriority = 0,
 }: ImageUploaderProps) {
   const { t } = useTranslation();
   const addToast = usePersonaStore((s) => s.addToast);
@@ -71,7 +75,9 @@ export function ImageUploader({
 
   useImagePaste({
     containerRef,
+    focusScopeRef: pasteFocusScopeRef,
     enabled: enablePaste,
+    priority: pastePriority,
     onPasteFile: (file) => handleFile(file, true),
   });
 

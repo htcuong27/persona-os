@@ -11,6 +11,12 @@
       "migrations_dir": "migrations"
     }
   ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "persona-os-media"
+    }
+  ],
   "vars": {
     "SUPABASE_STORAGE_BUCKET": "persona-os-media"
   }

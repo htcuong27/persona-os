@@ -6,7 +6,7 @@ import {
   isOAuthConfigured,
 } from './auth';
 import { handleCopilot } from './copilot';
-import { handleSupabaseMedia } from './media';
+import { handleMediaStorage } from './media';
 import { handleRender } from './render';
 import { safeDecodeURIComponent } from './security';
 import { handleSyncRoute } from './sync';
@@ -29,6 +29,7 @@ export async function handleApiRequest(
         version: 'v4-autonomous',
         runtime: 'cloudflare-pages',
         d1Bound: Boolean(env.DB),
+        r2StorageBound: Boolean(env.MEDIA_BUCKET),
         googleOAuthConfigured: isOAuthConfigured(env),
         supabaseStorageConfigured: Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY),
         supabaseStorageBucket: env.SUPABASE_STORAGE_BUCKET?.trim() || 'persona-os-media',
@@ -86,7 +87,7 @@ export async function handleApiRequest(
       if (rawKey === null) {
         return jsonResponse({ ok: false, error: 'Malformed media key encoding.' }, 400);
       }
-      return handleSupabaseMedia(request, env, rawKey);
+      return handleMediaStorage(request, env, rawKey);
     }
 
     return jsonResponse({ ok: false, error: 'API route not found.' }, 404);

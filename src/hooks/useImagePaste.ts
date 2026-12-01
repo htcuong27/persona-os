@@ -3,7 +3,9 @@ import { useEffect, useRef, type RefObject } from 'react';
 interface PasteRegistryEntry {
   id: number;
   containerRef: RefObject<HTMLElement | null>;
-  onPaste: (file: File) => void;
+  focusScopeRef?: RefObject<HTMLElement | null>;
+  priority: number;
+  onPasteFiles: (files: File[]) => void;
 }
 
 let nextEntryId = 1;
@@ -38,52 +40,105 @@ function isEditableElement(element: Element | null): boolean {
   return element instanceof HTMLElement && element.isContentEditable;
 }
 
-function extractImageFromClipboardData(data: DataTransfer | null): File | null {
-  if (!data) return null;
+function extractImagesFromClipboardData(data: DataTransfer | null): File[] {
+  if (!data) return [];
 
+  const files: File[] = [];
   for (let i = 0; i < data.items.length; i += 1) {
     const item = data.items[i];
     if (item && item.kind === 'file' && item.type.startsWith('image/')) {
       const file = item.getAsFile();
       if (file) {
-        return createNamedImageFile(file, item.type);
+        files.push(createNamedImageFile(file, item.type));
       }
     }
+  }
+
+  if (files.length > 0) {
+    return files;
   }
 
   for (let i = 0; i < data.files.length; i += 1) {
     const file = data.files[i];
     if (file && file.type.startsWith('image/')) {
-      return createNamedImageFile(file, file.type);
+      files.push(createNamedImageFile(file, file.type));
     }
   }
 
+  return files;
+}
+
+function getFocusTarget(eventTarget: EventTarget | null): Node | null {
+  const active = document.activeElement;
+  if (active && active !== document.body && active !== document.documentElement) {
+    return active;
+  }
+  if (
+    eventTarget instanceof Node &&
+    eventTarget !== document &&
+    eventTarget !== document.body &&
+    eventTarget !== document.documentElement
+  ) {
+    return eventTarget;
+  }
   return null;
 }
 
-function resolveActiveEntry(): PasteRegistryEntry | null {
-  if (pasteRegistry.length === 0) return null;
+function pickBestEntry(
+  candidates: PasteRegistryEntry[],
+  focusTarget: Node | null,
+): PasteRegistryEntry | null {
+  if (candidates.length === 0) return null;
 
-  const openModal = document.querySelector('[role="dialog"][aria-modal="true"]');
-  if (openModal) {
-    for (let i = pasteRegistry.length - 1; i >= 0; i -= 1) {
-      const entry = pasteRegistry[i];
-      if (entry?.containerRef.current && openModal.contains(entry.containerRef.current)) {
-        return entry;
-      }
+  if (focusTarget) {
+    const focusedMatches = candidates.filter((entry) => {
+      const scope = entry.focusScopeRef?.current ?? entry.containerRef.current;
+      return Boolean(scope && scope.contains(focusTarget));
+    });
+
+    if (focusedMatches.length > 0) {
+      return focusedMatches.reduce((best, current) => {
+        const bestScope = best.focusScopeRef?.current ?? best.containerRef.current;
+        const currentScope = current.focusScopeRef?.current ?? current.containerRef.current;
+        if (bestScope && currentScope && bestScope !== currentScope) {
+          if (bestScope.contains(currentScope)) return current;
+          if (currentScope.contains(bestScope)) return best;
+        }
+        if (current.priority !== best.priority) {
+          return current.priority > best.priority ? current : best;
+        }
+        return current;
+      });
     }
-    return null;
   }
 
-  return pasteRegistry[pasteRegistry.length - 1] ?? null;
+  return candidates.reduce((best, current) =>
+    current.priority >= best.priority ? current : best,
+  );
+}
+
+function resolveActiveEntry(eventTarget: EventTarget | null): PasteRegistryEntry | null {
+  if (pasteRegistry.length === 0) return null;
+  const focusTarget = getFocusTarget(eventTarget);
+
+  const openModals = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+  const topModal = openModals.length > 0 ? openModals[openModals.length - 1] : null;
+  if (topModal) {
+    const modalEntries = pasteRegistry.filter(
+      (entry) => entry.containerRef.current && topModal.contains(entry.containerRef.current),
+    );
+    return pickBestEntry(modalEntries, focusTarget);
+  }
+
+  return pickBestEntry(pasteRegistry, focusTarget);
 }
 
 function handleGlobalPaste(event: ClipboardEvent): void {
-  const activeEntry = resolveActiveEntry();
+  const activeEntry = resolveActiveEntry(event.target);
   if (!activeEntry) return;
 
-  const imageFile = extractImageFromClipboardData(event.clipboardData);
-  if (!imageFile) return;
+  const imageFiles = extractImagesFromClipboardData(event.clipboardData);
+  if (imageFiles.length === 0) return;
 
   const plainText = event.clipboardData?.getData('text/plain') ?? '';
   if (isEditableElement(document.activeElement) && plainText.length > 0) {
@@ -91,7 +146,7 @@ function handleGlobalPaste(event: ClipboardEvent): void {
   }
 
   event.preventDefault();
-  activeEntry.onPaste(imageFile);
+  activeEntry.onPasteFiles(imageFiles);
 }
 
 function syncWindowListener(): void {
@@ -139,17 +194,25 @@ export async function readImageFromClipboard(
 
 interface UseImagePasteOptions {
   containerRef: RefObject<HTMLElement | null>;
+  focusScopeRef?: RefObject<HTMLElement | null>;
   enabled?: boolean;
-  onPasteFile: (file: File) => void;
+  priority?: number;
+  onPasteFile?: (file: File) => void;
+  onPasteFiles?: (files: File[]) => void;
 }
 
 export function useImagePaste({
   containerRef,
+  focusScopeRef,
   enabled = true,
+  priority = 0,
   onPasteFile,
+  onPasteFiles,
 }: UseImagePasteOptions): void {
-  const onPasteRef = useRef(onPasteFile);
-  onPasteRef.current = onPasteFile;
+  const onPasteFileRef = useRef(onPasteFile);
+  onPasteFileRef.current = onPasteFile;
+  const onPasteFilesRef = useRef(onPasteFiles);
+  onPasteFilesRef.current = onPasteFiles;
 
   useEffect(() => {
     if (!enabled) return;
@@ -157,7 +220,18 @@ export function useImagePaste({
     const entry: PasteRegistryEntry = {
       id: nextEntryId++,
       containerRef,
-      onPaste: (file) => onPasteRef.current(file),
+      focusScopeRef,
+      priority,
+      onPasteFiles: (files) => {
+        if (onPasteFilesRef.current) {
+          onPasteFilesRef.current(files);
+          return;
+        }
+        const firstFile = files[0];
+        if (firstFile && onPasteFileRef.current) {
+          onPasteFileRef.current(firstFile);
+        }
+      },
     };
 
     pasteRegistry.push(entry);
@@ -170,5 +244,5 @@ export function useImagePaste({
       }
       syncWindowListener();
     };
-  }, [containerRef, enabled]);
+  }, [containerRef, focusScopeRef, enabled, priority]);
 }

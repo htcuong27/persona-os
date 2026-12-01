@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
   ChevronDown,
   ChevronLeft,
@@ -93,6 +93,7 @@ export function IdentityDnaForm() {
   const [quickPrompt, setQuickPrompt] = useState('');
   const [isApplyingPrompt, setIsApplyingPrompt] = useState(false);
   const [avatarLightboxOpen, setAvatarLightboxOpen] = useState(false);
+  const profileSectionRef = useRef<HTMLElement | null>(null);
 
   if (!persona) return null;
 
@@ -213,7 +214,11 @@ export function IdentityDnaForm() {
   }
 
   return (
-    <section className="flex w-full shrink-0 flex-col border-b border-zinc-800/80 bg-zinc-900/40 lg:w-80 lg:overflow-y-auto lg:border-r lg:border-b-0">
+    <section
+      ref={profileSectionRef}
+      tabIndex={-1}
+      className="flex w-full shrink-0 flex-col border-b border-zinc-800/80 bg-zinc-900/40 focus:outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-cyan-500/30 lg:w-80 lg:overflow-y-auto lg:border-r lg:border-b-0"
+    >
       <div className="space-y-3.5 p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -243,6 +248,7 @@ export function IdentityDnaForm() {
           pendingFile={null}
           removedExisting={false}
           aspectClassName="aspect-[16/10]"
+          pasteFocusScopeRef={profileSectionRef}
           onSelectFile={(file) => void handleSelectAvatar(file)}
           onClear={() => void updatePersona({ avatarMediaId: undefined })}
         />
