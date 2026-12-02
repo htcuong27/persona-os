@@ -1,5 +1,5 @@
-import { memo, useEffect, useMemo, useState } from 'react';
-import { Check, RotateCcw } from 'lucide-react';
+import { memo, useEffect, useId, useMemo, useState } from 'react';
+import { Check, ExternalLink, RotateCcw } from 'lucide-react';
 import { COPILOT_PROVIDERS } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { CopilotProvider, CopilotSettings } from '../../types/models';
@@ -24,6 +24,8 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
   controlled = false,
 }: CopilotSettingsPanelProps) {
   const { t } = useTranslation();
+  const fieldId = useId();
+  const guide = t.settings.aiSetup;
   const [draft, setDraft] = useState<CopilotSettings>(() => normalizeCopilotSettings(settings));
 
   useEffect(() => {
@@ -33,6 +35,7 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
   }, [controlled, settings]);
 
   const activeSettings = controlled ? settings : draft;
+  const isGemini = activeSettings.provider === 'gemini';
 
   const isDirty = useMemo(
     () => (!controlled ? !areCopilotSettingsEqual(draft, settings) : false),
@@ -71,14 +74,16 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
     <section className="space-y-4 rounded-xl border border-cyan-500/30 bg-zinc-900/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs font-semibold text-zinc-100">{t.v3.copilot.settingsTitle}</h2>
-        <span className="text-[10px] text-zinc-500">{t.v3.copilot.localKeyHint}</span>
+        {!controlled && <span className="text-[10px] text-zinc-500">{t.v3.copilot.localKeyHint}</span>}
       </div>
+      <p className="text-xs leading-relaxed text-zinc-400">{guide.intro}</p>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {COPILOT_PROVIDERS.map((prov) => (
           <button
             key={prov}
             type="button"
+            aria-pressed={activeSettings.provider === prov}
             onClick={() => handleSelectProvider(prov)}
             className={`rounded-lg border p-2.5 text-left transition-colors ${
               activeSettings.provider === prov
@@ -93,9 +98,27 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
       </div>
 
       {activeSettings.provider !== 'offline-heuristic' && (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <FormField label={t.v3.copilot.apiKeyLabel} compact>
+        <div className="space-y-3">
+          <FormField label={t.v3.copilot.apiKeyLabel} htmlFor={`${fieldId}-key`} compact>
+            <div id={`${fieldId}-key-help`} className="mb-2 space-y-1 text-xs text-zinc-400">
+              <p className="leading-relaxed">{isGemini ? guide.geminiSteps : guide.openAiSteps}</p>
+              <a
+                href={
+                  isGemini
+                    ? 'https://aistudio.google.com/apikey'
+                    : 'https://platform.openai.com/api-keys'
+                }
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-cyan-300 hover:underline"
+              >
+                {isGemini ? guide.openGeminiKeys : guide.openOpenAiKeys}
+                <ExternalLink aria-hidden="true" className="h-3 w-3" />
+              </a>
+            </div>
             <Input
+              id={`${fieldId}-key`}
+              aria-describedby={`${fieldId}-key-help`}
               key={`copilot-api-key-${activeSettings.provider}`}
               name={`copilot-api-key-${activeSettings.provider}`}
               type="password"
@@ -104,34 +127,37 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
               mono
               value={activeSettings.apiKey}
               onChange={(e) => handleFieldChange({ apiKey: e.target.value })}
-              placeholder={activeSettings.provider === 'gemini' ? 'AIza...' : 'sk-...'}
             />
           </FormField>
-          <FormField label={t.v3.copilot.modelLabel} compact>
-            <Input
-              key={`copilot-model-${activeSettings.provider}`}
-              type="text"
-              size="sm"
-              mono
-              value={activeSettings.model}
-              onChange={(e) => handleFieldChange({ model: e.target.value })}
-              placeholder={
-                activeSettings.provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini'
-              }
-            />
-          </FormField>
-          {activeSettings.provider === 'openai-compatible' && (
-            <FormField label={t.v3.copilot.baseUrlLabel} compact>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField label={t.v3.copilot.modelLabel} htmlFor={`${fieldId}-model`} compact>
               <Input
-                type="url"
+                id={`${fieldId}-model`}
+                key={`copilot-model-${activeSettings.provider}`}
+                type="text"
                 size="sm"
                 mono
-                value={activeSettings.baseUrl ?? ''}
-                onChange={(e) => handleFieldChange({ baseUrl: e.target.value })}
-                placeholder="https://api.openai.com/v1"
+                value={activeSettings.model}
+                onChange={(e) => handleFieldChange({ model: e.target.value })}
+                placeholder={
+                  activeSettings.provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini'
+                }
               />
             </FormField>
-          )}
+            {activeSettings.provider === 'openai-compatible' && (
+              <FormField label={t.v3.copilot.baseUrlLabel} htmlFor={`${fieldId}-url`} compact>
+                <Input
+                  id={`${fieldId}-url`}
+                  type="url"
+                  size="sm"
+                  mono
+                  value={activeSettings.baseUrl ?? ''}
+                  onChange={(e) => handleFieldChange({ baseUrl: e.target.value })}
+                  placeholder="https://api.openai.com/v1"
+                />
+              </FormField>
+            )}
+          </div>
         </div>
       )}
 

@@ -16,6 +16,7 @@ export function WebhookAndRulesPanel() {
   const updateAutomationSecrets = usePersonaStore((s) => s.updateAutomationSecrets);
   const toggleAutomationRule = usePersonaStore((s) => s.toggleAutomationRule);
   const testWebhookBridgeNow = usePersonaStore((s) => s.testWebhookBridgeNow);
+  const openSettingsModal = usePersonaStore((s) => s.openSettingsModal);
   const syncInboundWebhookEventsNow = usePersonaStore((s) => s.syncInboundWebhookEventsNow);
   const clearAutomationLogs = usePersonaStore((s) => s.clearAutomationLogs);
   const addToast = usePersonaStore((s) => s.addToast);
@@ -53,6 +54,9 @@ export function WebhookAndRulesPanel() {
               {t.automation.webhooks.bridgeHeading}
             </h2>
             <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => openSettingsModal('webhooks')}>
+                {t.settings.webhookSetup.openGuide}
+              </Button>
               <Button
                 variant="outline"
                 size="sm"

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, Globe, LogOut, RotateCcw, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { Check, ExternalLink, Globe, LogOut, RotateCcw, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStore';
 import type { CopilotSettings, ImageCompilerTarget, VideoCompilerTarget } from '../../types/models';
@@ -245,7 +245,10 @@ export function SettingsAiKeysSection() {
   const automationSecrets = usePersonaStore((s) => s.automationSecrets);
   const updateAutomationSecrets = usePersonaStore((s) => s.updateAutomationSecrets);
   const addToast = usePersonaStore((s) => s.addToast);
+  const closeSettingsModal = usePersonaStore((s) => s.closeSettingsModal);
+  const setActiveTab = usePersonaStore((s) => s.setActiveTab);
   const { t } = useTranslation();
+  const guide = t.settings.aiSetup;
 
   const [copilotDraft, setCopilotDraft] = useState<CopilotSettings>(() =>
     normalizeCopilotSettings(copilotSettings),
@@ -323,38 +326,74 @@ export function SettingsAiKeysSection() {
 
       <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
         <h3 className="text-xs font-semibold text-zinc-100">{t.settings.renderKeysHeading}</h3>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FormField label={t.settings.falKeyLabel} compact>
-            <Input
-              type="password"
-              autoComplete="off"
-              size="md"
-              mono
-              value={falKeyDraft}
-              onChange={(e) => setFalKeyDraft(e.target.value)}
-              placeholder="fal_..."
-              className="bg-zinc-900"
-            />
-          </FormField>
-          <FormField label={t.settings.replicateTokenLabel} compact>
-            <Input
-              type="password"
-              autoComplete="off"
-              size="md"
-              mono
-              value={replicateTokenDraft}
-              onChange={(e) => setReplicateTokenDraft(e.target.value)}
-              placeholder="r8_..."
-              className="bg-zinc-900"
-            />
-          </FormField>
+        <p id="render-key-help" className="text-xs leading-relaxed text-zinc-400">{guide.renderHint}</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            {
+              id: 'fal-api-key',
+              label: t.settings.falKeyLabel,
+              value: falKeyDraft,
+              saved: automationSecrets.falKey,
+              onChange: setFalKeyDraft,
+              url: 'https://fal.ai/dashboard/keys',
+              linkLabel: guide.openFalKeys,
+            },
+            {
+              id: 'replicate-api-token',
+              label: t.settings.replicateTokenLabel,
+              value: replicateTokenDraft,
+              saved: automationSecrets.replicateToken,
+              onChange: setReplicateTokenDraft,
+              url: 'https://replicate.com/account/api-tokens',
+              linkLabel: guide.openReplicateTokens,
+            },
+          ].map(({ id, label, value, saved, onChange, url, linkLabel }) => (
+            <FormField key={id} label={label} htmlFor={id} compact>
+              <Input
+                id={id}
+                aria-describedby="render-key-help"
+                type="password"
+                autoComplete="off"
+                size="md"
+                mono
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                className="bg-zinc-900"
+              />
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-cyan-300 hover:underline">
+                  {linkLabel}<ExternalLink aria-hidden="true" className="h-3 w-3" />
+                </a>
+                {saved.trim() && value.trim() === saved.trim() && (
+                  <span className="text-emerald-300">{guide.savedKey}</span>
+                )}
+              </div>
+            </FormField>
+          ))}
         </div>
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950/80 px-4 py-3">
-        <p className={`text-[11px] ${hasChanges ? 'text-amber-300' : 'text-zinc-400'}`}>
-          {hasChanges ? t.settings.unsavedKeysHint : t.settings.keysUpToDateHint}
-        </p>
+        <div className="space-y-1 text-xs text-zinc-400">
+          <p aria-live="polite" className={hasChanges ? 'text-amber-300' : undefined}>
+            {hasChanges ? t.settings.unsavedKeysHint : t.settings.keysUpToDateHint}
+          </p>
+          {!hasChanges && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p>{guide.tryCopilot}</p>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => {
+                  closeSettingsModal();
+                  void setActiveTab('copilot');
+                }}
+              >
+                {t.topBar.copilotButton}
+              </Button>
+            </div>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           {hasChanges && (
             <Button
