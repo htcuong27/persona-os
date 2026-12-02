@@ -1,9 +1,14 @@
-import { useMemo, useState } from 'react';
-import { Globe, LogOut, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, Globe, LogOut, RotateCcw, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStore';
-import type { ImageCompilerTarget, VideoCompilerTarget } from '../../types/models';
+import type { CopilotSettings, ImageCompilerTarget, VideoCompilerTarget } from '../../types/models';
 import { COMPILER_METADATA } from '../../utils/compilers';
+import {
+  areCopilotSettingsEqual,
+  mergeCopilotSettingsPatch,
+  normalizeCopilotSettings,
+} from '../../utils/copilot/settings';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { CopilotSettingsPanel } from '../copilot/CopilotSettingsPanel';
 import {
@@ -239,7 +244,69 @@ export function SettingsAiKeysSection() {
   const updateCopilotSettings = usePersonaStore((s) => s.updateCopilotSettings);
   const automationSecrets = usePersonaStore((s) => s.automationSecrets);
   const updateAutomationSecrets = usePersonaStore((s) => s.updateAutomationSecrets);
+  const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
+
+  const [copilotDraft, setCopilotDraft] = useState<CopilotSettings>(() =>
+    normalizeCopilotSettings(copilotSettings),
+  );
+  const [falKeyDraft, setFalKeyDraft] = useState(() => automationSecrets.falKey ?? '');
+  const [replicateTokenDraft, setReplicateTokenDraft] = useState(
+    () => automationSecrets.replicateToken ?? '',
+  );
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    setCopilotDraft(normalizeCopilotSettings(copilotSettings));
+  }, [copilotSettings]);
+
+  useEffect(() => {
+    setFalKeyDraft(automationSecrets.falKey ?? '');
+    setReplicateTokenDraft(automationSecrets.replicateToken ?? '');
+  }, [automationSecrets.falKey, automationSecrets.replicateToken]);
+
+  const hasChanges = useMemo(() => {
+    const copilotChanged = !areCopilotSettingsEqual(copilotDraft, copilotSettings);
+    const falChanged = falKeyDraft.trim() !== (automationSecrets.falKey ?? '').trim();
+    const replicateChanged =
+      replicateTokenDraft.trim() !== (automationSecrets.replicateToken ?? '').trim();
+    return copilotChanged || falChanged || replicateChanged;
+  }, [
+    copilotDraft,
+    copilotSettings,
+    falKeyDraft,
+    automationSecrets.falKey,
+    replicateTokenDraft,
+    automationSecrets.replicateToken,
+  ]);
+
+  const handleDiscard = () => {
+    setCopilotDraft(normalizeCopilotSettings(copilotSettings));
+    setFalKeyDraft(automationSecrets.falKey ?? '');
+    setReplicateTokenDraft(automationSecrets.replicateToken ?? '');
+  };
+
+  const handleConfirmSave = async () => {
+    setIsSaving(true);
+    try {
+      const normalizedCopilot = normalizeCopilotSettings(copilotDraft, { trim: true });
+      const trimmedFalKey = falKeyDraft.trim();
+      const trimmedReplicateToken = replicateTokenDraft.trim();
+
+      await updateCopilotSettings(normalizedCopilot);
+      await updateAutomationSecrets({
+        falKey: trimmedFalKey,
+        replicateToken: trimmedReplicateToken,
+      });
+
+      setCopilotDraft(normalizedCopilot);
+      setFalKeyDraft(trimmedFalKey);
+      setReplicateTokenDraft(trimmedReplicateToken);
+      addToast(t.settings.aiKeysSavedToast, 'success');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <>
@@ -249,8 +316,9 @@ export function SettingsAiKeysSection() {
       </div>
 
       <CopilotSettingsPanel
-        settings={copilotSettings}
-        onUpdate={(patch) => void updateCopilotSettings(patch)}
+        settings={copilotDraft}
+        onUpdate={(patch) => setCopilotDraft((prev) => mergeCopilotSettingsPatch(prev, patch))}
+        controlled
       />
 
       <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
@@ -259,10 +327,11 @@ export function SettingsAiKeysSection() {
           <FormField label={t.settings.falKeyLabel} compact>
             <Input
               type="password"
+              autoComplete="off"
               size="md"
               mono
-              value={automationSecrets.falKey ?? ''}
-              onChange={(e) => void updateAutomationSecrets({ falKey: e.target.value })}
+              value={falKeyDraft}
+              onChange={(e) => setFalKeyDraft(e.target.value)}
               placeholder="fal_..."
               className="bg-zinc-900"
             />
@@ -270,16 +339,46 @@ export function SettingsAiKeysSection() {
           <FormField label={t.settings.replicateTokenLabel} compact>
             <Input
               type="password"
+              autoComplete="off"
               size="md"
               mono
-              value={automationSecrets.replicateToken ?? ''}
-              onChange={(e) => void updateAutomationSecrets({ replicateToken: e.target.value })}
+              value={replicateTokenDraft}
+              onChange={(e) => setReplicateTokenDraft(e.target.value)}
               placeholder="r8_..."
               className="bg-zinc-900"
             />
           </FormField>
         </div>
       </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950/80 px-4 py-3">
+        <p className={`text-[11px] ${hasChanges ? 'text-amber-300' : 'text-zinc-400'}`}>
+          {hasChanges ? t.settings.unsavedKeysHint : t.settings.keysUpToDateHint}
+        </p>
+        <div className="flex items-center gap-2">
+          {hasChanges && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isSaving}
+              onClick={handleDiscard}
+              leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+            >
+              {t.settings.discardKeyChangesButton}
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            size="sm"
+            loading={isSaving}
+            disabled={!hasChanges || isSaving}
+            onClick={() => void handleConfirmSave()}
+            leftIcon={<Check className="h-3.5 w-3.5" />}
+          >
+            {t.settings.confirmSaveKeysButton}
+          </Button>
+        </div>
+      </div>
     </>
   );
 }

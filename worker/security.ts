@@ -1,4 +1,4 @@
-import { jsonResponse } from './types';
+import { isRecord, jsonResponse } from './types';
 
 /**
  * Constant-time UTF-8 string comparison to prevent timing side-channels on HMAC/secret checks.
@@ -145,4 +145,26 @@ export function safeDecodeURIComponent(raw: string): string | null {
   } catch {
     return null;
   }
+}
+
+export async function readUpstreamErrorSnippet(upstream: Response): Promise<string> {
+  const raw = await upstream.text().catch(() => '');
+  if (!raw) return '';
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (isRecord(parsed)) {
+      if (isRecord(parsed.error) && typeof parsed.error.message === 'string') {
+        return parsed.error.message.replace(/\s+/g, ' ').trim().slice(0, 220);
+      }
+      if (typeof parsed.detail === 'string') {
+        return parsed.detail.replace(/\s+/g, ' ').trim().slice(0, 220);
+      }
+      if (typeof parsed.message === 'string') {
+        return parsed.message.replace(/\s+/g, ' ').trim().slice(0, 220);
+      }
+    }
+  } catch {
+    // Non-JSON upstream error
+  }
+  return raw.replace(/\s+/g, ' ').trim().slice(0, 220);
 }

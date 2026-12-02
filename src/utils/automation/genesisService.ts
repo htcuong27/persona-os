@@ -6,6 +6,7 @@ import type {
   VaultItemType,
   Weekday,
 } from '../../types/models';
+import { callGeminiApi, callOpenAICompatibleApi } from '../copilot/providers';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -259,31 +260,13 @@ export async function generatePersonaGenesisBlueprint(
     '{"name":"string","niche":"string","bio":"string","identity":{"ageRange":"string","faceAndHair":"string","bodyAndBuild":"string","voiceAndPacing":"string","personality":"string","catchphrases":"string","filmingStyle":"string"},"starterVaultItems":[{"type":"character-sheet|wardrobe|location|prop|supporting-cast","name":"string","sheetTag":"front","promptDescription":"English visual description","notes":"string"}],"starterStoryArc":{"title":"string","description":"string","color":"indigo|emerald|amber|rose|sky|violet"},"starterRoutines":[{"title":"string","summary":"string","timeSlot":"HH:mm","weekdays":[1,3,5]}]}',
   ].join('\n');
 
-  try {
-    const res = await fetch('/api/copilot', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        provider: settings.provider,
-        prompt,
-        model: settings.model,
-        apiKey: settings.apiKey,
-        baseUrl: settings.baseUrl,
-      }),
-    });
-    if (!res.ok) {
-      return { blueprint: fallback, usedFallback: true };
-    }
-    const payload: unknown = await res.json();
-    if (!isRecord(payload) || payload.ok !== true || typeof payload.text !== 'string') {
-      return { blueprint: fallback, usedFallback: true };
-    }
-    return {
-      blueprint: parseGenesisPayload(payload.text, fallback),
-      usedFallback: false,
-    };
-  } catch {
-    return { blueprint: fallback, usedFallback: true };
-  }
+  const rawText =
+    settings.provider === 'gemini'
+      ? await callGeminiApi(settings, prompt)
+      : await callOpenAICompatibleApi(settings, prompt);
+
+  return {
+    blueprint: parseGenesisPayload(rawText, fallback),
+    usedFallback: false,
+  };
 }

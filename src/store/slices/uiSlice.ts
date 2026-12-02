@@ -12,6 +12,8 @@ import type { SliceCreator, UiSlice } from '../types';
 export const createUiSlice: SliceCreator<UiSlice> = (set, get) => ({
   activeTab: 'planner',
   vaultSubTab: 'assets',
+  studioSurface: 'storyboard',
+  automationSubTab: 'control',
   viewMode: 'grid',
   language: readInitialLanguage(),
   toasts: [],
@@ -36,6 +38,14 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => ({
 
   setVaultSubTab: (subTab) => {
     set({ vaultSubTab: subTab });
+  },
+
+  setStudioSurface: (studioSurface) => {
+    set({ studioSurface });
+  },
+
+  setAutomationSubTab: (automationSubTab) => {
+    set({ automationSubTab });
   },
 
   setViewMode: (mode) => {
@@ -74,16 +84,17 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => ({
     }
   },
 
-  addToast: (message, variant = 'info') => {
+  addToast: (message, variant = 'info', action) => {
     const id = createId('toast');
     set((state) => ({
-      toasts: [...state.toasts, { id, message, variant }],
+      toasts: [...state.toasts, { id, message, variant, action }],
     }));
+    const durationMs = variant === 'error' || action ? 6500 : 3400;
     window.setTimeout(() => {
       set((state) => ({
         toasts: state.toasts.filter((t) => t.id !== id),
       }));
-    }, 3200);
+    }, durationMs);
   },
 
   dismissToast: (id) => {

@@ -1,23 +1,75 @@
-import { memo } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { Check, RotateCcw } from 'lucide-react';
 import { COPILOT_PROVIDERS } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
-import type { CopilotSettings } from '../../types/models';
-import { FormField, Input } from '../ui';
+import type { CopilotProvider, CopilotSettings } from '../../types/models';
+import {
+  areCopilotSettingsEqual,
+  mergeCopilotSettingsPatch,
+  normalizeCopilotSettings,
+  switchCopilotProvider,
+} from '../../utils/copilot/settings';
+import { Button, FormField, Input } from '../ui';
 
 interface CopilotSettingsPanelProps {
   settings: CopilotSettings;
   onUpdate: (patch: Partial<CopilotSettings>) => void;
+  /** When true, parent component manages draft state and the Confirm & Save action. */
+  controlled?: boolean;
 }
 
 export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
   settings,
   onUpdate,
+  controlled = false,
 }: CopilotSettingsPanelProps) {
   const { t } = useTranslation();
+  const [draft, setDraft] = useState<CopilotSettings>(() => normalizeCopilotSettings(settings));
+
+  useEffect(() => {
+    if (!controlled) {
+      setDraft(normalizeCopilotSettings(settings));
+    }
+  }, [controlled, settings]);
+
+  const activeSettings = controlled ? settings : draft;
+
+  const isDirty = useMemo(
+    () => (!controlled ? !areCopilotSettingsEqual(draft, settings) : false),
+    [controlled, draft, settings],
+  );
+
+  const handleSelectProvider = (prov: CopilotProvider) => {
+    const next = switchCopilotProvider(activeSettings, prov);
+    if (controlled) {
+      onUpdate(next);
+    } else {
+      setDraft(next);
+    }
+  };
+
+  const handleFieldChange = (patch: Partial<CopilotSettings>) => {
+    const next = mergeCopilotSettingsPatch(activeSettings, patch);
+    if (controlled) {
+      onUpdate(next);
+    } else {
+      setDraft(next);
+    }
+  };
+
+  const handleConfirmSave = () => {
+    const normalized = normalizeCopilotSettings(draft, { trim: true });
+    setDraft(normalized);
+    onUpdate(normalized);
+  };
+
+  const handleDiscard = () => {
+    setDraft(normalizeCopilotSettings(settings));
+  };
 
   return (
     <section className="space-y-4 rounded-xl border border-cyan-500/30 bg-zinc-900/70 p-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs font-semibold text-zinc-100">{t.v3.copilot.settingsTitle}</h2>
         <span className="text-[10px] text-zinc-500">{t.v3.copilot.localKeyHint}</span>
       </div>
@@ -27,17 +79,9 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
           <button
             key={prov}
             type="button"
-            onClick={() => {
-              const defaultModel =
-                prov === 'gemini'
-                  ? 'gemini-2.5-flash'
-                  : prov === 'openai-compatible'
-                    ? 'gpt-4o-mini'
-                    : settings.model;
-              onUpdate({ provider: prov, model: defaultModel });
-            }}
+            onClick={() => handleSelectProvider(prov)}
             className={`rounded-lg border p-2.5 text-left transition-colors ${
-              settings.provider === prov
+              activeSettings.provider === prov
                 ? 'border-cyan-500 bg-cyan-500/12 text-zinc-100'
                 : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700'
             }`}
@@ -48,39 +92,75 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
         ))}
       </div>
 
-      {settings.provider !== 'offline-heuristic' && (
+      {activeSettings.provider !== 'offline-heuristic' && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <FormField label={t.v3.copilot.apiKeyLabel} compact>
             <Input
+              key={`copilot-api-key-${activeSettings.provider}`}
+              name={`copilot-api-key-${activeSettings.provider}`}
               type="password"
+              autoComplete="off"
               size="sm"
-              value={settings.apiKey}
-              onChange={(e) => onUpdate({ apiKey: e.target.value })}
-              placeholder="AIza... / sk-..."
+              mono
+              value={activeSettings.apiKey}
+              onChange={(e) => handleFieldChange({ apiKey: e.target.value })}
+              placeholder={activeSettings.provider === 'gemini' ? 'AIza...' : 'sk-...'}
             />
           </FormField>
           <FormField label={t.v3.copilot.modelLabel} compact>
             <Input
+              key={`copilot-model-${activeSettings.provider}`}
               type="text"
               size="sm"
               mono
-              value={settings.model}
-              onChange={(e) => onUpdate({ model: e.target.value })}
-              placeholder="gemini-2.5-flash"
+              value={activeSettings.model}
+              onChange={(e) => handleFieldChange({ model: e.target.value })}
+              placeholder={
+                activeSettings.provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini'
+              }
             />
           </FormField>
-          {settings.provider === 'openai-compatible' && (
+          {activeSettings.provider === 'openai-compatible' && (
             <FormField label={t.v3.copilot.baseUrlLabel} compact>
               <Input
                 type="url"
                 size="sm"
                 mono
-                value={settings.baseUrl ?? ''}
-                onChange={(e) => onUpdate({ baseUrl: e.target.value })}
+                value={activeSettings.baseUrl ?? ''}
+                onChange={(e) => handleFieldChange({ baseUrl: e.target.value })}
                 placeholder="https://api.openai.com/v1"
               />
             </FormField>
           )}
+        </div>
+      )}
+
+      {!controlled && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-3">
+          <p className={`text-[11px] ${isDirty ? 'text-amber-300' : 'text-zinc-500'}`}>
+            {isDirty ? t.settings.unsavedKeysHint : t.settings.keysUpToDateHint}
+          </p>
+          <div className="flex items-center gap-2">
+            {isDirty && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleDiscard}
+                leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+              >
+                {t.settings.discardKeyChangesButton}
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={!isDirty}
+              onClick={handleConfirmSave}
+              leftIcon={<Check className="h-3.5 w-3.5" />}
+            >
+              {t.settings.confirmSaveKeysButton}
+            </Button>
+          </div>
         </div>
       )}
     </section>

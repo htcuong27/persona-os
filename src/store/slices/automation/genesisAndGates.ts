@@ -180,6 +180,23 @@ export async function runAutoDescribeVaultImage(
     get().copilotSettings,
     hintType,
   );
+  if (result.errorMessage) {
+    if (persona) {
+      await appendLog(
+        persona.id,
+        'vision-describe-vault',
+        'error',
+        `AI Vision Failed: ${file.name}`,
+        result.errorMessage,
+      );
+    }
+    const tr = getTranslations(get().language).automation;
+    get().addToast(tr.toasts.visionFailed(result.errorMessage), 'error', {
+      label: tr.actions.openAiKeys,
+      onClick: () => get().openSettingsModal('ai-keys'),
+    });
+    return result;
+  }
   if (persona) {
     await appendLog(
       persona.id,
@@ -187,8 +204,8 @@ export async function runAutoDescribeVaultImage(
       'success',
       `AI Vision Analyzed: ${result.name}`,
       result.usedFallback
-        ? 'Generated structured English prompt via local fallback.'
-        : 'Extracted visual promptDescription via AI Vision API.',
+        ? 'Generated structured English prompt via local offline mode.'
+        : 'Extracted visual promptDescription via live AI Vision API.',
     );
   }
   return result;

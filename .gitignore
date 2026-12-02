@@ -44,10 +44,13 @@ lerna-debug.log*
 Thumbs.db
 Desktop.ini
 
+# Local plans and agent skills
+PLAN.md
+.agents/
+
 # Internal docs & guides (keep root README.md)
 AGENTS.md
-PLAN.md
 docs/guides/
 
-# Agent skills
-.agents/
+# Generated local code index
+/graphify-out/

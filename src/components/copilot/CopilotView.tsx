@@ -46,6 +46,7 @@ export function CopilotView({
   const applyCopilotSuggestion = usePersonaStore((s) => s.applyCopilotSuggestion);
   const deleteCopilotRun = usePersonaStore((s) => s.deleteCopilotRun);
   const openActivityInStudio = usePersonaStore((s) => s.openActivityInStudio);
+  const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
 
   const [kind, setKind] = useState<CopilotSuggestionKind>(defaultKind);
@@ -70,9 +71,11 @@ export function CopilotView({
 
   const handleUpdateSettings = useCallback(
     (patch: Partial<CopilotSettings>) => {
-      void updateCopilotSettings(patch);
+      void updateCopilotSettings(patch).then(() => {
+        addToast(t.settings.aiKeysSavedToast, 'success');
+      });
     },
-    [updateCopilotSettings],
+    [updateCopilotSettings, addToast, t.settings.aiKeysSavedToast],
   );
 
   const handleGenerate = async () => {

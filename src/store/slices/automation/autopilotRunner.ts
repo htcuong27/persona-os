@@ -5,13 +5,14 @@ import type {
   Activity,
   ApprovalGateItem,
   AutomationJobKind,
+  AutopilotCycleSummary,
   SocialPlatform,
 } from '../../../types/models';
 import { planRollingHorizon } from '../../../utils/automation/autopilotPlanner';
 import { pollLocalFolderForNewTakes } from '../../../utils/automation/folderWatcherService';
 import { evaluateActivityPipeline } from '../../../utils/automation/pipelineRuleEngine';
 import { createId } from '../../../utils/id';
-import { sortActivitiesChronologically } from '../../helpers';
+import { getFinalShotTake, sortActivitiesChronologically } from '../../helpers';
 import { executeSingleJob } from './jobExecutor';
 import {
   createEmptyPublishingMap,
@@ -217,15 +218,16 @@ export async function runAutopilotCycle(
 
   try {
     // 1. Pull inbound webhook events & poll local folder watcher (non-interactive)
-    await get().syncInboundWebhookEventsNow({ silent: true });
+    const syncedWebhooks = await get().syncInboundWebhookEventsNow({ silent: true });
     if (signal.aborted || get().activePersonaId !== personaId) return;
-    await get().pollLocalFolderWatcherNow({ interactive: false });
+    const ingestedLocalFiles = await get().pollLocalFolderWatcherNow({ interactive: false });
     if (signal.aborted || get().activePersonaId !== personaId) return;
 
     // 2. Rolling horizon planner if rule is enabled
+    let plannedEpisodes = 0;
     const horizonRule = get().automationRules.find((r) => r.trigger === 'schedule_horizon_low');
     if (!horizonRule || horizonRule.enabled) {
-      await get().runAutoPlanHorizonNow({ silent: true });
+      plannedEpisodes = await get().runAutoPlanHorizonNow({ silent: true });
     }
     if (signal.aborted || get().activePersonaId !== personaId) return;
 
@@ -233,10 +235,24 @@ export async function runAutopilotCycle(
     const freshState = get();
     const bridge = freshState.webhookBridge;
     const hasWebhookUrl = Boolean(bridge?.outboundPublishUrl.trim());
+    let gatesCreated = 0;
+    let blockedMissingOutputVideoCount = 0;
+    let blockedMissingOutputActivityId: string | undefined;
 
     for (const activity of freshState.activities) {
       if (signal.aborted || get().activePersonaId !== personaId) break;
       if (activity.personaId !== personaId) continue;
+
+      if (
+        activity.shots.length > 0 &&
+        activity.shots.every((s) => Boolean(getFinalShotTake(s))) &&
+        !activity.outputVideo
+      ) {
+        blockedMissingOutputVideoCount += 1;
+        if (!blockedMissingOutputActivityId) {
+          blockedMissingOutputActivityId = activity.id;
+        }
+      }
 
       const hasPendingJob = (
         kind: AutomationJobKind,
@@ -329,6 +345,7 @@ export async function runAutopilotCycle(
         if (get().activePersonaId === personaId) {
           set((s) => ({ approvalGates: [gate, ...s.approvalGates] }));
         }
+        gatesCreated += 1;
       }
 
       for (const jSpec of decision.jobsToEnqueue) {
@@ -349,18 +366,125 @@ export async function runAutopilotCycle(
       .automationJobs.filter((j) => j.personaId === personaId && j.status === 'queued')
       .sort((a, b) => b.priority - a.priority || a.createdAt - b.createdAt);
 
+    let jobsSucceeded = 0;
+    let jobsFailed = 0;
+    let webhookDispatchCount = 0;
+    let lastError: string | undefined;
+
     for (const job of queuedJobs) {
       if (signal.aborted || get().activePersonaId !== personaId) break;
-      await executeSingleJob(ctx, job, signal);
+      const result = await executeSingleJob(ctx, job, signal);
+      if (result.ok) {
+        jobsSucceeded += 1;
+        if (job.kind === 'dispatch-publish-webhook') {
+          webhookDispatchCount += 1;
+        }
+      } else {
+        jobsFailed += 1;
+        if (result.error && !lastError) {
+          lastError = result.error;
+        }
+      }
     }
 
     if (get().activePersonaId === personaId) {
-      set({ lastAutopilotCycleAt: Date.now() });
+      const now = Date.now();
+      const pendingGatesTotal = get().approvalGates.filter((g) => g.status === 'pending').length;
+      const destinationHint: AutopilotCycleSummary['destinationHint'] =
+        jobsFailed > 0
+          ? 'queue'
+          : pendingGatesTotal > 0
+            ? 'approvals'
+            : blockedMissingOutputVideoCount > 0
+              ? 'studio'
+              : webhookDispatchCount > 0
+                ? 'publishing'
+                : plannedEpisodes > 0
+                  ? 'planner'
+                  : jobsSucceeded > 0
+                    ? 'studio'
+                    : 'idle';
+
+      const summary: AutopilotCycleSummary = {
+        ranAt: now,
+        plannedEpisodes,
+        ingestedLocalFiles,
+        syncedWebhooks,
+        jobsSucceeded,
+        jobsFailed,
+        lastError,
+        gatesCreated,
+        pendingGatesTotal,
+        blockedMissingOutputVideoCount,
+        blockedMissingOutputActivityId,
+        webhookDispatchCount,
+        destinationHint,
+      };
+      set({ lastAutopilotCycleAt: now, lastAutopilotSummary: summary });
+
       if (!options?.silent) {
-        get().addToast(
-          getTranslations(get().language).automation.toasts.autopilotDone,
-          'success',
-        );
+        const tr = getTranslations(get().language).automation;
+        if (jobsFailed > 0) {
+          get().addToast(
+            tr.toasts.autopilotJobFailed(jobsFailed, lastError ?? 'Check Queue'),
+            'error',
+            {
+              label: tr.actions.openQueue,
+              onClick: () => {
+                get().setAutomationSubTab('queue');
+                void get().setActiveTab('automation');
+              },
+            },
+          );
+        } else if (pendingGatesTotal > 0) {
+          get().addToast(tr.toasts.autopilotStoppedGates(pendingGatesTotal), 'info', {
+            label: tr.actions.openApprovals,
+            onClick: () => {
+              get().setAutomationSubTab('approvals');
+              void get().setActiveTab('automation');
+            },
+          });
+        } else if (blockedMissingOutputVideoCount > 0 && blockedMissingOutputActivityId) {
+          const targetId = blockedMissingOutputActivityId;
+          get().addToast(
+            tr.toasts.autopilotStoppedOutputVideo(blockedMissingOutputVideoCount),
+            'info',
+            {
+              label: tr.actions.openStudioBoard,
+              onClick: () => {
+                get().openActivityInStudio(targetId);
+                get().setStudioSurface('board');
+              },
+            },
+          );
+        } else if (plannedEpisodes > 0 || jobsSucceeded > 0 || ingestedLocalFiles > 0) {
+          const parts = [
+            plannedEpisodes > 0 ? `+${plannedEpisodes} Planner` : '',
+            jobsSucceeded > 0 ? `${jobsSucceeded} job OK` : '',
+            ingestedLocalFiles > 0 ? `+${ingestedLocalFiles} local files` : '',
+          ]
+            .filter(Boolean)
+            .join(' · ');
+          get().addToast(tr.toasts.autopilotSummaryDone(parts), 'success', {
+            label:
+              destinationHint === 'publishing'
+                ? tr.actions.openPublishing
+                : destinationHint === 'planner'
+                  ? tr.actions.openPlanner
+                  : tr.actions.openStudio,
+            onClick: () => {
+              void get().setActiveTab(
+                destinationHint === 'publishing'
+                  ? 'publishing'
+                  : destinationHint === 'planner'
+                    ? 'planner'
+                    : 'studio',
+              );
+            },
+          });
+        } else {
+          get().addToast(tr.toasts.autopilotIdle, 'info');
+        }
       }
     }
   } finally {

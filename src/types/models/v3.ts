@@ -74,6 +74,13 @@ export interface StageHandoffLog {
 
 /** V3: AI Copilot (BYOK Gemini / OpenAI-compatible + Offline Heuristic) */
 export type CopilotProvider = 'offline-heuristic' | 'gemini' | 'openai-compatible';
+export type CopilotRemoteProvider = Exclude<CopilotProvider, 'offline-heuristic'>;
+
+export interface CopilotProviderCredentials {
+  apiKey: string;
+  model: string;
+  baseUrl?: string;
+}
 
 export type CopilotSuggestionKind = 'daily-plan' | 'episode-script' | 'content-pack';
 
@@ -82,6 +89,7 @@ export interface CopilotSettings {
   apiKey: string;
   model: string;
   baseUrl?: string;
+  providerConfigs?: Partial<Record<CopilotRemoteProvider, CopilotProviderCredentials>>;
 }
 
 export interface CopilotGeneratedShot {

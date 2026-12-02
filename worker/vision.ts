@@ -1,5 +1,10 @@
 import { requireSession } from './auth';
-import { fetchWithTimeout, readBoundedText, validateOutboundUrl } from './security';
+import {
+  fetchWithTimeout,
+  readBoundedText,
+  readUpstreamErrorSnippet,
+  validateOutboundUrl,
+} from './security';
 import { isRecord, jsonResponse, type Env } from './types';
 
 function extractJsonText(raw: string): string {
@@ -113,8 +118,12 @@ export async function handleVision(request: Request, env: Env): Promise<Response
     );
 
     if (!upstream.ok) {
+      const detail = await readUpstreamErrorSnippet(upstream);
       return jsonResponse(
-        { ok: false, error: `OpenAI Vision upstream error (${upstream.status}).` },
+        {
+          ok: false,
+          error: `OpenAI Vision upstream error (${upstream.status})${detail ? `: ${detail}` : ''}`,
+        },
         502,
       );
     }
@@ -168,8 +177,12 @@ export async function handleVision(request: Request, env: Env): Promise<Response
   );
 
   if (!upstream.ok) {
+    const detail = await readUpstreamErrorSnippet(upstream);
     return jsonResponse(
-      { ok: false, error: `Gemini Vision upstream error (${upstream.status}).` },
+      {
+        ok: false,
+        error: `Gemini Vision upstream error (${upstream.status})${detail ? `: ${detail}` : ''}`,
+      },
       502,
     );
   }

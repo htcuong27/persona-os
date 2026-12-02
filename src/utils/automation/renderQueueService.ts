@@ -15,6 +15,7 @@ import type {
   WebhookBridgeConfig,
 } from '../../types/models';
 import { compileShotPrompt } from '../compilers';
+import { getProviderCredentials } from '../copilot/settings';
 import { createId } from '../id';
 import { executeCustomWebhookRender } from './customWebhookRender';
 import { renderMockStoryboardFrame } from './mockMediaRenderer';
@@ -86,11 +87,11 @@ function resolveProviderKey(
   copilotSettings: CopilotSettings,
   secrets: AutomationSecretStore,
 ): string {
-  if (provider === 'gemini-media' && copilotSettings.provider === 'gemini') {
-    return copilotSettings.apiKey;
+  if (provider === 'gemini-media') {
+    return getProviderCredentials(copilotSettings, 'gemini').apiKey;
   }
-  if (provider === 'openai-media' && copilotSettings.provider === 'openai-compatible') {
-    return copilotSettings.apiKey;
+  if (provider === 'openai-media') {
+    return getProviderCredentials(copilotSettings, 'openai-compatible').apiKey;
   }
   if (provider === 'fal-ai') return secrets.falKey;
   if (provider === 'replicate') return secrets.replicateToken;
@@ -165,11 +166,12 @@ export async function executeShotRender(
     });
   }
 
-  // Cloud API path (with automatic graceful fallback to local mock storyboard if key/API fails)
+  // Cloud API path — fail explicitly instead of silently falling back to mock preview
   if (provider !== 'mock-render') {
+    const apiKey = resolveProviderKey(provider, copilotSettings, secrets);
+    let res: Response;
     try {
-      const apiKey = resolveProviderKey(provider, copilotSettings, secrets);
-      const res = await fetch('/api/render', {
+      res = await fetch('/api/render', {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -189,115 +191,141 @@ export async function executeShotRender(
           },
         }),
       });
+    } catch (err) {
+      throw new Error(
+        `Cannot reach /api/render for "${provider}": ${err instanceof Error ? err.message : 'Network error'}. Make sure local dev server (npm run dev / npm run cf:dev) is running.`,
+      );
+    }
 
-      const data: unknown = await res.json().catch(() => null);
-      if (res.ok && isRecord(data) && data.ok === true) {
-        if (typeof data.imageDataUrl === 'string' && data.imageDataUrl.startsWith('data:image/')) {
-          const blob = await dataUrlToBlob(data.imageDataUrl);
-          const dims = await getImageDimensions(blob, activity.aspectRatio);
-          const media = await saveMediaBlob(
-            persona.id,
-            blob,
-            `${provider}-shot${shot.order + 1}.png`,
-            dims.width,
-            dims.height,
-          );
-          return {
-            takeInput: {
-              label: `Auto ${mode === 'image' ? 'IMG' : 'VID'} (${provider})`,
-              markAsFinal,
-              mode,
-              target,
-              promptText,
-              negativePrompt,
-              resultThumbnailMediaId: media.id,
-              notes: `Auto-rendered via ${provider}`,
-            },
-            keyframeMediaId: mode === 'image' ? media.id : undefined,
-            usedFallbackMock: false,
-            summary: `Rendered ${mode} via ${provider}`,
-          };
-        }
+    const contentType = res.headers.get('Content-Type') ?? '';
+    if (res.status === 404 || !contentType.includes('application/json')) {
+      throw new Error(
+        `Render API (/api/render) is not active on this server. Run \`npm run dev\` (local API) or \`npm run cf:dev\` (Cloudflare Worker), or switch provider to "Sandbox Storyboard (mock-render)".`,
+      );
+    }
 
-        if (typeof data.mediaUrl === 'string' && data.mediaUrl) {
-          if (mode === 'image') {
-            try {
-              const imgRes = await fetch(data.mediaUrl);
-              if (imgRes.ok) {
-                const imgBlob = await imgRes.blob();
-                if (imgBlob.type.startsWith('image/')) {
-                  const dims = await getImageDimensions(imgBlob, activity.aspectRatio);
-                  const media = await saveMediaBlob(
-                    persona.id,
-                    imgBlob,
-                    `${provider}-shot${shot.order + 1}.png`,
-                    dims.width,
-                    dims.height,
-                  );
-                  return {
-                    takeInput: {
-                      label: `Auto IMG (${provider})`,
-                      markAsFinal,
-                      mode,
-                      target,
-                      promptText,
-                      negativePrompt,
-                      resultThumbnailMediaId: media.id,
-                      notes: `Rendered via ${provider} · URL: ${data.mediaUrl}`,
-                    },
-                    keyframeMediaId: media.id,
-                    usedFallbackMock: false,
-                    summary: `Rendered image via ${provider}`,
-                  };
-                }
-              }
-            } catch {
-              // CORS or network error fetching remote image — fall back to poster preview below
+    const data: unknown = await res.json().catch(() => null);
+    if (!res.ok || !isRecord(data) || data.ok !== true) {
+      const serverMsg =
+        isRecord(data) && typeof data.error === 'string' && data.error.trim()
+          ? data.error.trim()
+          : `Render API error (HTTP ${res.status})`;
+      throw new Error(`[${provider}] ${serverMsg}`);
+    }
+
+    if (typeof data.imageDataUrl === 'string' && data.imageDataUrl.startsWith('data:image/')) {
+      const blob = await dataUrlToBlob(data.imageDataUrl);
+      const dims = await getImageDimensions(blob, activity.aspectRatio);
+      const media = await saveMediaBlob(
+        persona.id,
+        blob,
+        `${provider}-shot${shot.order + 1}.png`,
+        dims.width,
+        dims.height,
+      );
+      return {
+        takeInput: {
+          label: `Auto ${mode === 'image' ? 'IMG' : 'VID'} (${provider})`,
+          markAsFinal,
+          mode,
+          target,
+          promptText,
+          negativePrompt,
+          resultThumbnailMediaId: media.id,
+          notes: `Auto-rendered via ${provider}`,
+        },
+        keyframeMediaId: mode === 'image' ? media.id : undefined,
+        usedFallbackMock: false,
+        summary: `Rendered ${mode} via ${provider}`,
+      };
+    }
+
+    if (typeof data.mediaUrl === 'string' && data.mediaUrl) {
+      if (mode === 'image') {
+        try {
+          const imgRes = await fetch(data.mediaUrl);
+          if (imgRes.ok) {
+            const imgBlob = await imgRes.blob();
+            if (imgBlob.type.startsWith('image/')) {
+              const dims = await getImageDimensions(imgBlob, activity.aspectRatio);
+              const media = await saveMediaBlob(
+                persona.id,
+                imgBlob,
+                `${provider}-shot${shot.order + 1}.png`,
+                dims.width,
+                dims.height,
+              );
+              return {
+                takeInput: {
+                  label: `Auto IMG (${provider})`,
+                  markAsFinal,
+                  mode,
+                  target,
+                  promptText,
+                  negativePrompt,
+                  resultThumbnailMediaId: media.id,
+                  remoteMediaUrl: data.mediaUrl,
+                  notes: `Rendered via ${provider} · URL: ${data.mediaUrl}`,
+                },
+                keyframeMediaId: media.id,
+                remoteKeyframeUrl: data.mediaUrl,
+                usedFallbackMock: false,
+                summary: `Rendered image via ${provider}`,
+              };
             }
           }
-
-          // For video renders (MP4 not stored in db.media) or CORS-blocked image URLs:
-          // generate compact storyboard poster thumbnail while keeping the remote mediaUrl in notes.
-          const posterThumb = await renderMockStoryboardFrame({
-            personaName: persona.name,
-            activityTitle: activity.title,
-            shot,
-            aspectRatio: activity.aspectRatio,
-            mode,
-            assetNames,
-          });
-          const media = await saveMediaBlob(
-            persona.id,
-            posterThumb.blob,
-            posterThumb.fileName,
-            posterThumb.width,
-            posterThumb.height,
-          );
-          const isVideo = mode === 'video';
-          return {
-            takeInput: {
-              label: `Auto ${isVideo ? 'VID' : 'IMG'} (${provider})`,
-              markAsFinal,
-              mode,
-              target,
-              promptText,
-              negativePrompt,
-              resultThumbnailMediaId: media.id,
-              notes: isVideo
-                ? `Remote ${provider} video URL: ${data.mediaUrl}`
-                : `Remote ${provider} URL (poster fallback): ${data.mediaUrl}`,
-            },
-            keyframeMediaId: isVideo ? undefined : media.id,
-            usedFallbackMock: !isVideo,
-            summary: isVideo
-              ? `Rendered video via ${provider} (remote URL + poster)`
-              : `Rendered via ${provider} (remote URL saved, poster preview fallback)`,
-          };
+        } catch {
+          // CORS-blocked image URL — keep remoteMediaUrl directly so UI can render <img src={remoteMediaUrl}>
         }
       }
-    } catch {
-      // Fall through to local 0-key storyboard fallback below
+
+      const isVideo = mode === 'video';
+      const posterThumb = await renderMockStoryboardFrame({
+        personaName: persona.name,
+        activityTitle: activity.title,
+        shot,
+        aspectRatio: activity.aspectRatio,
+        mode,
+        assetNames,
+      });
+      const media = await saveMediaBlob(
+        persona.id,
+        posterThumb.blob,
+        posterThumb.fileName,
+        posterThumb.width,
+        posterThumb.height,
+      );
+      return {
+        takeInput: {
+          label: `Auto ${isVideo ? 'VID' : 'IMG'} (${provider})`,
+          markAsFinal,
+          mode,
+          target,
+          promptText,
+          negativePrompt,
+          resultThumbnailMediaId: media.id,
+          remoteMediaUrl: data.mediaUrl,
+          remoteMediaMimeType: isVideo ? 'video/mp4' : 'image/png',
+          notes: isVideo
+            ? `Remote ${provider} video URL: ${data.mediaUrl}`
+            : `Remote ${provider} image URL: ${data.mediaUrl}`,
+        },
+        keyframeMediaId: isVideo ? undefined : media.id,
+        remoteKeyframeUrl: isVideo ? undefined : data.mediaUrl,
+        usedFallbackMock: false,
+        summary: isVideo
+          ? `Rendered video via ${provider} (remote URL saved)`
+          : `Rendered image via ${provider} (remote URL saved)`,
+      };
     }
+
+    if (typeof data.queuedRemoteId === 'string' && data.queuedRemoteId) {
+      throw new Error(
+        `[${provider}] Remote job ${data.queuedRemoteId} is still processing on upstream server (timed out waiting for immediate output). Retry shortly or use custom-webhook async callback.`,
+      );
+    }
+
+    throw new Error(`[${provider}] Render succeeded but upstream did not return an image or media URL.`);
   }
 
   // Zero-Key Local Storyboard Mock Renderer

@@ -189,4 +189,22 @@ export interface VisionDescribeResult {
   promptDescription: string;
   notes?: string;
   usedFallback: boolean;
+  errorMessage?: string;
+}
+
+/** Tóm tắt kết quả thực tế sau mỗi lần chạy Autopilot Cycle */
+export interface AutopilotCycleSummary {
+  ranAt: number;
+  plannedEpisodes: number;
+  ingestedLocalFiles: number;
+  syncedWebhooks: number;
+  jobsSucceeded: number;
+  jobsFailed: number;
+  lastError?: string;
+  gatesCreated: number;
+  pendingGatesTotal: number;
+  blockedMissingOutputVideoCount: number;
+  blockedMissingOutputActivityId?: string;
+  webhookDispatchCount: number;
+  destinationHint: 'planner' | 'studio' | 'approvals' | 'queue' | 'publishing' | 'idle';
 }

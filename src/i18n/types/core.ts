@@ -86,6 +86,11 @@ export interface CoreTranslations {
     renderKeysHeading: string;
     falKeyLabel: string;
     replicateTokenLabel: string;
+    confirmSaveKeysButton: string;
+    discardKeyChangesButton: string;
+    unsavedKeysHint: string;
+    keysUpToDateHint: string;
+    aiKeysSavedToast: string;
     cloudSyncHeading: string;
     openCloudSyncButton: string;
     backupHeading: string;

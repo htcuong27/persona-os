@@ -10,6 +10,7 @@ import type {
   AutomationRule,
   AutomationRunLog,
   AutomationSecretStore,
+  AutopilotCycleSummary,
   ChannelPublishEntry,
   CharacterSheetTag,
   CloudSyncConfig,
@@ -41,6 +42,7 @@ import type {
   StoryboardViewMode,
   TeamMember,
   TeamRole,
+  ToastAction,
   ToastMessage,
   ToastVariant,
   VaultItem,
@@ -306,9 +308,15 @@ export type SettingsSection = 'general' | 'persona' | 'ai-keys' | 'webhooks' | '
 
 export type VaultSubTab = 'assets' | 'memory';
 
+export type StudioSurfaceMode = 'storyboard' | 'board';
+
+export type AutomationSubTab = 'control' | 'approvals' | 'queue' | 'webhooks';
+
 export interface UiSlice {
   activeTab: WorkspaceTab;
   vaultSubTab: VaultSubTab;
+  studioSurface: StudioSurfaceMode;
+  automationSubTab: AutomationSubTab;
   viewMode: StoryboardViewMode;
   language: Language;
   toasts: ToastMessage[];
@@ -318,13 +326,15 @@ export interface UiSlice {
   teamModeEnabled: boolean;
   setActiveTab: (tab: WorkspaceTab) => Promise<void>;
   setVaultSubTab: (subTab: VaultSubTab) => void;
+  setStudioSurface: (surface: StudioSurfaceMode) => void;
+  setAutomationSubTab: (subTab: AutomationSubTab) => void;
   setViewMode: (mode: StoryboardViewMode) => void;
   setLanguage: (language: Language) => Promise<void>;
   openSettingsModal: (section?: SettingsSection) => void;
   closeSettingsModal: () => void;
   setCopilotDrawerOpen: (open: boolean) => void;
   setTeamModeEnabled: (enabled: boolean) => Promise<void>;
-  addToast: (message: string, variant?: ToastVariant) => void;
+  addToast: (message: string, variant?: ToastVariant, action?: ToastAction) => void;
   dismissToast: (id: string) => void;
 }
 
@@ -389,6 +399,7 @@ export interface AutomationSlice {
   isAutomationRunning: boolean;
   isGenesisGenerating: boolean;
   lastAutopilotCycleAt: number | null;
+  lastAutopilotSummary: AutopilotCycleSummary | null;
 
   updateAutomationConfig: (patch: Partial<PersonaAutomationConfig>) => Promise<void>;
   toggleAutonomyPause: () => Promise<void>;

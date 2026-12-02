@@ -27,30 +27,92 @@ import {
   createDefaultAutomationSecrets,
   createDefaultWebhookBridge,
 } from '../../../utils/automation/defaults';
+import {
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_OPENAI_BASE_URL,
+  DEFAULT_OPENAI_MODEL,
+  normalizeCopilotSettings,
+} from '../../../utils/copilot/settings';
 import { isRecord } from '../../../utils/exportImport/validators';
 import { createId } from '../../../utils/id';
 import { sortActivitiesChronologically } from '../../helpers';
 
 export function parseCopilotSettings(raw?: string): CopilotSettings {
-  if (!raw) return { ...DEFAULT_COPILOT_SETTINGS };
+  if (!raw) return normalizeCopilotSettings(DEFAULT_COPILOT_SETTINGS);
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) return { ...DEFAULT_COPILOT_SETTINGS };
+    if (!isRecord(parsed)) return normalizeCopilotSettings(DEFAULT_COPILOT_SETTINGS);
     const provider =
       parsed.provider === 'gemini' ||
       parsed.provider === 'openai-compatible' ||
       parsed.provider === 'offline-heuristic'
         ? parsed.provider
         : DEFAULT_COPILOT_SETTINGS.provider;
-    return {
-      provider,
-      apiKey: typeof parsed.apiKey === 'string' ? parsed.apiKey : '',
-      model: typeof parsed.model === 'string' ? parsed.model : DEFAULT_COPILOT_SETTINGS.model,
-      baseUrl:
-        typeof parsed.baseUrl === 'string' ? parsed.baseUrl : DEFAULT_COPILOT_SETTINGS.baseUrl,
-    };
+
+    const rawConfigs = isRecord(parsed.providerConfigs) ? parsed.providerConfigs : undefined;
+    const rawGemini = rawConfigs && isRecord(rawConfigs.gemini) ? rawConfigs.gemini : undefined;
+    const rawOpenai =
+      rawConfigs && isRecord(rawConfigs['openai-compatible'])
+        ? rawConfigs['openai-compatible']
+        : undefined;
+
+    const legacyApiKey = typeof parsed.apiKey === 'string' ? parsed.apiKey : '';
+    const legacyModel = typeof parsed.model === 'string' ? parsed.model : '';
+    const legacyBaseUrl = typeof parsed.baseUrl === 'string' ? parsed.baseUrl : '';
+
+    return normalizeCopilotSettings(
+      {
+        provider,
+        apiKey: legacyApiKey,
+        model: legacyModel || DEFAULT_GEMINI_MODEL,
+        baseUrl: legacyBaseUrl || DEFAULT_OPENAI_BASE_URL,
+        providerConfigs: {
+          gemini: rawGemini
+            ? {
+                apiKey: typeof rawGemini.apiKey === 'string' ? rawGemini.apiKey : '',
+                model:
+                  typeof rawGemini.model === 'string' && rawGemini.model.trim()
+                    ? rawGemini.model
+                    : DEFAULT_GEMINI_MODEL,
+              }
+            : provider === 'gemini'
+              ? {
+                  apiKey: legacyApiKey,
+                  model: legacyModel || DEFAULT_GEMINI_MODEL,
+                }
+              : {
+                  apiKey: '',
+                  model: DEFAULT_GEMINI_MODEL,
+                },
+          'openai-compatible': rawOpenai
+            ? {
+                apiKey: typeof rawOpenai.apiKey === 'string' ? rawOpenai.apiKey : '',
+                model:
+                  typeof rawOpenai.model === 'string' && rawOpenai.model.trim()
+                    ? rawOpenai.model
+                    : DEFAULT_OPENAI_MODEL,
+                baseUrl:
+                  typeof rawOpenai.baseUrl === 'string' && rawOpenai.baseUrl.trim()
+                    ? rawOpenai.baseUrl
+                    : DEFAULT_OPENAI_BASE_URL,
+              }
+            : provider === 'openai-compatible'
+              ? {
+                  apiKey: legacyApiKey,
+                  model: legacyModel || DEFAULT_OPENAI_MODEL,
+                  baseUrl: legacyBaseUrl || DEFAULT_OPENAI_BASE_URL,
+                }
+              : {
+                  apiKey: '',
+                  model: DEFAULT_OPENAI_MODEL,
+                  baseUrl: DEFAULT_OPENAI_BASE_URL,
+                },
+        },
+      },
+      { trim: true },
+    );
   } catch {
-    return { ...DEFAULT_COPILOT_SETTINGS };
+    return normalizeCopilotSettings(DEFAULT_COPILOT_SETTINGS);
   }
 }
 

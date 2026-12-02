@@ -105,14 +105,28 @@ export async function analyzeVaultImageWithVision(
       }),
     });
 
-    if (!res.ok) return fallback;
-    const payload: unknown = await res.json();
-    if (!isRecord(payload) || payload.ok !== true || typeof payload.text !== 'string') {
-      return fallback;
+    const contentType = res.headers.get('Content-Type') ?? '';
+    if (res.status === 404 || !contentType.includes('application/json')) {
+      return {
+        ...fallback,
+        errorMessage:
+          'Vision API (/api/vision) is unavailable on this server. Run `npm run dev` or `npm run cf:dev`.',
+      };
+    }
+
+    const payload: unknown = await res.json().catch(() => null);
+    if (!res.ok || !isRecord(payload) || payload.ok !== true || typeof payload.text !== 'string') {
+      const serverErr =
+        isRecord(payload) && typeof payload.error === 'string' && payload.error.trim()
+          ? payload.error.trim()
+          : `Vision API error (HTTP ${res.status})`;
+      return { ...fallback, errorMessage: serverErr };
     }
 
     const parsed: unknown = JSON.parse(payload.text);
-    if (!isRecord(parsed)) return fallback;
+    if (!isRecord(parsed)) {
+      return { ...fallback, errorMessage: 'Vision API returned non-JSON response.' };
+    }
 
     const rawType = typeof parsed.suggestedType === 'string' ? (parsed.suggestedType as VaultItemType) : fallback.suggestedType;
     const suggestedType: VaultItemType = VALID_TYPES.has(rawType) ? rawType : fallback.suggestedType;
@@ -140,7 +154,10 @@ export async function analyzeVaultImageWithVision(
       notes: typeof parsed.notes === 'string' ? parsed.notes.trim() : undefined,
       usedFallback: false,
     };
-  } catch {
-    return fallback;
+  } catch (err) {
+    return {
+      ...fallback,
+      errorMessage: err instanceof Error ? err.message : 'AI Vision request failed.',
+    };
   }
 }

@@ -10,6 +10,7 @@ import type {
   StoryArc,
   VaultItem,
 } from '../../types/models';
+import { callGeminiApi, callOpenAICompatibleApi } from '../copilot/providers';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -183,51 +184,41 @@ export async function generateAdaptedChannelPacks(params: {
     .filter(Boolean)
     .join('\n');
 
+  const rawText =
+    copilotSettings.provider === 'gemini'
+      ? await callGeminiApi(copilotSettings, prompt)
+      : await callOpenAICompatibleApi(copilotSettings, prompt);
+
+  let parsed: unknown;
   try {
-    const res = await fetch('/api/copilot', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        provider: copilotSettings.provider,
-        prompt,
-        model: copilotSettings.model,
-        apiKey: copilotSettings.apiKey,
-        baseUrl: copilotSettings.baseUrl,
-      }),
-    });
-    if (!res.ok) return { packs: fallback, usedFallback: true };
-    const payload: unknown = await res.json();
-    if (!isRecord(payload) || payload.ok !== true || typeof payload.text !== 'string') {
-      return { packs: fallback, usedFallback: true };
-    }
-
-    const parsed: unknown = JSON.parse(extractJsonBlock(payload.text));
-    if (!isRecord(parsed)) return { packs: fallback, usedFallback: true };
-
-    const merged: Record<SocialPlatform, Partial<ChannelPublishEntry>> = { ...fallback };
-    for (const platform of SOCIAL_PLATFORMS) {
-      const node = parsed[platform];
-      if (!isRecord(node)) continue;
-      merged[platform] = {
-        ...fallback[platform],
-        hook:
-          typeof node.hook === 'string' && node.hook.trim()
-            ? node.hook.trim()
-            : fallback[platform].hook,
-        caption:
-          typeof node.caption === 'string' && node.caption.trim()
-            ? node.caption.trim()
-            : fallback[platform].caption,
-        hashtags:
-          typeof node.hashtags === 'string' && node.hashtags.trim()
-            ? node.hashtags.trim()
-            : fallback[platform].hashtags,
-      };
-    }
-
-    return { packs: merged, usedFallback: false };
+    parsed = JSON.parse(extractJsonBlock(rawText));
   } catch {
-    return { packs: fallback, usedFallback: true };
+    throw new Error('AI returned malformed JSON while adapting 4 channel packs.');
   }
+  if (!isRecord(parsed)) {
+    throw new Error('AI returned unexpected payload while adapting 4 channel packs.');
+  }
+
+  const merged: Record<SocialPlatform, Partial<ChannelPublishEntry>> = { ...fallback };
+  for (const platform of SOCIAL_PLATFORMS) {
+    const node = parsed[platform];
+    if (!isRecord(node)) continue;
+    merged[platform] = {
+      ...fallback[platform],
+      hook:
+        typeof node.hook === 'string' && node.hook.trim()
+          ? node.hook.trim()
+          : fallback[platform].hook,
+      caption:
+        typeof node.caption === 'string' && node.caption.trim()
+          ? node.caption.trim()
+          : fallback[platform].caption,
+      hashtags:
+        typeof node.hashtags === 'string' && node.hashtags.trim()
+          ? node.hashtags.trim()
+          : fallback[platform].hashtags,
+    };
+  }
+
+  return { packs: merged, usedFallback: false };
 }

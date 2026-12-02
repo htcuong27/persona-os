@@ -135,6 +135,9 @@ export function IdentityDnaForm() {
         type: media.mimeType || 'image/webp',
       });
       const res = await autoDescribeVaultImage(file, 'character-sheet');
+      if (res.errorMessage) {
+        return;
+      }
       const patch: Partial<IdentityDNA> = {};
       if (res.promptDescription.trim()) {
         patch.faceAndHair = res.promptDescription.trim();

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { CheckCircle2, Info, X, XCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Info, X, XCircle } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import { IconButton } from '../ui';
@@ -73,10 +73,27 @@ export function ToastContainer() {
         return (
           <div
             key={toast.id}
-            className="pointer-events-auto flex items-center gap-2.5 rounded-md border border-zinc-800 bg-zinc-900/95 px-3.5 py-2.5 text-xs text-zinc-200 shadow-lg backdrop-blur"
+            className={`pointer-events-auto flex items-center gap-2.5 rounded-md border px-3.5 py-2.5 text-xs text-zinc-200 shadow-lg backdrop-blur ${
+              toast.variant === 'error'
+                ? 'border-red-500/40 bg-zinc-900/95'
+                : 'border-zinc-800 bg-zinc-900/95'
+            }`}
           >
             {icon}
-            <span className="max-w-xs">{toast.message}</span>
+            <span className="max-w-sm leading-snug">{toast.message}</span>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  toast.action?.onClick();
+                  dismissToast(toast.id);
+                }}
+                className="ml-1 inline-flex shrink-0 items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/15 px-2 py-1 text-[11px] font-medium text-cyan-300 transition-colors hover:bg-cyan-500/25"
+              >
+                <span>{toast.action.label}</span>
+                <ArrowRight className="h-3 w-3" />
+              </button>
+            )}
             <IconButton
               aria-label={t.toast.dismissAria}
               variant="ghost"

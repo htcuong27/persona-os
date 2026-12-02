@@ -1,5 +1,10 @@
 import { requireSession } from './auth';
-import { fetchWithTimeout, readBoundedText, validateOutboundUrl } from './security';
+import {
+  fetchWithTimeout,
+  readBoundedText,
+  readUpstreamErrorSnippet,
+  validateOutboundUrl,
+} from './security';
 import { isRecord, jsonResponse, type Env } from './types';
 
 function mapOpenAiSize(aspectRatio: string): string {
@@ -91,8 +96,12 @@ export async function handleRender(request: Request, env: Env): Promise<Response
       );
 
       if (!upstream.ok) {
+        const detail = await readUpstreamErrorSnippet(upstream);
         return jsonResponse(
-          { ok: false, error: `Gemini Imagen upstream error (${upstream.status}).` },
+          {
+            ok: false,
+            error: `Gemini Imagen upstream error (${upstream.status})${detail ? `: ${detail}` : ''}`,
+          },
           502,
         );
       }
@@ -149,8 +158,12 @@ export async function handleRender(request: Request, env: Env): Promise<Response
     );
 
     if (!upstream.ok) {
+      const detail = await readUpstreamErrorSnippet(upstream);
       return jsonResponse(
-        { ok: false, error: `OpenAI Image upstream error (${upstream.status}).` },
+        {
+          ok: false,
+          error: `OpenAI Image upstream error (${upstream.status})${detail ? `: ${detail}` : ''}`,
+        },
         502,
       );
     }
@@ -205,8 +218,12 @@ export async function handleRender(request: Request, env: Env): Promise<Response
     );
 
     if (!upstream.ok) {
+      const detail = await readUpstreamErrorSnippet(upstream);
       return jsonResponse(
-        { ok: false, error: `fal.ai upstream error (${upstream.status}).` },
+        {
+          ok: false,
+          error: `fal.ai upstream error (${upstream.status})${detail ? `: ${detail}` : ''}`,
+        },
         502,
       );
     }
@@ -258,8 +275,12 @@ export async function handleRender(request: Request, env: Env): Promise<Response
     );
 
     if (!upstream.ok) {
+      const detail = await readUpstreamErrorSnippet(upstream);
       return jsonResponse(
-        { ok: false, error: `Replicate upstream error (${upstream.status}).` },
+        {
+          ok: false,
+          error: `Replicate upstream error (${upstream.status})${detail ? `: ${detail}` : ''}`,
+        },
         502,
       );
     }
@@ -341,8 +362,12 @@ export async function handleRender(request: Request, env: Env): Promise<Response
     );
 
     if (!upstream.ok) {
+      const detail = await readUpstreamErrorSnippet(upstream);
       return jsonResponse(
-        { ok: false, error: `Custom render webhook failed (${upstream.status}).` },
+        {
+          ok: false,
+          error: `Custom render webhook failed (${upstream.status})${detail ? `: ${detail}` : ''}`,
+        },
         502,
       );
     }

@@ -42,6 +42,8 @@ export function StudioView() {
   const selectedShotId = usePersonaStore((s) => s.selectedShotId);
   const viewMode = usePersonaStore((s) => s.viewMode);
   const setViewMode = usePersonaStore((s) => s.setViewMode);
+  const studioSurface = usePersonaStore((s) => s.studioSurface);
+  const setStudioSurface = usePersonaStore((s) => s.setStudioSurface);
   const setActiveTab = usePersonaStore((s) => s.setActiveTab);
   const openActivityInStudio = usePersonaStore((s) => s.openActivityInStudio);
   const selectShot = usePersonaStore((s) => s.selectShot);
@@ -61,7 +63,6 @@ export function StudioView() {
 
   const localFolder = useLocalMediaFolder(persona?.id ?? null);
 
-  const [studioSurface, setStudioSurface] = useState<StudioSurface>('storyboard');
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('shot');
   const [pinModalOpen, setPinModalOpen] = useState(false);

@@ -21,13 +21,27 @@ import {
   addDaysToDateKey,
   createDefaultAutomationConfig,
   createDefaultAutomationRules,
+  createDefaultAutomationSecrets,
+  createDefaultWebhookBridge,
   getTodayDateKey,
   getWeekdayFromDateKey,
 } from '../src/utils/automation/defaults';
 import { computePerformanceFeedback } from '../src/utils/automation/feedbackAnalyzer';
 import { distillActivityContinuity } from '../src/utils/automation/memoryDistiller';
 import { evaluateActivityPipeline } from '../src/utils/automation/pipelineRuleEngine';
+import {
+  computePipelineBlockers,
+  evaluateRuntimeChecks,
+  parseRuntimeHealthPayload,
+} from '../src/utils/automation/runtimeDiagnostics';
 import { buildOfflineHeuristicSuggestions } from '../src/utils/copilot/heuristic';
+import {
+  areCopilotSettingsEqual,
+  getProviderCredentials,
+  mergeCopilotSettingsPatch,
+  normalizeCopilotSettings,
+  switchCopilotProvider,
+} from '../src/utils/copilot/settings';
 import {
   buildReferenceBoardSlots,
   validateShotForImageWebhook,
@@ -619,4 +633,112 @@ test('all 7 compilers sync @Ref1..@RefN tags with Reference Board and respect in
     });
     assert.equal(withoutTags.prompt.includes('@Ref1'), false, `expected no @Ref1 in ${target}`);
   }
+});
+
+test('runtimeDiagnostics distinguishes live, simulated, and blocked states and detects pipeline blockers', () => {
+  const health = parseRuntimeHealthPayload({
+    ok: true,
+    runtime: 'vite-local-dev',
+    copilotSecrets: { gemini: true, openai: false },
+    automationSecrets: { fal: false, replicate: false },
+  });
+  assert.ok(health);
+  assert.equal(health.runtime, 'vite-local-dev');
+
+  const checks = evaluateRuntimeChecks({
+    health,
+    config: makeConfig({ imageRenderProvider: 'fal-ai', videoRenderProvider: 'gemini-media' }),
+    copilotSettings: { provider: 'gemini', apiKey: '', model: 'gemini-2.5-flash' },
+    secrets: createDefaultAutomationSecrets(),
+    webhookBridge: createDefaultWebhookBridge('p1'),
+  });
+  const byId = new Map(checks.map((c) => [c.id, c]));
+  assert.equal(byId.get('backend')?.status, 'ready');
+  assert.equal(byId.get('copilot')?.status, 'ready');
+  assert.equal(byId.get('img')?.status, 'blocked');
+  assert.equal(byId.get('img')?.detailKey, 'renderMissingKey');
+  assert.equal(byId.get('vid')?.status, 'blocked');
+  assert.equal(byId.get('vid')?.detailKey, 'renderVideoUnsupported');
+  assert.equal(byId.get('publish')?.status, 'blocked');
+
+  const blockers = computePipelineBlockers(
+    [makeActivity({ id: 'act-no-vid', shots: [makeShot('s1', { takes: [makeFinalTake()] })] })],
+    [
+      {
+        id: 'g1',
+        personaId: 'p1',
+        gateKind: 'script-before-render',
+        status: 'pending',
+        activityId: 'act-no-vid',
+        title: 'Approve',
+        summary: 'Wait',
+        createdAt: 1,
+      },
+    ],
+    [
+      {
+        id: 'j1',
+        personaId: 'p1',
+        kind: 'render-shot-image',
+        status: 'failed',
+        priority: 90,
+        title: 'Render Shot 1',
+        attempts: 1,
+        errorMessage: 'Missing FAL_API_KEY',
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    ],
+  );
+  assert.equal(blockers.pendingGates, 1);
+  assert.equal(blockers.missingOutputCount, 1);
+  assert.equal(blockers.firstMissingOutputId, 'act-no-vid');
+  assert.equal(blockers.failedCount, 1);
+  assert.equal(blockers.latestFailedMessage, 'Missing FAL_API_KEY');
+});
+
+test('CopilotSettings: switching providers isolates API keys & models without leaking old keys', () => {
+  const initial = normalizeCopilotSettings({
+    provider: 'gemini',
+    apiKey: 'AIza-gemini-key',
+    model: 'gemini-2.5-flash',
+  });
+
+  // Switch from Gemini to OpenAI-compatible: must NOT keep Gemini key
+  const switchedToOpenAI = switchCopilotProvider(initial, 'openai-compatible');
+  assert.equal(switchedToOpenAI.provider, 'openai-compatible');
+  assert.equal(switchedToOpenAI.apiKey, '');
+  assert.equal(switchedToOpenAI.model, 'gpt-4o-mini');
+  assert.equal(switchedToOpenAI.baseUrl, 'https://api.openai.com/v1');
+
+  // Enter OpenAI key & confirm save (trim)
+  const savedOpenAI = mergeCopilotSettingsPatch(
+    switchedToOpenAI,
+    { apiKey: '  sk-openai-key  ', model: 'gpt-4.1-mini' },
+    { trim: true },
+  );
+  assert.equal(savedOpenAI.apiKey, 'sk-openai-key');
+  assert.equal(savedOpenAI.model, 'gpt-4.1-mini');
+
+  // Switch back to Gemini: restores Gemini key, does NOT leak OpenAI key
+  const backToGemini = switchCopilotProvider(savedOpenAI, 'gemini');
+  assert.equal(backToGemini.provider, 'gemini');
+  assert.equal(backToGemini.apiKey, 'AIza-gemini-key');
+  assert.equal(backToGemini.model, 'gemini-2.5-flash');
+  assert.equal(getProviderCredentials(backToGemini, 'openai-compatible').apiKey, 'sk-openai-key');
+
+  // Switch to offline-heuristic: active apiKey is cleared
+  const offline = switchCopilotProvider(backToGemini, 'offline-heuristic');
+  assert.equal(offline.provider, 'offline-heuristic');
+  assert.equal(offline.apiKey, '');
+
+  // Equality check detects unsaved changes & ignores whitespace differences
+  assert.equal(
+    areCopilotSettingsEqual(
+      savedOpenAI,
+      mergeCopilotSettingsPatch(savedOpenAI, { apiKey: ' sk-openai-key ' }),
+    ),
+    true,
+  );
+  assert.equal(areCopilotSettingsEqual(savedOpenAI, backToGemini), false);
 });

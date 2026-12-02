@@ -19,13 +19,21 @@ import {
   type AutomationHelpers,
 } from './runtime';
 
+export interface JobExecutionResult {
+  ok: boolean;
+  summary?: string;
+  error?: string;
+}
+
 export async function executeSingleJob(
   ctx: AutomationHelpers,
   job: AutomationJob,
   externalSignal: AbortSignal,
-): Promise<void> {
+): Promise<JobExecutionResult> {
   const { set, get, appendLog, ensureQuotaReset, updateJobRecord } = ctx;
-  if (externalSignal.aborted || get().activePersonaId !== job.personaId) return;
+  if (externalSignal.aborted || get().activePersonaId !== job.personaId) {
+    return { ok: false, error: 'Aborted' };
+  }
 
   const jobController = createTrackedController(job.id);
   const onExternalAbort = () => jobController.abort();
@@ -38,7 +46,7 @@ export async function executeSingleJob(
   if (!persona || !config || config.personaId !== job.personaId) {
     externalSignal.removeEventListener('abort', onExternalAbort);
     releaseTrackedController(jobController, job.id);
-    return;
+    return { ok: false, error: 'Persona or Automation config not active.' };
   }
 
   await updateJobRecord(job.id, {
@@ -107,7 +115,7 @@ export async function executeSingleJob(
         `Auto-scripted ${scripted.shots.length} 9:16 shots for "${activity.title}".`,
         job.id,
       );
-      return;
+      return { ok: true, summary: `Generated ${scripted.shots.length} shots` };
     }
 
     if (
@@ -169,7 +177,7 @@ export async function executeSingleJob(
           resultSummary: rendered.summary,
         });
         await appendLog(persona.id, job.kind, 'info', job.title, rendered.summary, job.id);
-        return;
+        return { ok: true, summary: rendered.summary };
       }
 
       try {
@@ -212,7 +220,7 @@ export async function executeSingleJob(
         `${rendered.summary} · Immutable ReferenceSnapshot frozen.`,
         job.id,
       );
-      return;
+      return { ok: true, summary: rendered.summary };
     }
 
     if (job.kind === 'distill-continuity' && job.activityId) {
@@ -255,7 +263,7 @@ export async function executeSingleJob(
         `Distilled continuity note & memory milestone for "${activity.title}".`,
         job.id,
       );
-      return;
+      return { ok: true, summary: 'Continuity memory distilled' };
     }
 
     if (job.kind === 'adapt-channel-packs' && job.activityId) {
@@ -307,7 +315,12 @@ export async function executeSingleJob(
         `Generated 4 platform-native Content Packs for "${activity.title}".`,
         job.id,
       );
-      return;
+      return {
+        ok: true,
+        summary: adapted.usedFallback
+          ? '4 channel packs adapted (local)'
+          : '4 channel packs adapted (AI)',
+      };
     }
 
     if (job.kind === 'dispatch-publish-webhook' && job.activityId && job.platform) {
@@ -342,7 +355,7 @@ export async function executeSingleJob(
         resultSummary: result.message,
       });
       await appendLog(persona.id, job.kind, 'success', job.title, result.message, job.id);
-      return;
+      return { ok: true, summary: result.message };
     }
 
     await updateJobRecord(job.id, {
@@ -350,10 +363,11 @@ export async function executeSingleJob(
       completedAt: Date.now(),
       resultSummary: 'Completed',
     });
+    return { ok: true, summary: 'Completed' };
   } catch (err) {
     const latest = await db.automationJobs.get(job.id);
     if (latest?.status === 'cancelled') {
-      return;
+      return { ok: false, error: 'Cancelled' };
     }
     const message = err instanceof Error ? err.message : 'Automation job failed.';
     await updateJobRecord(job.id, {
@@ -369,6 +383,7 @@ export async function executeSingleJob(
       message,
       job.id,
     );
+    return { ok: false, error: message };
   } finally {
     externalSignal.removeEventListener('abort', onExternalAbort);
     releaseTrackedController(jobController, job.id);

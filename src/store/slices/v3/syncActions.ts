@@ -119,6 +119,7 @@ export const createSyncSlicePart: SliceCreator<SyncSlicePart> = (set, get) => ({
       isAutomationRunning: false,
       isGenesisGenerating: false,
       lastAutopilotCycleAt: null,
+      lastAutopilotSummary: null,
       cloudSyncLogs: [],
       cloudSyncStatus: 'idle',
       isHydrated: true,

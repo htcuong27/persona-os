@@ -169,7 +169,14 @@ export async function dispatchChannelPublish(
   if (!persona || !activity || !bridge) return false;
 
   if (!activity.outputVideo) {
-    get().addToast(getTranslations(get().language).studio.needsOutput, 'error');
+    const tr = getTranslations(get().language);
+    get().addToast(tr.studio.needsOutput, 'error', {
+      label: tr.automation.actions.openStudioBoard,
+      onClick: () => {
+        get().openActivityInStudio(activity.id);
+        get().setStudioSurface('board');
+      },
+    });
     return false;
   }
   const entry = activity.publishing[platform];
@@ -212,7 +219,20 @@ export async function dispatchChannelPublish(
     `Dispatch ${platform} Webhook: ${activity.title}`,
     res.message,
   );
-  get().addToast(res.message, res.ok ? 'success' : 'error');
+  const tr = getTranslations(get().language).automation;
+  get().addToast(
+    res.message,
+    res.ok ? 'success' : 'error',
+    res.ok
+      ? undefined
+      : {
+          label: tr.actions.openWebhooks,
+          onClick: () => {
+            get().setAutomationSubTab('webhooks');
+            void get().setActiveTab('automation');
+          },
+        },
+  );
   return res.ok;
 }
 
@@ -232,6 +252,19 @@ export async function testWebhookBridge(ctx: AutomationHelpers): Promise<boolean
     lastTestStatus: res.ok ? 'success' : 'error',
     lastTestMessage: res.message,
   });
-  get().addToast(res.message, res.ok ? 'success' : 'error');
+  const tr = getTranslations(get().language).automation;
+  get().addToast(
+    res.message,
+    res.ok ? 'success' : 'error',
+    res.ok
+      ? undefined
+      : {
+          label: tr.actions.openWebhooks,
+          onClick: () => {
+            get().setAutomationSubTab('webhooks');
+            void get().setActiveTab('automation');
+          },
+        },
+  );
   return res.ok;
 }

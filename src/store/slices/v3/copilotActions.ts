@@ -6,6 +6,7 @@ import {
 import { db } from '../../../db/database';
 import { getTranslations } from '../../../i18n/translations';
 import type { Activity, ActivityShot, CopilotRunRecord } from '../../../types/models';
+import { mergeCopilotSettingsPatch } from '../../../utils/copilot/settings';
 import { createId } from '../../../utils/id';
 import { META_COPILOT_SETTINGS, sortActivitiesChronologically } from '../../helpers';
 import type { SliceCreator, V3Slice } from '../../types';
@@ -27,7 +28,7 @@ export const createCopilotSlicePart: SliceCreator<CopilotSlicePart> = (set, get)
   isCopilotGenerating: false,
 
   updateCopilotSettings: async (patch) => {
-    const next = { ...get().copilotSettings, ...patch };
+    const next = mergeCopilotSettingsPatch(get().copilotSettings, patch, { trim: true });
     set({ copilotSettings: next });
     await db.meta.put({
       key: META_COPILOT_SETTINGS,
@@ -177,10 +178,14 @@ export const createCopilotSlicePart: SliceCreator<CopilotSlicePart> = (set, get)
       selectedShotId: shots[0]?.id ?? null,
     }));
 
-    get().addToast(
-      getTranslations(get().language).v3.toastAppliedSuggestion(activity.title),
-      'success',
-    );
+    const tr = getTranslations(get().language);
+    get().addToast(tr.v3.toastAppliedSuggestion(activity.title), 'success', {
+      label: tr.automation.actions.openStudio,
+      onClick: () => {
+        get().setCopilotDrawerOpen(false);
+        get().openActivityInStudio(activity.id);
+      },
+    });
     return activity;
   },
 

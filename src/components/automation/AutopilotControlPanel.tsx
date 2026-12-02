@@ -11,6 +11,7 @@ import type {
 } from '../../types/models';
 import { computePerformanceFeedback } from '../../utils/automation/feedbackAnalyzer';
 import { FormField, Input, Select, type SelectOption } from '../ui';
+import { RuntimeDiagnosticsPanel } from './RuntimeDiagnosticsPanel';
 
 const MODES: AutomationAutonomyMode[] = ['assist', 'semi-auto', 'full-autopilot'];
 
@@ -74,6 +75,8 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
 
   return (
     <div className="space-y-6">
+      <RuntimeDiagnosticsPanel config={config} />
+
       {/* Autonomy Mode */}
       <section className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
         <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200 uppercase">

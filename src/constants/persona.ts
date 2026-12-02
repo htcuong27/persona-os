@@ -186,7 +186,17 @@ export const DEFAULT_COPILOT_SETTINGS: CopilotSettings = {
   provider: 'offline-heuristic',
   apiKey: '',
   model: 'gemini-2.5-flash',
-  baseUrl: 'https://api.openai.com/v1',
+  providerConfigs: {
+    gemini: {
+      apiKey: '',
+      model: 'gemini-2.5-flash',
+    },
+    'openai-compatible': {
+      apiKey: '',
+      model: 'gpt-4o-mini',
+      baseUrl: 'https://api.openai.com/v1',
+    },
+  },
 };
 
 export const DEFAULT_CLOUD_SYNC_CONFIG: CloudSyncConfig = {

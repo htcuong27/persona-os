@@ -54,6 +54,7 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
     isAutomationRunning: false,
     isGenesisGenerating: false,
     lastAutopilotCycleAt: null,
+    lastAutopilotSummary: null,
 
     updateAutomationConfig: async (patch) => {
       const personaId = get().activePersonaId;
@@ -166,7 +167,21 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
 
       const controller = createTrackedController(job.id);
       try {
-        await executeSingleJob(ctx, job, controller.signal);
+        const result = await executeSingleJob(ctx, job, controller.signal);
+        if (!controller.signal.aborted && get().activePersonaId === personaId) {
+          const tr = getTranslations(get().language).automation;
+          if (result.ok) {
+            get().addToast(
+              tr.toasts.renderShotSaved(shot.order + 1, result.summary ?? 'Done'),
+              'success',
+            );
+          } else {
+            get().addToast(tr.toasts.renderShotFailed(result.error ?? 'Render error'), 'error', {
+              label: tr.actions.openAiKeys,
+              onClick: () => get().openSettingsModal('ai-keys'),
+            });
+          }
+        }
       } finally {
         releaseTrackedController(controller, job.id);
       }
@@ -192,17 +207,37 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
         jobs.push(job);
       }
 
-      const toasts = getTranslations(get().language).automation.toasts;
-      get().addToast(toasts.queuedBatchRender(jobs.length, activity.title), 'info');
+      const tr = getTranslations(get().language).automation;
+      get().addToast(tr.toasts.queuedBatchRender(jobs.length, activity.title), 'info');
       set({ isAutomationRunning: true });
       const controller = createTrackedController();
+      let failedCount = 0;
+      let firstError = '';
       try {
         for (const job of jobs) {
           if (controller.signal.aborted || get().activePersonaId !== personaId) break;
-          await executeSingleJob(ctx, job, controller.signal);
+          const res = await executeSingleJob(ctx, job, controller.signal);
+          if (!res.ok) {
+            failedCount += 1;
+            if (!firstError && res.error) firstError = res.error;
+          }
         }
         if (!controller.signal.aborted && get().activePersonaId === personaId) {
-          get().addToast(toasts.finishedBatchRender(jobs.length), 'success');
+          if (failedCount > 0) {
+            get().addToast(
+              tr.toasts.batchRenderPartialFailed(failedCount, jobs.length, firstError || 'Error'),
+              'error',
+              {
+                label: tr.actions.openQueue,
+                onClick: () => {
+                  get().setAutomationSubTab('queue');
+                  void get().setActiveTab('automation');
+                },
+              },
+            );
+          } else {
+            get().addToast(tr.toasts.finishedBatchRender(jobs.length), 'success');
+          }
         }
       } finally {
         releaseTrackedController(controller);
@@ -224,12 +259,20 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
       });
       const controller = createTrackedController(job.id);
       try {
-        await executeSingleJob(ctx, job, controller.signal);
+        const result = await executeSingleJob(ctx, job, controller.signal);
         if (!controller.signal.aborted && get().activePersonaId === personaId) {
-          get().addToast(
-            getTranslations(get().language).automation.toasts.adaptedChannels,
-            'success',
-          );
+          const tr = getTranslations(get().language).automation;
+          if (result.ok) {
+            get().addToast(tr.toasts.adaptedChannels, 'success', {
+              label: tr.actions.openPublishing,
+              onClick: () => void get().setActiveTab('publishing'),
+            });
+          } else {
+            get().addToast(tr.toasts.adaptChannelsFailed(result.error ?? 'Error'), 'error', {
+              label: tr.actions.openAiKeys,
+              onClick: () => get().openSettingsModal('ai-keys'),
+            });
+          }
         }
       } finally {
         releaseTrackedController(controller, job.id);

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { PauseCircle, PlayCircle, Zap } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
@@ -8,8 +8,6 @@ import { AutomationJobQueuePanel } from './AutomationJobQueuePanel';
 import { AutopilotControlPanel } from './AutopilotControlPanel';
 import { WebhookAndRulesPanel } from './WebhookAndRulesPanel';
 
-type HubSubTab = 'control' | 'approvals' | 'queue' | 'webhooks';
-
 export function AutomationHubView() {
   const automationConfig = usePersonaStore((s) => s.automationConfig);
   const automationJobs = usePersonaStore((s) => s.automationJobs);
@@ -18,9 +16,9 @@ export function AutomationHubView() {
   const updateAutomationConfig = usePersonaStore((s) => s.updateAutomationConfig);
   const toggleAutonomyPause = usePersonaStore((s) => s.toggleAutonomyPause);
   const runAutopilotCycleNow = usePersonaStore((s) => s.runAutopilotCycleNow);
+  const subTab = usePersonaStore((s) => s.automationSubTab);
+  const setSubTab = usePersonaStore((s) => s.setAutomationSubTab);
   const { t } = useTranslation();
-
-  const [subTab, setSubTab] = useState<HubSubTab>('control');
 
   const pendingGateCount = useMemo(
     () => approvalGates.filter((g) => g.status === 'pending').length,

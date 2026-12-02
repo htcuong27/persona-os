@@ -1,5 +1,10 @@
 import { requireSession } from './auth';
-import { fetchWithTimeout, readBoundedText, validateOutboundUrl } from './security';
+import {
+  fetchWithTimeout,
+  readBoundedText,
+  readUpstreamErrorSnippet,
+  validateOutboundUrl,
+} from './security';
 import { isRecord, jsonResponse, type Env } from './types';
 
 export async function handleCopilot(request: Request, env: Env): Promise<Response> {
@@ -69,8 +74,12 @@ export async function handleCopilot(request: Request, env: Env): Promise<Respons
     );
 
     if (!upstream.ok) {
+      const detail = await readUpstreamErrorSnippet(upstream);
       return jsonResponse(
-        { ok: false, error: `Gemini API upstream error (${upstream.status}).` },
+        {
+          ok: false,
+          error: `Gemini API upstream error (${upstream.status})${detail ? `: ${detail}` : ''}`,
+        },
         502,
       );
     }
@@ -149,8 +158,12 @@ export async function handleCopilot(request: Request, env: Env): Promise<Respons
     );
 
     if (!upstream.ok) {
+      const detail = await readUpstreamErrorSnippet(upstream);
       return jsonResponse(
-        { ok: false, error: `LLM API upstream error (${upstream.status}).` },
+        {
+          ok: false,
+          error: `LLM API upstream error (${upstream.status})${detail ? `: ${detail}` : ''}`,
+        },
         502,
       );
     }

@@ -105,10 +105,16 @@ export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export type ToastVariant = 'info' | 'success' | 'error';
 
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface ToastMessage {
   id: string;
   message: string;
   variant: ToastVariant;
+  action?: ToastAction;
 }
 
 /** V4: Autonomous Persona Engine enums */

@@ -11,12 +11,12 @@
 - **Publishing Matrix & Insights:** 4-channel tracking (`TikTok`, `Instagram`, `YouTube Shorts`, `Facebook`), 4-Channel AI Content Adapter, Content Packs, performance correlation by Story Arc & Vault Item, and Closed-Loop Performance Feedback.
 - **Team Workflow & AI Copilot:** 3-stage handoff board (`Script → Gen AI → Publishing`) with role permissions; memory-aware AI Copilot supporting Offline Heuristic, BYOK, or Cloudflare server-side proxy (`/api/copilot`).
 - **Autonomous Persona Engine:** 1-Prompt Persona Genesis, Declarative Pipeline Rule Engine with 3 modes (`Assist`, `Semi-Auto` Approval Gates, `Full Autopilot`) & Kill Switch, Outbound/Inbound Webhook Bridge (`/api/webhooks/*`, `/api/automation/tick`), and 1-click n8n Workflow JSON export.
-- **Auth, Hybrid Sync & Local-First Storage:** Google OAuth 2.0 (single active session), per-user IndexedDB (`PersonaOSDB` via Dexie), compressed D1 Hybrid Sync (`/api/sync/*`) with scheduled auto-push, optional Supabase Storage media proxy (`/api/media/:key`), backward-compatible JSON Backup (`schemaVersion: 4`), PWA support, and bilingual VI/EN UI.
+- **Auth, Hybrid Sync & Local-First Storage:** Google OAuth 2.0 (single active session), per-user IndexedDB (`PersonaOSDB` via Dexie), compressed D1 Hybrid Sync (`/api/sync/*`) with scheduled auto-push, Cloudflare R2 media with optional Supabase Storage fallback (`/api/media/:key`), backward-compatible JSON Backup (`schemaVersion: 4`), PWA support, and bilingual VI/EN UI.
 
 ## Tech Stack
 
 - **Frontend:** React 19, TypeScript 5.7 (`strict`), Vite 6, Tailwind CSS 4, Zustand 5 (8 slices), Dexie 4 (`PersonaOSDB`), Lucide Icons.
-- **Backend (Optional):** Cloudflare Pages Functions, Cloudflare D1 (`migrations/`), optional Supabase Storage media proxy.
+- **Backend (Optional):** Cloudflare Pages Functions, Cloudflare D1 (`migrations/`), Cloudflare R2 (`MEDIA_BUCKET`), and an optional Supabase Storage fallback.
 
 ## Project Structure
 
@@ -43,7 +43,7 @@ npm install
 npm run dev
 ```
 
-Runs the Vite frontend dev server with full local-first IndexedDB persistence, Offline Heuristic Copilot, 0-key Sandbox Renderer, and Local MP4 Folder preview.
+Choose **Local Dev** on the landing page to use a dedicated IndexedDB workspace, Offline Heuristic Copilot, the sandbox renderer, and local MP4 preview. The Vite middleware also serves local AI and webhook routes. Cloudflare Pages is required for OAuth, D1 sync, and cloud scheduling.
 
 ### Full-Stack Cloudflare Pages Mode (Local)
 
@@ -54,7 +54,7 @@ cp .dev.vars.example .dev.vars
 npm run cf:dev
 ```
 
-Builds the frontend into `dist/` and starts `wrangler pages dev dist` with local D1 bindings and `.dev.vars` secrets.
+Builds the frontend into `dist/` and starts `wrangler pages dev dist` with local D1 and R2 bindings and `.dev.vars` secrets.
 
 ## Environment Variables & Secrets
 
@@ -94,7 +94,7 @@ npx wrangler pages secret put <KEY> --project-name persona-os-studio
 | `POST /api/vision` | AI Vision Vault auto-tagging |
 | `POST /api/render` | Multi-provider studio render proxy |
 | `GET/POST /api/webhooks/*`, `POST /api/automation/tick` | Outbound/inbound automation webhook bridge & scheduled tick |
-| `GET/PUT/DELETE /api/media/:key` | Optional Supabase Storage media proxy |
+| `GET/PUT/DELETE /api/media/:key` | R2 media with an optional Supabase Storage fallback |
 
 ## Development, Testing & Deployment
 
@@ -115,5 +115,5 @@ npm run cf:deploy         # Verify and deploy to Cloudflare Pages
 
 ## Documentation
 
-- Contributor & AI agent rules: [AGENTS.md](./AGENTS.md)
-- Technical architecture & domain guides: [`docs/guides/`](./docs/guides/01-architecture-and-storage.md)
+- Architecture, domain guides and task entry points are indexed in [AGENTS.md](./AGENTS.md).
+- [Graphify setup and queries](./docs/guides/01-architecture-and-storage.md#graphify) cover the optional local code index.

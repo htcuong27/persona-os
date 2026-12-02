@@ -92,7 +92,14 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
     if (!existing) return;
 
     if (patch.productionStatus === 'ready' && !(patch.outputVideo ?? existing.outputVideo)) {
-      get().addToast(getTranslations(get().language).studio.needsOutput, 'error');
+      const tr = getTranslations(get().language);
+      get().addToast(tr.studio.needsOutput, 'error', {
+        label: tr.automation.actions.openStudioBoard,
+        onClick: () => {
+          get().openActivityInStudio(activityId);
+          get().setStudioSurface('board');
+        },
+      });
       return;
     }
     const updated: Activity = {
@@ -152,9 +159,16 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
   },
 
   setProductionStatus: async (activityId, status) => {
-    const activity = get().activities.find(a => a.id === activityId);
+    const activity = get().activities.find((a) => a.id === activityId);
     if (status === 'ready' && !activity?.outputVideo) {
-      get().addToast(getTranslations(get().language).studio.needsOutput, 'error');
+      const tr = getTranslations(get().language);
+      get().addToast(tr.studio.needsOutput, 'error', {
+        label: tr.automation.actions.openStudioBoard,
+        onClick: () => {
+          get().openActivityInStudio(activityId);
+          get().setStudioSurface('board');
+        },
+      });
       return;
     }
     await get().updateActivity(activityId, { productionStatus: status });
@@ -184,7 +198,13 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
     const merged = { ...currentEntry, ...patch };
     const t = getTranslations(get().language);
     if (patch.status === 'scheduled' && !existing.outputVideo) {
-      get().addToast(t.studio.needsOutput, 'error');
+      get().addToast(t.studio.needsOutput, 'error', {
+        label: t.automation.actions.openStudioBoard,
+        onClick: () => {
+          get().openActivityInStudio(activityId);
+          get().setStudioSurface('board');
+        },
+      });
       return;
     }
     if (patch.status === 'scheduled' && (!merged.scheduledAt || !Number.isFinite(Date.parse(merged.scheduledAt)))) {
