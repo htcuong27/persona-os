@@ -2,6 +2,7 @@ import { CheckCheck, CheckCircle2, Clapperboard, ShieldAlert, XCircle } from 'lu
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { ApprovalGateItem } from '../../types/models';
+import { Badge, Button, EmptyState } from '../ui';
 
 interface ApprovalGateInboxProps {
   gates: ApprovalGateItem[];
@@ -18,13 +19,12 @@ export function ApprovalGateInbox({ gates }: ApprovalGateInboxProps) {
 
   if (pending.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-zinc-800 py-16 text-center">
-        <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500/70" />
-        <p className="mt-3 text-sm font-medium text-zinc-200">{t.automation.approvals.emptyTitle}</p>
-        <p className="mx-auto mt-1 max-w-md text-xs text-zinc-500">
-          {t.automation.approvals.emptyDesc}
-        </p>
-      </div>
+      <EmptyState
+        icon={<CheckCircle2 className="h-8 w-8 text-emerald-500/70" />}
+        title={t.automation.approvals.emptyTitle}
+        description={t.automation.approvals.emptyDesc}
+        className="rounded-xl py-16"
+      />
     );
   }
 
@@ -34,14 +34,15 @@ export function ApprovalGateInbox({ gates }: ApprovalGateInboxProps) {
         <span className="text-xs font-medium text-amber-300">
           {t.automation.pendingGatesBadge(pending.length)}
         </span>
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="primary"
+          leftIcon={<CheckCheck className="h-3.5 w-3.5" />}
           onClick={() => void approveAllPendingGates()}
-          className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-500"
+          className="bg-emerald-600 text-white hover:bg-emerald-500"
         >
-          <CheckCheck className="h-3.5 w-3.5" />
           {t.automation.approvals.approveAllButton}
-        </button>
+        </Button>
       </div>
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -53,41 +54,43 @@ export function ApprovalGateInbox({ gates }: ApprovalGateInboxProps) {
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
                 <ShieldAlert className="h-4 w-4 shrink-0 text-amber-400" />
-                <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300">
+                <Badge variant="amber" size="xs" className="font-semibold">
                   {t.automation.gates[gate.gateKind]}
-                </span>
+                </Badge>
               </div>
               <h3 className="text-sm font-semibold text-zinc-100">{gate.title}</h3>
               <p className="text-xs leading-relaxed text-zinc-400">{gate.summary}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 border-t border-zinc-800 pt-3">
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="primary"
+                leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
                 onClick={() => void approveGateItem(gate.id)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
               >
-                <CheckCircle2 className="h-3.5 w-3.5" />
                 {t.automation.approvals.approveButton}
-              </button>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="secondary"
+                leftIcon={<Clapperboard className="h-3.5 w-3.5" />}
                 onClick={() => openActivityInStudio(gate.activityId)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
+                className="bg-zinc-950 text-zinc-300"
               >
-                <Clapperboard className="h-3.5 w-3.5" />
                 {t.automation.approvals.openStudioButton}
-              </button>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                size="sm"
+                variant="danger-outline"
+                leftIcon={<XCircle className="h-3.5 w-3.5" />}
                 onClick={() => void rejectGateItem(gate.id)}
-                className="ml-auto inline-flex items-center gap-1 rounded-md border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-400 hover:border-rose-500/40 hover:text-rose-300"
+                className="ml-auto border-zinc-800 bg-transparent text-zinc-400 hover:border-rose-500/40 hover:bg-transparent hover:text-rose-300"
               >
-                <XCircle className="h-3.5 w-3.5" />
                 {t.automation.approvals.rejectButton}
-              </button>
+              </Button>
             </div>
           </article>
         ))}

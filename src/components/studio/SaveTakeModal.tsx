@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { BookmarkCheck, Film, FolderOpen, Lock, Star, X } from 'lucide-react';
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { BookmarkCheck, Film, FolderOpen, Lock, Star } from 'lucide-react';
 import {
   extractVideoThumbnailFile,
   type LocalMediaFileEntry,
@@ -10,6 +10,16 @@ import { usePersonaStore } from '../../store/usePersonaStore';
 import type { CompilerMode, CompilerTarget } from '../../types/models';
 import { COMPILER_METADATA } from '../../utils/compilers';
 import { ImageUploader } from '../common/ImageUploader';
+import {
+  Badge,
+  Button,
+  FormField,
+  Input,
+  Modal,
+  Select,
+  Textarea,
+  type SelectOption,
+} from '../ui';
 
 interface SaveTakeModalProps {
   open: boolean;
@@ -43,6 +53,7 @@ export function SaveTakeModal({
   const saveTake = usePersonaStore((s) => s.saveTake);
   const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
+  const formId = useId();
 
   const [label, setLabel] = useState(`Take ${nextTakeNumber}`);
   const [markAsFinal, setMarkAsFinal] = useState(true);
@@ -60,7 +71,16 @@ export function SaveTakeModal({
     setNotes('');
   }, [open, nextTakeNumber, preselectedLocalEntry]);
 
-  if (!open) return null;
+  const localFileOptions = useMemo<SelectOption<string>[]>(
+    () => [
+      { value: '', label: t.take.noLocalFileOption },
+      ...localFiles.map((file) => ({
+        value: file.relativePath,
+        label: `[${file.kind === 'video' ? 'MP4' : 'IMG'}] ${file.relativePath}`,
+      })),
+    ],
+    [localFiles, t.take.noLocalFileOption],
+  );
 
   const meta = COMPILER_METADATA[target];
   const matchedLocalEntry =
@@ -112,148 +132,119 @@ export function SaveTakeModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
-      role="dialog"
-      aria-modal="true"
-    >
-      <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg border border-zinc-800 bg-zinc-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3.5">
-          <div className="flex items-center gap-2">
-            <BookmarkCheck className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-sm font-semibold text-zinc-100">{t.take.saveModalTitle}</h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
-            aria-label={t.common.close}
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="md"
+      title={t.take.saveModalTitle}
+      icon={<BookmarkCheck className="h-4 w-4 text-emerald-400" />}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t.common.cancel}
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            loading={isSaving}
+            className="bg-emerald-600 font-medium text-white hover:bg-emerald-500 active:bg-emerald-700"
           >
-            <X className="h-4 w-4" />
-          </button>
+            {t.take.confirmSaveButton}
+          </Button>
+        </>
+      }
+    >
+      <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <div className="rounded-md border border-cyan-500/25 bg-cyan-500/8 p-3 text-[11px] leading-relaxed text-cyan-200">
+          <div className="flex items-start gap-2">
+            <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" />
+            <p>{t.take.snapshotFreezeHint}</p>
+          </div>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="flex-1 space-y-4 overflow-y-auto p-5">
-          <div className="rounded-md border border-cyan-500/25 bg-cyan-500/8 p-3 text-[11px] leading-relaxed text-cyan-200">
-            <div className="flex items-start gap-2">
-              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" />
-              <p>{t.take.snapshotFreezeHint}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
-                {t.take.takeLabelField}
-              </label>
-              <input
-                type="text"
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                placeholder={`Take ${nextTakeNumber}`}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-              />
-            </div>
-
-            <div className="flex items-end pb-1">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-200">
-                <input
-                  type="checkbox"
-                  checked={markAsFinal}
-                  onChange={(e) => setMarkAsFinal(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-950 accent-emerald-500"
-                />
-                <Star className="h-3.5 w-3.5 text-emerald-400" />
-                {t.take.markAsFinalLabel}
-              </label>
-            </div>
-          </div>
-
-          <div className="rounded-md border border-zinc-800/90 bg-zinc-950/60 p-3">
-            <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-zinc-300">
-              <FolderOpen className="h-3.5 w-3.5 text-cyan-400" />
-              {t.take.localFileLabel}{' '}
-              <span className="text-zinc-500">({t.common.optional})</span>
-            </label>
-            {localFiles.length > 0 ? (
-              <select
-                value={selectedLocalPath}
-                onChange={(e) => setSelectedLocalPath(e.target.value)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 font-mono-code text-[11px] text-zinc-100 focus:border-cyan-500 focus:outline-none"
-              >
-                <option value="">{t.take.noLocalFileOption}</option>
-                {localFiles.map((file) => (
-                  <option key={file.relativePath} value={file.relativePath}>
-                    [{file.kind === 'video' ? 'MP4' : 'IMG'}] {file.relativePath}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <p className="text-[11px] text-zinc-500">{t.take.connectFolderForMp4Hint}</p>
-            )}
-            {matchedLocalEntry && (
-              <p className="mt-1.5 flex items-center gap-1.5 text-[10px] text-emerald-300">
-                <Film className="h-3 w-3" />
-                {matchedLocalEntry.kind === 'video'
-                  ? t.take.autoThumbFromVideoHint
-                  : matchedLocalEntry.name}
-              </p>
-            )}
-          </div>
-
-          <ImageUploader
-            label={t.take.thumbnailLabel}
-            pendingFile={pendingFile}
-            removedExisting={false}
-            onSelectFile={(file) => setPendingFile(file)}
-            onClear={() => setPendingFile(null)}
-          />
-
-          <div>
-            <div className="mb-1 flex items-center justify-between">
-              <span className="text-xs font-medium text-zinc-300">
-                {t.take.snapshotPromptHeading}
-              </span>
-              <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono-code text-[10px] text-zinc-300">
-                {meta.label}
-              </span>
-            </div>
-            <pre className="max-h-32 overflow-y-auto rounded-md border border-zinc-800 bg-zinc-950 p-2.5 font-mono-code text-[10px] leading-relaxed whitespace-pre-wrap text-zinc-300">
-              {promptText}
-            </pre>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
-              {t.take.notesLabel} <span className="text-zinc-500">({t.common.optional})</span>
-            </label>
-            <textarea
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={t.take.notesPlaceholder}
-              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FormField label={t.take.takeLabelField}>
+            <Input
+              type="text"
+              size="sm"
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder={`Take ${nextTakeNumber}`}
             />
-          </div>
+          </FormField>
 
-          <div className="flex items-center justify-end gap-2 border-t border-zinc-800 pt-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-md border border-zinc-700 bg-zinc-800/70 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
-            >
-              {t.common.cancel}
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="rounded-md bg-emerald-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
-            >
-              {t.take.confirmSaveButton}
-            </button>
+          <div className="flex items-end pb-1">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-zinc-200">
+              <input
+                type="checkbox"
+                checked={markAsFinal}
+                onChange={(e) => setMarkAsFinal(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-950 accent-emerald-500"
+              />
+              <Star className="h-3.5 w-3.5 text-emerald-400" />
+              {t.take.markAsFinalLabel}
+            </label>
           </div>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        <div className="rounded-md border border-zinc-800/90 bg-zinc-950/60 p-3">
+          <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-zinc-300">
+            <FolderOpen className="h-3.5 w-3.5 text-cyan-400" />
+            {t.take.localFileLabel}{' '}
+            <span className="text-zinc-500">({t.common.optional})</span>
+          </label>
+          {localFiles.length > 0 ? (
+            <Select
+              size="sm"
+              searchable
+              value={selectedLocalPath}
+              onChange={setSelectedLocalPath}
+              options={localFileOptions}
+              aria-label={t.take.localFileLabel}
+              triggerClassName="bg-zinc-900 font-mono-code text-[11px]"
+            />
+          ) : (
+            <p className="text-[11px] text-zinc-500">{t.take.connectFolderForMp4Hint}</p>
+          )}
+          {matchedLocalEntry && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-[10px] text-emerald-300">
+              <Film className="h-3 w-3" />
+              {matchedLocalEntry.kind === 'video'
+                ? t.take.autoThumbFromVideoHint
+                : matchedLocalEntry.name}
+            </p>
+          )}
+        </div>
+
+        <ImageUploader
+          label={t.take.thumbnailLabel}
+          pendingFile={pendingFile}
+          removedExisting={false}
+          onSelectFile={(file) => setPendingFile(file)}
+          onClear={() => setPendingFile(null)}
+        />
+
+        <div>
+          <div className="mb-1 flex items-center justify-between">
+            <span className="text-xs font-medium text-zinc-300">
+              {t.take.snapshotPromptHeading}
+            </span>
+            <Badge mono>{meta.label}</Badge>
+          </div>
+          <pre className="max-h-32 overflow-y-auto rounded-md border border-zinc-800 bg-zinc-950 p-2.5 font-mono-code text-[10px] leading-relaxed whitespace-pre-wrap text-zinc-300">
+            {promptText}
+          </pre>
+        </div>
+
+        <FormField label={`${t.take.notesLabel} (${t.common.optional})`}>
+          <Textarea
+            rows={2}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder={t.take.notesPlaceholder}
+          />
+        </FormField>
+      </form>
+    </Modal>
   );
 }

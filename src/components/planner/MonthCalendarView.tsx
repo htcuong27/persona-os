@@ -4,6 +4,7 @@ import { STORY_ARC_COLOR_STYLES, WEEKDAYS_ORDERED } from '../../constants/person
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Activity, StoryArc } from '../../types/models';
 import { getMonthGridDates, getTodayDateString } from '../../utils/format';
+import { IconButton } from '../ui';
 
 interface MonthCalendarViewProps {
   selectedDate: string;
@@ -106,14 +107,15 @@ export function MonthCalendarView({
                   {Number(date.slice(8))}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => onAddForDate(date)}
+                <IconButton
+                  aria-label={t.planner.addActivity}
                   title={t.planner.addActivity}
-                  className="rounded p-0.5 text-zinc-500 opacity-0 transition-opacity hover:bg-zinc-800 hover:text-zinc-100 group-hover:opacity-100"
-                >
-                  <Plus className="h-3 w-3" />
-                </button>
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => onAddForDate(date)}
+                  className="p-0.5 opacity-0 transition-opacity group-hover:opacity-100"
+                  icon={<Plus className="h-3 w-3" />}
+                />
               </div>
 
               <div className="space-y-1">

@@ -4,6 +4,7 @@ import { readImageFromClipboard, useImagePaste } from '../../hooks/useImagePaste
 import { useMediaUrl } from '../../hooks/useMediaUrl';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
+import { Button } from '../ui';
 import { ImageLightbox } from './ImageLightbox';
 
 interface ImageUploaderProps {
@@ -111,30 +112,32 @@ export function ImageUploader({
     <div ref={containerRef}>
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <label className="text-xs font-medium text-zinc-300">{resolvedLabel}</label>
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1.5">
           {enablePaste && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={() => void handlePasteClick()}
               title={t.imageUploader.pasteTitle}
-              className="inline-flex items-center gap-1 text-[11px] text-zinc-400 transition-colors hover:text-cyan-300"
+              leftIcon={<ClipboardPaste className="h-3 w-3" />}
+              className="h-6 px-1.5 hover:bg-transparent hover:text-cyan-300"
             >
-              <ClipboardPaste className="h-3 w-3" />
               {t.imageUploader.paste}
-            </button>
+            </Button>
           )}
           {previewUrl && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
               onClick={() => {
                 setError(null);
                 onClear();
               }}
-              className="inline-flex items-center gap-1 text-[11px] text-red-400 transition-colors hover:text-red-300"
+              leftIcon={<Trash2 className="h-3 w-3" />}
+              className="h-6 px-1.5 text-red-400 hover:bg-transparent hover:text-red-300"
             >
-              <Trash2 className="h-3 w-3" />
               {t.imageUploader.remove}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -154,28 +157,30 @@ export function ImageUploader({
         >
           <img src={previewUrl} alt={resolvedLabel} className="h-full w-full object-contain" />
           <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/55 opacity-0 transition-opacity group-hover:opacity-100">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 setIsLightboxOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-medium text-zinc-100 hover:bg-zinc-800"
+              leftIcon={<ZoomIn className="h-3.5 w-3.5" />}
+              className="bg-zinc-900/90 text-zinc-100"
             >
-              <ZoomIn className="h-3.5 w-3.5" />
               {t.imageUploader.zoomImage}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 inputRef.current?.click();
               }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900/90 px-2.5 py-1.5 text-xs font-medium text-zinc-100 hover:bg-zinc-800"
+              leftIcon={<Upload className="h-3.5 w-3.5" />}
+              className="bg-zinc-900/90 text-zinc-100"
             >
-              <Upload className="h-3.5 w-3.5" />
               {t.imageUploader.replaceImage}
-            </button>
+            </Button>
           </div>
         </div>
       ) : (

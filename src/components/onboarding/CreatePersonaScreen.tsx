@@ -1,8 +1,19 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Loader2, Sparkles, Upload, UserPlus, Zap } from 'lucide-react';
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Sparkles, Upload, UserPlus, Zap } from 'lucide-react';
 import { EMPTY_IDENTITY_DNA } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
+import {
+  Badge,
+  Button,
+  FormField,
+  Input,
+  SegmentedControl,
+  Textarea,
+  type SegmentedOption,
+} from '../ui';
+
+type SetupMode = 'genesis' | 'manual';
 
 export function CreatePersonaScreen() {
   const createPersona = usePersonaStore((s) => s.createPersona);
@@ -15,7 +26,7 @@ export function CreatePersonaScreen() {
   const { t, language, setLanguage } = useTranslation();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [setupMode, setSetupMode] = useState<'genesis' | 'manual'>('genesis');
+  const [setupMode, setSetupMode] = useState<SetupMode>('genesis');
   const [genesisPrompt, setGenesisPrompt] = useState('');
   const [name, setName] = useState('');
   const [niche, setNiche] = useState('');
@@ -24,6 +35,30 @@ export function CreatePersonaScreen() {
   const [faceAndHair, setFaceAndHair] = useState('');
   const [filmingStyle, setFilmingStyle] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  const langOptions = useMemo<SegmentedOption<'vi' | 'en'>[]>(
+    () => [
+      { value: 'vi', label: 'VI' },
+      { value: 'en', label: 'EN' },
+    ],
+    [],
+  );
+
+  const setupModeOptions = useMemo<SegmentedOption<SetupMode>[]>(
+    () => [
+      {
+        value: 'genesis',
+        label: t.automation.inline.genesisTab,
+        icon: <Zap className="h-3.5 w-3.5" />,
+      },
+      {
+        value: 'manual',
+        label: t.automation.inline.manualTab,
+        icon: <UserPlus className="h-3.5 w-3.5" />,
+      },
+    ],
+    [t.automation.inline.genesisTab, t.automation.inline.manualTab],
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -82,64 +117,34 @@ export function CreatePersonaScreen() {
           <span className="text-sm font-semibold tracking-tight text-zinc-100">Persona OS</span>
         </div>
 
-        <div
-          className="inline-flex items-center rounded-md border border-zinc-800 bg-zinc-900 p-0.5 text-[11px]"
-          aria-label={t.topBar.languageAria}
-        >
-          {(['vi', 'en'] as const).map((lang) => (
-            <button
-              key={lang}
-              type="button"
-              onClick={() => void setLanguage(lang)}
-              className={`rounded px-2 py-0.5 font-medium uppercase transition-colors ${
-                language === lang
-                  ? 'bg-cyan-500 font-semibold text-zinc-950'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {lang}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          size="xs"
+          value={language}
+          onChange={(lang) => void setLanguage(lang)}
+          options={langOptions}
+          ariaLabel={t.topBar.languageAria}
+        />
       </header>
 
       <main className="flex flex-1 items-center justify-center p-6">
         <div className="w-full max-w-2xl rounded-xl border border-zinc-800/90 bg-zinc-900/70 p-6 shadow-2xl">
           <div className="mb-6">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 text-[11px] font-medium text-cyan-300">
+            <Badge variant="cyan" size="sm" pill>
               {t.onboarding.badge}
-            </span>
+            </Badge>
             <h1 className="mt-3 text-xl font-semibold tracking-tight text-zinc-100">
               {t.onboarding.title}
             </h1>
             <p className="mt-1 text-xs leading-relaxed text-zinc-400">{t.onboarding.subtitle}</p>
           </div>
 
-          <div className="mb-5 inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setSetupMode('genesis')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors ${
-                setupMode === 'genesis'
-                  ? 'bg-cyan-500 font-semibold text-zinc-950'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <Zap className="h-3.5 w-3.5" />
-              {t.automation.inline.genesisTab}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSetupMode('manual')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors ${
-                setupMode === 'manual'
-                  ? 'bg-zinc-800 text-zinc-100'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              <UserPlus className="h-3.5 w-3.5" />
-              {t.automation.inline.manualTab}
-            </button>
+          <div className="mb-5">
+            <SegmentedControl
+              size="sm"
+              value={setupMode}
+              onChange={setSetupMode}
+              options={setupModeOptions}
+            />
           </div>
 
           {setupMode === 'genesis' && (
@@ -150,146 +155,127 @@ export function CreatePersonaScreen() {
                 </h2>
                 <p className="mt-0.5 text-xs text-zinc-400">{t.automation.inline.genesisDesc}</p>
               </div>
-              <textarea
+              <Textarea
                 rows={3}
                 value={genesisPrompt}
                 onChange={(e) => setGenesisPrompt(e.target.value)}
                 placeholder={t.automation.inline.genesisPlaceholder}
-                className="w-full resize-none rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
-              <button
-                type="button"
-                disabled={isGenesisGenerating || !genesisPrompt.trim()}
+              <Button
+                variant="primary"
+                size="md"
+                loading={isGenesisGenerating}
+                disabled={!genesisPrompt.trim()}
                 onClick={() => void createPersonaFromGenesis(genesisPrompt, true)}
-                className="inline-flex items-center gap-2 rounded-md bg-cyan-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400 disabled:opacity-50"
+                leftIcon={<Zap className="h-3.5 w-3.5" />}
               >
-                {isGenesisGenerating ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Zap className="h-3.5 w-3.5" />
-                )}
                 {isGenesisGenerating
                   ? t.automation.inline.genesisGenerating
                   : t.automation.inline.genesisButton}
-              </button>
+              </Button>
             </div>
           )}
 
           {setupMode === 'manual' && (
             <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-300">
-                    {t.onboarding.nameLabel} <span className="text-red-400">*</span>
-                  </label>
-                  <input
+                <FormField label={t.onboarding.nameLabel} required error={error ?? undefined}>
+                  <Input
                     type="text"
+                    size="md"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    invalid={Boolean(error)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (error) setError(null);
+                    }}
                     placeholder={t.onboarding.namePlaceholder}
-                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                   />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-300">
-                    {t.onboarding.nicheLabel}
-                  </label>
-                  <input
+                </FormField>
+                <FormField label={t.onboarding.nicheLabel}>
+                  <Input
                     type="text"
+                    size="md"
                     value={niche}
                     onChange={(e) => setNiche(e.target.value)}
                     placeholder={t.onboarding.nichePlaceholder}
-                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                   />
-                </div>
+                </FormField>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-300">
-                  {t.onboarding.bioLabel}
-                </label>
-                <input
+              <FormField label={t.onboarding.bioLabel}>
+                <Input
                   type="text"
+                  size="md"
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
                   placeholder={t.onboarding.bioPlaceholder}
-                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                 />
-              </div>
+              </FormField>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-300">
-                    {t.onboarding.ageRangeLabel}
-                  </label>
-                  <input
+                <FormField label={t.onboarding.ageRangeLabel}>
+                  <Input
                     type="text"
+                    size="md"
                     value={ageRange}
                     onChange={(e) => setAgeRange(e.target.value)}
                     placeholder={t.onboarding.ageRangePlaceholder}
-                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                   />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-zinc-300">
-                    {t.onboarding.filmingStyleLabel}
-                  </label>
-                  <input
+                </FormField>
+                <FormField label={t.onboarding.filmingStyleLabel}>
+                  <Input
                     type="text"
+                    size="md"
                     value={filmingStyle}
                     onChange={(e) => setFilmingStyle(e.target.value)}
                     placeholder={t.onboarding.filmingStylePlaceholder}
-                    className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                   />
-                </div>
+                </FormField>
               </div>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-300">
-                  {t.onboarding.faceHairLabel}
-                </label>
-                <textarea
+              <FormField label={t.onboarding.faceHairLabel}>
+                <Textarea
                   rows={2}
                   value={faceAndHair}
                   onChange={(e) => setFaceAndHair(e.target.value)}
                   placeholder={t.onboarding.faceHairPlaceholder}
-                  className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
                 />
-              </div>
-
-              {error && <p className="text-xs text-red-400">{error}</p>}
+              </FormField>
 
               <div className="flex justify-end">
-                <button
+                <Button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
+                  variant="primary"
+                  size="md"
+                  leftIcon={<UserPlus className="h-3.5 w-3.5" />}
                 >
-                  <UserPlus className="h-3.5 w-3.5" />
                   {t.onboarding.createButton}
-                </button>
+                </Button>
               </div>
             </form>
           )}
 
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-800/80 pt-4">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="md"
               disabled={isLoading}
               onClick={() => void loadSamplePersona()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800/70 px-3 py-2 text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-800 disabled:opacity-50"
+              leftIcon={<Sparkles className="h-3.5 w-3.5 text-amber-400" />}
             >
-              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
               {t.onboarding.loadSampleButton}
-            </button>
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="md"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-200"
+              leftIcon={<Upload className="h-3.5 w-3.5" />}
+              className="bg-zinc-900 text-zinc-400"
             >
-              <Upload className="h-3.5 w-3.5" />
               {t.onboarding.importBackupButton}
-            </button>
+            </Button>
             <input
               ref={fileInputRef}
               type="file"

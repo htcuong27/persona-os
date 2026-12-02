@@ -4,6 +4,7 @@ import { PRODUCTION_STATUSES, STORY_ARC_COLOR_STYLES } from '../../constants/per
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Activity, ProductionStatus, StoryArc } from '../../types/models';
 import { formatDuration, getActivityDurationSec } from '../../utils/format';
+import { IconButton, Input, Select, type SelectOption } from '../ui';
 
 interface KanbanBoardViewProps {
   activities: Activity[];
@@ -28,6 +29,15 @@ export function KanbanBoardView({
   const [quickTitles, setQuickTitles] = useState<Partial<Record<ProductionStatus, string>>>({});
 
   const arcMap = useMemo(() => new Map(storyArcs.map((a) => [a.id, a])), [storyArcs]);
+
+  const arcOptions = useMemo<SelectOption<string>[]>(
+    () => [
+      { value: 'all', label: t.memory.showAllArcs },
+      { value: 'none', label: t.memory.noArcOption },
+      ...storyArcs.map((arc) => ({ value: arc.id, label: arc.title })),
+    ],
+    [storyArcs, t.memory.noArcOption, t.memory.showAllArcs],
+  );
 
   const filteredActivities = useMemo(() => {
     if (arcFilter === 'all') return activities;
@@ -55,19 +65,17 @@ export function KanbanBoardView({
         <p className="text-[11px] text-zinc-500">{t.planner.kanbanDragHint}</p>
 
         {storyArcs.length > 0 && (
-          <select
+          <Select
+            size="xs"
+            fullWidth={false}
+            align="end"
+            menuMinWidth={180}
+            aria-label={t.memory.linkedArcLabel}
             value={arcFilter}
-            onChange={(e) => setArcFilter(e.target.value)}
-            className="rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 focus:border-cyan-500 focus:outline-none"
-          >
-            <option value="all">{t.memory.showAllArcs}</option>
-            <option value="none">{t.memory.noArcOption}</option>
-            {storyArcs.map((arc) => (
-              <option key={arc.id} value={arc.id}>
-                {arc.title}
-              </option>
-            ))}
-          </select>
+            onChange={setArcFilter}
+            options={arcOptions}
+            triggerClassName="bg-zinc-900 text-zinc-200"
+          />
         )}
       </div>
 
@@ -136,22 +144,23 @@ export function KanbanBoardView({
                           {act.date.slice(5)} · {act.timeSlot}
                         </span>
                         <div className="flex items-center gap-0.5">
-                          <button
-                            type="button"
-                            onClick={() => onEditActivity(act)}
+                          <IconButton
+                            aria-label={t.planner.editActivity}
                             title={t.planner.editActivity}
-                            className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
-                          >
-                            <Pencil className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onOpenStudio(act.id)}
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => onEditActivity(act)}
+                            icon={<Pencil className="h-3 w-3" />}
+                          />
+                          <IconButton
+                            aria-label={t.planner.openStudio}
                             title={t.planner.openStudio}
-                            className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-cyan-300"
-                          >
-                            <Clapperboard className="h-3 w-3" />
-                          </button>
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => onOpenStudio(act.id)}
+                            icon={<Clapperboard className="h-3 w-3" />}
+                            className="hover:text-cyan-300"
+                          />
                         </div>
                       </div>
 
@@ -185,23 +194,26 @@ export function KanbanBoardView({
                 }}
                 className="flex items-center gap-1 border-t border-zinc-800/80 p-2"
               >
-                <input
+                <Input
                   type="text"
+                  size="xs"
                   value={quickTitles[status] ?? ''}
                   onChange={(e) =>
                     setQuickTitles((prev) => ({ ...prev, [status]: e.target.value }))
                   }
                   placeholder={t.planner.kanbanQuickAddPlaceholder}
-                  className="min-w-0 flex-1 rounded border border-zinc-800 bg-zinc-950/80 px-2 py-1 text-[11px] text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+                  className="h-6 min-w-0 flex-1 bg-zinc-950/80"
                 />
-                <button
+                <IconButton
                   type="submit"
-                  disabled={!(quickTitles[status] ?? '').trim()}
+                  aria-label={t.planner.quickAddButton}
                   title={t.planner.quickAddButton}
-                  className="rounded border border-zinc-800 bg-zinc-950 p-1 text-zinc-400 transition-colors hover:border-cyan-500/50 hover:text-cyan-300 disabled:opacity-40"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
+                  variant="outline"
+                  size="xs"
+                  disabled={!(quickTitles[status] ?? '').trim()}
+                  icon={<Plus className="h-3.5 w-3.5" />}
+                  className="hover:border-cyan-500/50 hover:text-cyan-300"
+                />
               </form>
             </div>
           );

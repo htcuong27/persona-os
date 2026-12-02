@@ -21,6 +21,9 @@ export interface CoreTranslations {
     today: string;
     all: string;
     none: string;
+    selectPlaceholder: string;
+    searchPlaceholder: string;
+    noOptions: string;
   };
   nav: Record<WorkspaceTab, { label: string; shortLabel: string; description: string }>;
   multiPersona: {

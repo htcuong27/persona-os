@@ -21,12 +21,20 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ImageLightbox } from '../common/ImageLightbox';
 import { MemoryAndArcsView } from '../memory/MemoryAndArcsView';
 import { IdentityDnaForm } from '../persona/IdentityDnaForm';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  SegmentedControl,
+  type SegmentedOption,
+} from '../ui';
 import { VaultAutoImportModal } from './VaultAutoImportModal';
 import { VaultItemCard } from './VaultItemCard';
 import { VaultItemModal } from './VaultItemModal';
 
 type VaultFilter = 'all' | VaultItemType;
 type VaultViewMode = 'gallery' | 'detail';
+type VaultSubTab = 'assets' | 'memory';
 
 export function MediaVaultView() {
   const persona = usePersonaStore(selectActivePersona);
@@ -125,7 +133,6 @@ export function MediaVaultView() {
     [persona, filter, autoDescribeVaultImage, addVaultItem, addToast, t],
   );
 
-  // Ctrl+V / Cmd+V dán ảnh vào Vault (mặc định ưu tiên hơn Ảnh hồ sơ gốc, trừ khi focus đang ở khu vực Hồ sơ gốc)
   useImagePaste({
     containerRef: vaultSectionRef,
     enabled:
@@ -143,10 +150,43 @@ export function MediaVaultView() {
     },
   });
 
+  const memoryCount = storyArcs.length + continuityEntries.length;
+
+  const subTabOptions = useMemo<SegmentedOption<VaultSubTab>[]>(
+    () => [
+      {
+        value: 'assets',
+        label: t.vaultTabs.assetsAndDna,
+        icon: <UserCheck className="h-3.5 w-3.5" />,
+      },
+      {
+        value: 'memory',
+        label: t.vaultTabs.memoryAndArcs(memoryCount),
+        icon: <BookOpen className="h-3.5 w-3.5" />,
+      },
+    ],
+    [memoryCount, t.vaultTabs],
+  );
+
+  const viewModeOptions = useMemo<SegmentedOption<VaultViewMode>[]>(
+    () => [
+      {
+        value: 'gallery',
+        label: t.vault.viewModeGallery,
+        icon: <LayoutGrid className="h-3 w-3" />,
+      },
+      {
+        value: 'detail',
+        label: t.vault.viewModeDetail,
+        icon: <List className="h-3 w-3" />,
+      },
+    ],
+    [t.vault.viewModeDetail, t.vault.viewModeGallery],
+  );
+
   if (!persona) return null;
 
   const defaultSheetSet = new Set(persona.defaultCharacterSheetIds);
-  const memoryCount = storyArcs.length + continuityEntries.length;
 
   const handleBulkDropFiles = async (e: DragEvent<HTMLElement>) => {
     e.preventDefault();
@@ -160,32 +200,12 @@ export function MediaVaultView() {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <div className="flex shrink-0 items-center gap-2 border-b border-zinc-800/80 bg-zinc-900/50 px-5 py-2">
-        <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-xs">
-          <button
-            type="button"
-            onClick={() => setVaultSubTab('assets')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors ${
-              vaultSubTab === 'assets'
-                ? 'bg-cyan-500 font-semibold text-zinc-950'
-                : 'font-medium text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <UserCheck className="h-3.5 w-3.5" />
-            {t.vaultTabs.assetsAndDna}
-          </button>
-          <button
-            type="button"
-            onClick={() => setVaultSubTab('memory')}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs transition-colors ${
-              vaultSubTab === 'memory'
-                ? 'bg-cyan-500 font-semibold text-zinc-950'
-                : 'font-medium text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <BookOpen className="h-3.5 w-3.5" />
-            {t.vaultTabs.memoryAndArcs(memoryCount)}
-          </button>
-        </div>
+        <SegmentedControl
+          size="sm"
+          value={vaultSubTab}
+          onChange={setVaultSubTab}
+          options={subTabOptions}
+        />
       </div>
 
       {vaultSubTab === 'memory' ? (
@@ -225,61 +245,48 @@ export function MediaVaultView() {
                   {t.vault.heading(vaultItems.length)}
                 </h2>
                 {bulkProgress && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-medium text-cyan-200">
-                    <Loader2 className="h-3 w-3 animate-spin" />
+                  <Badge
+                    variant="cyan"
+                    size="sm"
+                    pill
+                    icon={<Loader2 className="h-3 w-3 animate-spin" />}
+                  >
                     {t.vault.bulkProgress(bulkProgress.done, bulkProgress.total)}
-                  </span>
+                  </Badge>
                 )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex rounded-md border border-zinc-800 bg-zinc-900 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('gallery')}
-                    className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
-                      viewMode === 'gallery'
-                        ? 'bg-zinc-800 text-cyan-300'
-                        : 'text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    <LayoutGrid className="h-3 w-3" />
-                    {t.vault.viewModeGallery}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('detail')}
-                    className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors ${
-                      viewMode === 'detail'
-                        ? 'bg-zinc-800 text-cyan-300'
-                        : 'text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    <List className="h-3 w-3" />
-                    {t.vault.viewModeDetail}
-                  </button>
-                </div>
+                <SegmentedControl
+                  size="xs"
+                  variant="subtle"
+                  value={viewMode}
+                  onChange={setViewMode}
+                  options={viewModeOptions}
+                  className="bg-zinc-900"
+                />
 
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
+                  size="sm"
                   onClick={() => setAutoImportOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
+                  leftIcon={<Sparkles className="h-3.5 w-3.5" />}
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
                   {t.vault.autoImportButton}
-                </button>
+                </Button>
 
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => {
                     setEditingItem(null);
                     setModalOpen(true);
                   }}
-                  className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800 hover:text-zinc-100"
+                  leftIcon={<Plus className="h-3.5 w-3.5" />}
+                  className="bg-zinc-900"
                 >
-                  <Plus className="h-3.5 w-3.5" />
                   {t.vault.manualAddButton}
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -319,32 +326,36 @@ export function MediaVaultView() {
 
             <div className="flex-1 overflow-y-auto p-5">
               {filteredItems.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-800 bg-zinc-900/30 py-16 text-center">
-                  <FolderOpen className="mb-3 h-7 w-7 text-zinc-600" />
-                  <p className="text-sm font-medium text-zinc-300">{t.vault.emptyTitle}</p>
-                  <p className="mt-1 max-w-md text-xs text-zinc-500">{t.vault.pasteHint}</p>
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setAutoImportOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
-                    >
-                      <Sparkles className="h-3.5 w-3.5" />
-                      {t.vault.autoImportButton}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingItem(null);
-                        setModalOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      {t.vault.manualAddButton}
-                    </button>
-                  </div>
-                </div>
+                <EmptyState
+                  className="bg-zinc-900/30 py-16"
+                  icon={<FolderOpen className="h-7 w-7 text-zinc-600" />}
+                  title={<span className="text-sm">{t.vault.emptyTitle}</span>}
+                  description={<span className="inline-block max-w-md">{t.vault.pasteHint}</span>}
+                  action={
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <Button
+                        variant="primary"
+                        size="md"
+                        onClick={() => setAutoImportOpen(true)}
+                        leftIcon={<Sparkles className="h-3.5 w-3.5" />}
+                      >
+                        {t.vault.autoImportButton}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="md"
+                        onClick={() => {
+                          setEditingItem(null);
+                          setModalOpen(true);
+                        }}
+                        leftIcon={<Plus className="h-3.5 w-3.5" />}
+                        className="bg-zinc-900"
+                      >
+                        {t.vault.manualAddButton}
+                      </Button>
+                    </div>
+                  }
+                />
               ) : (
                 <div
                   className={

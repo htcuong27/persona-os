@@ -19,6 +19,9 @@ export const EN_CORE: CoreTranslations = {
     today: 'Today',
     all: 'All',
     none: 'None',
+    selectPlaceholder: 'Select an option...',
+    searchPlaceholder: 'Search...',
+    noOptions: 'No matching options',
   },
   nav: {
     vault: {

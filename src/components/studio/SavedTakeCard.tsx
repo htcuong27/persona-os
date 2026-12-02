@@ -1,11 +1,23 @@
 import { memo, useMemo, useState } from 'react';
-import { BookmarkCheck, Cloud, Eye, Film, Image as ImageIcon, Lock, Plus, Star, Trash2, Zap } from 'lucide-react';
+import {
+  BookmarkCheck,
+  Cloud,
+  Eye,
+  Film,
+  Image as ImageIcon,
+  Lock,
+  Plus,
+  Star,
+  Trash2,
+  Zap,
+} from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { SavedTake } from '../../types/models';
 import { COMPILER_METADATA } from '../../utils/compilers';
 import { formatTimestamp } from '../../utils/format';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { MediaImage } from '../common/MediaImage';
+import { Badge, Button, EmptyState, IconButton } from '../ui';
 
 interface SavedTakeCardProps {
   takes: SavedTake[];
@@ -44,31 +56,33 @@ export const SavedTakeCard = memo(function SavedTakeCard({
 
         <div className="flex items-center gap-1.5">
           {onQuickSaveTake && (
-            <button
-              type="button"
+            <Button
+              variant="accent-subtle"
+              size="xs"
               onClick={onQuickSaveTake}
-              className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-500/25"
+              leftIcon={<Zap className="h-3 w-3" />}
+              className="px-2.5"
             >
-              <Zap className="h-3 w-3" />
               {t.take.quickSaveButton}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            size="xs"
             onClick={onOpenSaveModal}
-            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500"
+            leftIcon={<Plus className="h-3 w-3" />}
+            className="bg-emerald-600 px-2.5 font-medium text-white hover:bg-emerald-500"
           >
-            <Plus className="h-3 w-3" />
             {t.take.addTakeButton}
-          </button>
+          </Button>
         </div>
       </div>
 
       {takes.length === 0 ? (
-        <div className="rounded-md border border-dashed border-zinc-800 bg-zinc-950/60 p-3 text-center">
-          <p className="text-xs font-medium text-zinc-400">{t.take.noTakeYet}</p>
-          <p className="mt-1 text-[11px] leading-relaxed text-zinc-500">{t.take.noTakeHint}</p>
-        </div>
+        <EmptyState
+          compact
+          title={<span className="text-zinc-400">{t.take.noTakeYet}</span>}
+          description={<span className="text-[11px] leading-relaxed">{t.take.noTakeHint}</span>}
+        />
       ) : (
         <div className="space-y-2.5">
           {reversedTakes.map((take, idx) => {
@@ -78,10 +92,11 @@ export const SavedTakeCard = memo(function SavedTakeCard({
             return (
               <div
                 key={take.id}
-                className={`space-y-2 rounded-md border p-3 transition-colors ${isFinal
+                className={`space-y-2 rounded-md border p-3 transition-colors ${
+                  isFinal
                     ? 'border-emerald-500/40 bg-emerald-950/15'
                     : 'border-zinc-800 bg-zinc-950/80'
-                  }`}
+                }`}
               >
                 <div className="flex gap-3">
                   {take.resultThumbnailMediaId ? (
@@ -108,20 +123,16 @@ export const SavedTakeCard = memo(function SavedTakeCard({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-xs font-semibold text-zinc-100">{takeName}</span>
                       {isFinal && (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300 ring-1 ring-emerald-500/40">
-                          <Star className="h-2.5 w-2.5 fill-current" />
+                        <Badge variant="emerald" icon={<Star className="h-2.5 w-2.5 fill-current" />}>
                           {t.take.finalBadge}
-                        </span>
+                        </Badge>
                       )}
                       {take.remoteMediaUrl && (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-blue-500/15 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-blue-300 ring-1 ring-blue-500/35">
-                          <Cloud className="h-2.5 w-2.5" />
+                        <Badge variant="sky" mono icon={<Cloud className="h-2.5 w-2.5" />}>
                           R2
-                        </span>
+                        </Badge>
                       )}
-                      <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono-code text-[10px] text-zinc-300">
-                        {COMPILER_METADATA[take.target].shortLabel}
-                      </span>
+                      <Badge mono>{COMPILER_METADATA[take.target].shortLabel}</Badge>
                       <span className="inline-flex items-center gap-0.5 text-[10px] text-zinc-500">
                         <Lock className="h-2.5 w-2.5" />
                         {take.snapshot.usedVaultItems.length}
@@ -147,53 +158,57 @@ export const SavedTakeCard = memo(function SavedTakeCard({
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
+                    <Button
+                      variant="outline"
+                      size="xs"
                       onClick={() => onOpenSnapshot(take)}
-                      className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-zinc-800"
+                      leftIcon={<Eye className="h-3 w-3 text-cyan-400" />}
+                      className="border-zinc-700 bg-zinc-900 text-zinc-200"
                     >
-                      <Eye className="h-3 w-3 text-cyan-400" />
                       {t.take.viewSnapshotButton}
-                    </button>
+                    </Button>
 
                     {take.mode === 'image' &&
                       take.remoteMediaUrl &&
                       onUseAsRemoteKeyframe &&
                       activeRemoteKeyframeUrl !== take.remoteMediaUrl && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline"
+                          size="xs"
                           onClick={() => {
                             if (take.remoteMediaUrl) {
                               onUseAsRemoteKeyframe(take.remoteMediaUrl);
                             }
                           }}
-                          className="inline-flex items-center gap-1 rounded-md border border-blue-500/35 bg-blue-500/10 px-2 py-1 text-[11px] font-medium text-blue-300 transition-colors hover:bg-blue-500/20"
+                          leftIcon={<ImageIcon className="h-3 w-3" />}
+                          className="border-blue-500/35 bg-blue-500/10 text-blue-300 hover:bg-blue-500/20"
                         >
-                          <ImageIcon className="h-3 w-3" />
                           {t.referenceBoard.useAsVideoFrameButton}
-                        </button>
+                        </Button>
                       )}
 
                     {!isFinal && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="xs"
                         onClick={() => onSetFinalTake(take.id)}
-                        className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/20"
+                        leftIcon={<Star className="h-3 w-3" />}
+                        className="border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20"
                       >
-                        <Star className="h-3 w-3" />
                         {t.take.setFinalButton}
-                      </button>
+                      </Button>
                     )}
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setPendingDeleteId(take.id)}
+                  <IconButton
+                    aria-label={t.take.deleteTakeButton}
                     title={t.take.deleteTakeButton}
-                    className="rounded p-1 text-zinc-500 hover:bg-red-500/15 hover:text-red-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => setPendingDeleteId(take.id)}
+                    icon={<Trash2 className="h-3.5 w-3.5" />}
+                    className="hover:bg-red-500/15 hover:text-red-400"
+                  />
                 </div>
               </div>
             );

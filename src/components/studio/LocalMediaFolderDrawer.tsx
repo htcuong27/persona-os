@@ -16,6 +16,14 @@ import type { LocalMediaFileEntry, LocalMediaKind } from '../../db/localFolderSe
 import type { LocalMediaFolderState } from '../../hooks/useLocalMediaFolder';
 import { useTranslation } from '../../hooks/useTranslation';
 import { formatFileSize } from '../../utils/format';
+import {
+  Button,
+  EmptyState,
+  IconButton,
+  Input,
+  SegmentedControl,
+  type SegmentedOption,
+} from '../ui';
 
 interface LocalMediaFolderDrawerProps {
   open: boolean;
@@ -25,6 +33,8 @@ interface LocalMediaFolderDrawerProps {
   onClose: () => void;
 }
 
+type FolderKindFilter = 'all' | LocalMediaKind;
+
 export function LocalMediaFolderDrawer({
   open,
   folder,
@@ -33,7 +43,7 @@ export function LocalMediaFolderDrawer({
   onClose,
 }: LocalMediaFolderDrawerProps) {
   const { t } = useTranslation();
-  const [kindFilter, setKindFilter] = useState<'all' | LocalMediaKind>('all');
+  const [kindFilter, setKindFilter] = useState<FolderKindFilter>('all');
   const [search, setSearch] = useState('');
   const [previewEntry, setPreviewEntry] = useState<LocalMediaFileEntry | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -76,6 +86,15 @@ export function LocalMediaFolderDrawer({
     });
   }, [folder.files, kindFilter, search]);
 
+  const filterOptions = useMemo<SegmentedOption<FolderKindFilter>[]>(
+    () =>
+      (['all', 'video', 'image'] as const).map((kind) => ({
+        value: kind,
+        label: t.localFolder.filters[kind],
+      })),
+    [t.localFolder.filters],
+  );
+
   if (!open) return null;
 
   const handleFallbackChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -109,28 +128,27 @@ export function LocalMediaFolderDrawer({
             </div>
             <p className="mt-0.5 text-[11px] text-zinc-400">{t.localFolder.drawerSubtitle}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+          <IconButton
             aria-label={t.common.close}
-          >
-            <X className="h-4 w-4" />
-          </button>
+            variant="ghost"
+            size="xs"
+            onClick={onClose}
+            icon={<X className="h-4 w-4" />}
+          />
         </div>
 
         <div className="border-b border-zinc-800/80 bg-zinc-950/60 px-5 py-3">
           {!folder.folderName ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-zinc-400">{t.localFolder.notConnected}</p>
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={handleConnectClick}
-                className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
+                leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
               >
-                <FolderOpen className="h-3.5 w-3.5" />
                 {t.localFolder.connectButton}
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -144,39 +162,46 @@ export function LocalMediaFolderDrawer({
               </div>
               <div className="flex items-center gap-1.5">
                 {folder.needsPermission ? (
-                  <button
-                    type="button"
+                  <Button
+                    size="xs"
                     onClick={() => void folder.grantAndRefresh()}
-                    className="inline-flex items-center gap-1 rounded-md bg-amber-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-amber-500"
+                    leftIcon={<ShieldCheck className="h-3.5 w-3.5" />}
+                    className="bg-amber-600 font-medium text-white hover:bg-amber-500"
                   >
-                    <ShieldCheck className="h-3.5 w-3.5" />
                     {t.localFolder.reauthorizeButton}
-                  </button>
+                  </Button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => void folder.grantAndRefresh()}
+                  <IconButton
+                    aria-label={t.localFolder.refreshButton}
                     title={t.localFolder.refreshButton}
-                    className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 hover:border-zinc-700 hover:text-zinc-100"
-                  >
-                    <RefreshCw className={`h-3.5 w-3.5 ${folder.isScanning ? 'animate-spin' : ''}`} />
-                  </button>
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void folder.grantAndRefresh()}
+                    icon={
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${folder.isScanning ? 'animate-spin' : ''}`}
+                      />
+                    }
+                    className="bg-zinc-900 text-zinc-400"
+                  />
                 )}
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="xs"
                   onClick={handleConnectClick}
-                  className="rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-300 hover:border-zinc-700"
+                  className="bg-zinc-900"
                 >
                   {t.localFolder.changeButton}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void folder.disconnect()}
+                </Button>
+                <IconButton
+                  aria-label={t.localFolder.disconnectButton}
                   title={t.localFolder.disconnectButton}
-                  className="rounded-md border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-400 hover:border-red-500/40 hover:text-red-400"
-                >
-                  <Unlink className="h-3.5 w-3.5" />
-                </button>
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void folder.disconnect()}
+                  icon={<Unlink className="h-3.5 w-3.5" />}
+                  className="bg-zinc-900 text-zinc-400 hover:border-red-500/40 hover:text-red-400"
+                />
               </div>
             </div>
           )}
@@ -203,14 +228,14 @@ export function LocalMediaFolderDrawer({
                 </p>
               </div>
               {hasSelectedShot && (
-                <button
-                  type="button"
+                <Button
+                  size="xs"
                   onClick={() => onAttachToNewTake(previewEntry)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-emerald-500"
+                  leftIcon={<BookmarkPlus className="h-3.5 w-3.5" />}
+                  className="bg-emerald-600 font-medium text-white hover:bg-emerald-500"
                 >
-                  <BookmarkPlus className="h-3.5 w-3.5" />
                   {t.localFolder.attachToTakeButton}
-                </button>
+                </Button>
               )}
             </div>
 
@@ -235,44 +260,38 @@ export function LocalMediaFolderDrawer({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/70 px-5 py-2.5">
-          <div className="inline-flex rounded-md border border-zinc-800 bg-zinc-950 p-0.5 text-[11px]">
-            {(['all', 'video', 'image'] as const).map((kind) => (
-              <button
-                key={kind}
-                type="button"
-                onClick={() => setKindFilter(kind)}
-                className={`rounded px-2 py-0.5 font-medium transition-colors ${
-                  kindFilter === kind
-                    ? 'bg-cyan-500 font-semibold text-zinc-950'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {t.localFolder.filters[kind]}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            size="xs"
+            value={kindFilter}
+            onChange={setKindFilter}
+            options={filterOptions}
+          />
 
           <div className="relative flex-1 sm:max-w-[200px]">
             <Search className="pointer-events-none absolute top-1/2 left-2 h-3 w-3 -translate-y-1/2 text-zinc-500" />
-            <input
+            <Input
               type="text"
+              size="xs"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t.localFolder.searchPlaceholder}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 py-1 pr-2 pl-7 text-[11px] text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+              className="pl-7"
             />
           </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4">
           {filteredFiles.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-800 py-12 text-center">
-              <FolderOpen className="mb-2 h-6 w-6 text-zinc-600" />
-              <p className="text-xs font-medium text-zinc-400">{t.localFolder.emptyListTitle}</p>
-              <p className="mt-1 max-w-xs text-[11px] text-zinc-500">
-                {t.localFolder.emptyListHint}
-              </p>
-            </div>
+            <EmptyState
+              className="bg-transparent py-12"
+              icon={<FolderOpen className="h-6 w-6 text-zinc-600" />}
+              title={<span className="text-zinc-400">{t.localFolder.emptyListTitle}</span>}
+              description={
+                <span className="inline-block max-w-xs text-[11px]">
+                  {t.localFolder.emptyListHint}
+                </span>
+              }
+            />
           ) : (
             <div className="space-y-1.5">
               {hasSelectedShot && (
@@ -311,16 +330,17 @@ export function LocalMediaFolderDrawer({
                     </div>
 
                     {hasSelectedShot && (
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="xs"
                         onClick={(e) => {
                           e.stopPropagation();
                           onAttachToNewTake(entry);
                         }}
-                        className="shrink-0 rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+                        className="h-6 border-emerald-500/40 bg-emerald-500/10 px-2 text-[10px] text-emerald-300 hover:bg-emerald-500/20"
                       >
                         {t.localFolder.useForTake}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 );

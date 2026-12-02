@@ -3,6 +3,7 @@ import { Cloud, Download, FolderOpen, Upload } from 'lucide-react';
 import { useLocalMediaFolder } from '../../hooks/useLocalMediaFolder';
 import { useTranslation } from '../../hooks/useTranslation';
 import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStore';
+import { Button } from '../ui';
 
 export function SettingsDataSection() {
   const persona = usePersonaStore(selectActivePersona);
@@ -100,17 +101,17 @@ export function SettingsDataSection() {
                 : t.v3.sync.topBarRemote}
           </p>
         </div>
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="accent-subtle"
+          leftIcon={<Cloud className="h-3.5 w-3.5" />}
           onClick={() => {
             closeSettingsModal();
             setCloudSyncModalOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-200 transition-colors hover:bg-cyan-400/25"
         >
-          <Cloud className="h-3.5 w-3.5" />
           {t.settings.openCloudSyncButton}
-        </button>
+        </Button>
       </section>
 
       <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
@@ -120,23 +121,23 @@ export function SettingsDataSection() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {persona && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="primary"
+              leftIcon={<Download className="h-3.5 w-3.5" />}
               onClick={() => void handleExport()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
             >
-              <Download className="h-3.5 w-3.5" />
               {t.topBar.export}
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="secondary"
+            leftIcon={<Upload className="h-3.5 w-3.5" />}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
           >
-            <Upload className="h-3.5 w-3.5" />
             {t.topBar.import}
-          </button>
+          </Button>
           <input
             ref={fileInputRef}
             type="file"
@@ -158,22 +159,22 @@ export function SettingsDataSection() {
             : t.settings.localFolderDisconnected}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="secondary"
+            leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
             onClick={() => void localFolder.connectDirectory()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
           >
-            <FolderOpen className="h-3.5 w-3.5" />
             {localFolder.folderName ? t.localFolder.changeButton : t.localFolder.connectButton}
-          </button>
+          </Button>
           {localFolder.folderName && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="danger-outline"
               onClick={() => void localFolder.disconnect()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs font-medium text-zinc-400 hover:border-red-500/40 hover:text-red-300"
             >
               {t.localFolder.disconnectButton}
-            </button>
+            </Button>
           )}
         </div>
       </section>

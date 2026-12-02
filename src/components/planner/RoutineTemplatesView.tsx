@@ -5,6 +5,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { RoutineTemplate, StoryArc, VaultItem } from '../../types/models';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Button, EmptyState, IconButton } from '../ui';
 import { RoutineTemplateModal } from './RoutineTemplateModal';
 
 interface RoutineTemplatesViewProps {
@@ -46,38 +47,38 @@ export function RoutineTemplatesView({
 
         <div className="flex flex-wrap items-center gap-2">
           {routineTemplates.length > 0 && (
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="accent-subtle"
+              leftIcon={<CalendarPlus className="h-3.5 w-3.5" />}
               onClick={() => void applyRoutineTemplatesToWeek(selectedDate)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-200 transition-colors hover:bg-cyan-400/25"
             >
-              <CalendarPlus className="h-3.5 w-3.5" />
               {t.planner.applyRoutinesWeek}
-            </button>
+            </Button>
           )}
 
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="primary"
+            leftIcon={<Plus className="h-3.5 w-3.5" />}
             onClick={() => {
               setEditingTemplate(null);
               setModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
           >
-            <Plus className="h-3.5 w-3.5" />
             {t.planner.addRoutineButton}
-          </button>
+          </Button>
         </div>
       </div>
 
       {routineTemplates.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-800 bg-zinc-900/30 py-14 text-center">
-          <Repeat className="mb-2.5 h-6 w-6 text-zinc-600" />
-          <p className="text-xs font-medium text-zinc-300">{t.planner.emptyRoutinesTitle}</p>
-          <p className="mt-1 max-w-md text-[11px] text-zinc-500">
-            {t.planner.emptyRoutinesDescription}
-          </p>
-        </div>
+        <EmptyState
+          compact
+          icon={<Repeat className="h-6 w-6 text-zinc-600" />}
+          title={t.planner.emptyRoutinesTitle}
+          description={t.planner.emptyRoutinesDescription}
+          className="py-14"
+        />
       ) : (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {routineTemplates.map((tpl) => {
@@ -119,38 +120,39 @@ export function RoutineTemplatesView({
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
+                    <Button
+                      size="xs"
+                      variant={tpl.isActive ? 'accent-subtle' : 'secondary'}
                       onClick={() =>
                         void updateRoutineTemplate(tpl.id, { isActive: !tpl.isActive })
                       }
-                      className={`rounded-md border px-2 py-1 text-[10px] font-medium transition-colors ${
+                      className={
                         tpl.isActive
-                          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                          ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
                           : 'border-zinc-700 bg-zinc-900 text-zinc-400'
-                      }`}
+                      }
                     >
                       {tpl.isActive ? t.planner.routineActive : t.planner.routinePaused}
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <IconButton
+                      aria-label={t.common.edit}
+                      title={t.common.edit}
+                      size="xs"
+                      variant="ghost"
                       onClick={() => {
                         setEditingTemplate(tpl);
                         setModalOpen(true);
                       }}
-                      title={t.common.edit}
-                      className="rounded p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete(tpl)}
+                      icon={<Pencil className="h-3.5 w-3.5" />}
+                    />
+                    <IconButton
+                      aria-label={t.common.delete}
                       title={t.common.delete}
-                      className="rounded p-1.5 text-zinc-400 hover:bg-red-500/15 hover:text-red-400"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                      size="xs"
+                      variant="danger"
+                      onClick={() => setPendingDelete(tpl)}
+                      icon={<Trash2 className="h-3.5 w-3.5" />}
+                    />
                   </div>
                 </div>
 
@@ -186,14 +188,15 @@ export function RoutineTemplatesView({
                 )}
 
                 <div className="mt-3 flex justify-end border-t border-zinc-800/70 pt-2.5">
-                  <button
-                    type="button"
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    leftIcon={<CalendarPlus className="h-3 w-3 text-cyan-400" />}
                     onClick={() => void applyRoutineTemplateToDate(tpl.id, selectedDate)}
-                    className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-950 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:border-cyan-500/50 hover:text-cyan-200"
+                    className="bg-zinc-950 hover:border-cyan-500/50 hover:text-cyan-200"
                   >
-                    <CalendarPlus className="h-3 w-3 text-cyan-400" />
                     {t.planner.applyRoutineToSelectedDate(selectedDate)}
-                  </button>
+                  </Button>
                 </div>
               </article>
             );

@@ -5,7 +5,6 @@ import {
   ChevronRight,
   ChevronUp,
   Dna,
-  Loader2,
   Sparkles,
   Wand2,
 } from 'lucide-react';
@@ -16,6 +15,7 @@ import type { IdentityDNA } from '../../types/models';
 import { ImageLightbox } from '../common/ImageLightbox';
 import { ImageUploader } from '../common/ImageUploader';
 import { MediaImage } from '../common/MediaImage';
+import { Button, FormField, IconButton, Input, Textarea } from '../ui';
 
 const DNA_FIELDS: Array<{ key: keyof IdentityDNA; multiline?: boolean }> = [
   { key: 'ageRange' },
@@ -178,15 +178,16 @@ export function IdentityDnaForm() {
   if (isCollapsed) {
     return (
       <aside className="flex shrink-0 items-center justify-between gap-2 border-b border-zinc-800/80 bg-zinc-900/40 px-3 py-2 lg:w-14 lg:flex-col lg:justify-start lg:border-r lg:border-b-0 lg:px-2 lg:py-3">
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="xs"
           onClick={() => setIsCollapsed(false)}
           title={t.persona.expandProfileToggle}
-          className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-300 transition-colors hover:border-cyan-500/50 hover:text-cyan-300"
+          leftIcon={<ChevronRight className="h-4 w-4" />}
+          className="px-1.5 text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-300"
         >
-          <ChevronRight className="h-4 w-4" />
           <span className="text-xs font-medium lg:hidden">{persona.name}</span>
-        </button>
+        </Button>
 
         {bestImageMediaId && (
           <button
@@ -231,14 +232,14 @@ export function IdentityDnaForm() {
             {isUploading && (
               <span className="text-[10px] text-zinc-400">{t.inspector.compressingImage}</span>
             )}
-            <button
-              type="button"
-              onClick={() => setIsCollapsed(true)}
+            <IconButton
+              aria-label={t.persona.compactProfileToggle}
               title={t.persona.compactProfileToggle}
-              className="rounded p-1 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
+              variant="ghost"
+              size="xs"
+              onClick={() => setIsCollapsed(true)}
+              icon={<ChevronLeft className="h-4 w-4" />}
+            />
           </div>
         </div>
 
@@ -253,72 +254,61 @@ export function IdentityDnaForm() {
           onClear={() => void updatePersona({ avatarMediaId: undefined })}
         />
 
-        {/* 1-click AI DNA extraction from Avatar or Character Sheet */}
-        <button
-          type="button"
-          disabled={isExtractingDna}
+        <Button
+          variant="accent-subtle"
+          size="xs"
+          fullWidth
+          loading={isExtractingDna}
           onClick={() => void handleAiFillFromStoredImage()}
-          className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/12 px-3 py-1.5 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-500/20 disabled:opacity-50"
+          leftIcon={<Sparkles className="h-3.5 w-3.5" />}
+          className="h-8"
         >
-          {isExtractingDna ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Sparkles className="h-3.5 w-3.5" />
-          )}
           {isExtractingDna ? t.persona.aiFillFromAvatarLoading : t.persona.aiSyncFromImagesButton}
-        </button>
+        </Button>
 
-        {/* 1-line Quick Prompt to reduce manual typing */}
         <form onSubmit={(e) => void handleQuickPromptSubmit(e)} className="space-y-1.5">
           <div className="flex gap-1.5">
-            <input
+            <Input
               type="text"
+              size="xs"
               value={quickPrompt}
               onChange={(e) => setQuickPrompt(e.target.value)}
               placeholder={t.persona.quickPromptPlaceholder}
-              className="min-w-0 flex-1 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] text-zinc-100 placeholder-zinc-500 focus:border-cyan-500 focus:outline-none"
+              className="min-w-0 flex-1 placeholder-zinc-500"
             />
-            <button
+            <Button
               type="submit"
-              disabled={isApplyingPrompt || !quickPrompt.trim()}
-              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-zinc-800 px-2.5 py-1.5 text-[11px] font-medium text-cyan-300 transition-colors hover:bg-zinc-700 disabled:opacity-45"
+              variant="secondary"
+              size="xs"
+              loading={isApplyingPrompt}
+              disabled={!quickPrompt.trim()}
+              leftIcon={<Wand2 className="h-3 w-3" />}
+              className="border-0 text-cyan-300"
             >
-              {isApplyingPrompt ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : (
-                <Wand2 className="h-3 w-3" />
-              )}
               {isApplyingPrompt ? t.persona.quickPromptLoading : t.persona.quickPromptButton}
-            </button>
+            </Button>
           </div>
         </form>
 
         <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-              {t.persona.nameLabel}
-            </label>
-            <input
+          <FormField label={t.persona.nameLabel} compact>
+            <Input
               type="text"
+              size="sm"
               value={persona.name}
               onChange={(e) => void updatePersona({ name: e.target.value })}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
             />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-              {t.persona.nicheLabel}
-            </label>
-            <input
+          </FormField>
+          <FormField label={t.persona.nicheLabel} compact>
+            <Input
               type="text"
+              size="sm"
               value={persona.niche}
               onChange={(e) => void updatePersona({ niche: e.target.value })}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
             />
-          </div>
+          </FormField>
         </div>
 
-        {/* Quick Niche Chips */}
         <div className="flex flex-wrap gap-1">
           {t.persona.nichePresets.map((preset) => (
             <button
@@ -341,23 +331,21 @@ export function IdentityDnaForm() {
             <h3 className="text-xs font-semibold tracking-wider text-zinc-200 uppercase">
               {t.persona.identityHeading}
             </h3>
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="xs"
               onClick={() => setIsDnaExpanded((prev) => !prev)}
-              className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] font-medium text-cyan-300 transition-colors hover:border-cyan-500/50"
-            >
-              {isDnaExpanded ? (
-                <>
+              leftIcon={
+                isDnaExpanded ? (
                   <ChevronUp className="h-3 w-3" />
-                  {t.persona.collapseDnaButton}
-                </>
-              ) : (
-                <>
+                ) : (
                   <ChevronDown className="h-3 w-3" />
-                  {t.persona.expandDnaButton}
-                </>
-              )}
-            </button>
+                )
+              }
+              className="text-cyan-300 hover:border-cyan-500/50"
+            >
+              {isDnaExpanded ? t.persona.collapseDnaButton : t.persona.expandDnaButton}
+            </Button>
           </div>
 
           {!isDnaExpanded ? (
@@ -366,40 +354,38 @@ export function IdentityDnaForm() {
             </p>
           ) : (
             <div className="mt-3 space-y-3">
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-                  {t.persona.bioLabel}
-                </label>
-                <textarea
+              <FormField label={t.persona.bioLabel} compact>
+                <Textarea
                   rows={2}
+                  size="sm"
                   value={persona.bio}
                   onChange={(e) => void updatePersona({ bio: e.target.value })}
-                  className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs leading-relaxed text-zinc-100 focus:border-cyan-500 focus:outline-none"
+                  className="leading-relaxed"
                 />
-              </div>
+              </FormField>
 
               {DNA_FIELDS.map(({ key, multiline }) => (
                 <div key={key}>
-                  <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-                    {t.persona[key]}
-                  </label>
-                  {multiline ? (
-                    <textarea
-                      rows={2}
-                      value={persona.identity[key]}
-                      onChange={(e) => void updateIdentity({ [key]: e.target.value })}
-                      placeholder={t.persona.placeholders[key]}
-                      className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
-                    />
-                  ) : (
-                    <input
-                      type="text"
-                      value={persona.identity[key]}
-                      onChange={(e) => void updateIdentity({ [key]: e.target.value })}
-                      placeholder={t.persona.placeholders[key]}
-                      className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
-                    />
-                  )}
+                  <FormField label={t.persona[key]} compact>
+                    {multiline ? (
+                      <Textarea
+                        rows={2}
+                        size="sm"
+                        value={persona.identity[key]}
+                        onChange={(e) => void updateIdentity({ [key]: e.target.value })}
+                        placeholder={t.persona.placeholders[key]}
+                        className="leading-relaxed"
+                      />
+                    ) : (
+                      <Input
+                        type="text"
+                        size="sm"
+                        value={persona.identity[key]}
+                        onChange={(e) => void updateIdentity({ [key]: e.target.value })}
+                        placeholder={t.persona.placeholders[key]}
+                      />
+                    )}
+                  </FormField>
                   {key === 'personality' && (
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {t.persona.personalityPresets.map((preset) => (

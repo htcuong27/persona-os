@@ -10,6 +10,7 @@ import type {
   RenderProviderKind,
 } from '../../types/models';
 import { computePerformanceFeedback } from '../../utils/automation/feedbackAnalyzer';
+import { FormField, Input, Select, type SelectOption } from '../ui';
 
 const MODES: AutomationAutonomyMode[] = ['assist', 'semi-auto', 'full-autopilot'];
 
@@ -39,6 +40,15 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
   const feedback = useMemo(
     () => computePerformanceFeedback(activities, storyArcs, vaultItems),
     [activities, storyArcs, vaultItems],
+  );
+
+  const providerOptions = useMemo<SelectOption<RenderProviderKind>[]>(
+    () =>
+      PROVIDERS.map((p) => ({
+        value: p,
+        label: t.automation.providers[p],
+      })),
+    [t.automation.providers],
   );
 
   const toggleGate = (gate: ApprovalGateKind) => {
@@ -95,24 +105,23 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
         </div>
 
         <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="space-y-1 text-xs">
-            <span className="text-zinc-400">{t.automation.control.lookaheadLabel}</span>
-            <input
+          <FormField label={t.automation.control.lookaheadLabel} compact>
+            <Input
               type="number"
+              size="sm"
               min={1}
               max={14}
               value={config.lookaheadDays}
               onChange={(e) =>
                 onUpdate({ lookaheadDays: Math.max(1, Math.min(14, Number(e.target.value) || 7)) })
               }
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
             />
-          </label>
+          </FormField>
 
-          <label className="space-y-1 text-xs">
-            <span className="text-zinc-400">{t.automation.control.dailyQuotaLabel}</span>
-            <input
+          <FormField label={t.automation.control.dailyQuotaLabel} compact>
+            <Input
               type="number"
+              size="sm"
               min={1}
               max={500}
               value={config.maxDailyGenerations}
@@ -121,43 +130,28 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
                   maxDailyGenerations: Math.max(1, Math.min(500, Number(e.target.value) || 20)),
                 })
               }
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
             />
-          </label>
+          </FormField>
 
-          <label className="space-y-1 text-xs">
-            <span className="text-zinc-400">{t.automation.control.imageProviderLabel}</span>
-            <select
+          <FormField label={t.automation.control.imageProviderLabel} compact>
+            <Select
+              size="sm"
               value={config.imageRenderProvider}
-              onChange={(e) =>
-                onUpdate({ imageRenderProvider: e.target.value as RenderProviderKind })
-              }
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-            >
-              {PROVIDERS.map((p) => (
-                <option key={p} value={p}>
-                  {t.automation.providers[p]}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(imageRenderProvider) => onUpdate({ imageRenderProvider })}
+              options={providerOptions}
+              aria-label={t.automation.control.imageProviderLabel}
+            />
+          </FormField>
 
-          <label className="space-y-1 text-xs">
-            <span className="text-zinc-400">{t.automation.control.videoProviderLabel}</span>
-            <select
+          <FormField label={t.automation.control.videoProviderLabel} compact>
+            <Select
+              size="sm"
               value={config.videoRenderProvider}
-              onChange={(e) =>
-                onUpdate({ videoRenderProvider: e.target.value as RenderProviderKind })
-              }
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-            >
-              {PROVIDERS.map((p) => (
-                <option key={p} value={p}>
-                  {t.automation.providers[p]}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(videoRenderProvider) => onUpdate({ videoRenderProvider })}
+              options={providerOptions}
+              aria-label={t.automation.control.videoProviderLabel}
+            />
+          </FormField>
         </div>
       </section>
 
@@ -227,8 +221,10 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
                   className="flex items-center justify-between gap-2 rounded-lg border border-zinc-800/70 bg-zinc-950/60 px-3 py-2 text-xs"
                 >
                   <span className="text-zinc-300">{t.publishing.platforms[platform]}</span>
-                  <input
+                  <Input
                     type="time"
+                    size="xs"
+                    mono
                     value={config.preferredPublishTimes[platform]}
                     onChange={(e) =>
                       onUpdate({
@@ -238,7 +234,7 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
                         },
                       })
                     }
-                    className="rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-100 focus:border-cyan-500 focus:outline-none"
+                    className="h-6 w-auto border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px]"
                   />
                 </label>
               ))}

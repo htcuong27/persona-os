@@ -4,6 +4,7 @@ import { ArrowRight, Clapperboard, ImagePlus, Plus, Trash2, X } from 'lucide-rea
 import { useTranslation } from '../../hooks/useTranslation';
 import type { StoryArcGraphNode, VaultItem } from '../../types/models';
 import { MediaImage } from '../common/MediaImage';
+import { Button, IconButton, Input, Textarea } from '../ui';
 
 export interface SceneNodeData extends Record<string, unknown> {
   scene: StoryArcGraphNode;
@@ -48,29 +49,30 @@ export const SceneFlowNode = memo(function SceneFlowNode({ data }: NodeProps<Sce
         className="!h-3 !w-3 !border-2 !border-zinc-950 !bg-cyan-400"
       />
 
-      {/* Reference Images Strip */}
       <div className="border-b border-zinc-800/90 bg-zinc-950/70 p-2.5">
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <span className="text-[10px] font-medium tracking-wider text-zinc-400 uppercase">
             Reference ({attachedItems.length})
           </span>
           <div className="nodrag flex items-center gap-1">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="xs"
               onClick={() => setPickerOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1 rounded border border-zinc-700/80 bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium text-cyan-300 transition-colors hover:border-cyan-500/60 hover:bg-zinc-800"
+              leftIcon={<ImagePlus className="h-3 w-3" />}
+              className="h-6 border-zinc-700/80 bg-zinc-900 px-1.5 text-[10px] text-cyan-300 hover:border-cyan-500/60"
             >
-              <ImagePlus className="h-3 w-3" />
               {t.memory.flowAttachRefButton}
-            </button>
-            <button
-              type="button"
-              onClick={() => data.onDeleteScene(data.scene.id)}
+            </Button>
+            <IconButton
+              aria-label={t.memory.flowDeleteNode}
               title={t.memory.flowDeleteNode}
-              className="rounded p-0.5 text-zinc-500 transition-colors hover:bg-red-500/15 hover:text-red-400"
-            >
-              <Trash2 className="h-3 w-3" />
-            </button>
+              variant="ghost"
+              size="xs"
+              onClick={() => data.onDeleteScene(data.scene.id)}
+              icon={<Trash2 className="h-3 w-3" />}
+              className="h-5 w-5 text-zinc-500 hover:bg-red-500/15 hover:text-red-400"
+            />
           </div>
         </div>
 
@@ -100,6 +102,7 @@ export const SceneFlowNode = memo(function SceneFlowNode({ data }: NodeProps<Sce
                 <button
                   type="button"
                   onClick={() => toggleVaultItem(item.id)}
+                  aria-label={t.common.remove}
                   className="absolute top-0.5 right-0.5 rounded-full bg-black/75 p-0.5 text-zinc-300 opacity-0 transition-opacity group-hover:opacity-100 hover:text-red-400"
                 >
                   <X className="h-2.5 w-2.5" />
@@ -148,44 +151,46 @@ export const SceneFlowNode = memo(function SceneFlowNode({ data }: NodeProps<Sce
         )}
       </div>
 
-      {/* Title & Note */}
       <div className="nodrag space-y-2 p-2.5">
-        <input
+        <Input
           type="text"
+          size="xs"
           value={data.scene.title}
           onChange={(e) => data.onUpdateScene(data.scene.id, { title: e.target.value })}
           placeholder={t.memory.flowSceneTitlePlaceholder}
-          className="w-full rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-xs font-semibold text-zinc-100 placeholder-zinc-500 focus:border-cyan-500 focus:outline-none"
+          className="nodrag h-7 font-semibold placeholder-zinc-500"
         />
-        <textarea
+        <Textarea
           rows={2}
+          size="sm"
           value={data.scene.note ?? ''}
           onChange={(e) => data.onUpdateScene(data.scene.id, { note: e.target.value })}
           placeholder={t.memory.flowSceneNotePlaceholder}
-          className="w-full resize-none rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] leading-relaxed text-zinc-300 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+          className="nodrag nowheel px-2 py-1 text-[11px] leading-relaxed text-zinc-300"
         />
       </div>
 
-      {/* Footer Actions */}
       <div className="nodrag flex items-center justify-between gap-1.5 border-t border-zinc-800/80 px-2.5 py-2">
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="xs"
           onClick={() => data.onOpenOrCreateActivity(data.scene.id)}
-          className="inline-flex items-center gap-1 rounded border border-zinc-700/80 bg-zinc-950 px-2 py-1 text-[10px] font-medium text-zinc-200 transition-colors hover:border-cyan-500/50 hover:text-cyan-300"
+          leftIcon={<Clapperboard className="h-3 w-3" />}
+          className="h-6 border-zinc-700/80 px-2 text-[10px] text-zinc-200 hover:border-cyan-500/50 hover:text-cyan-300"
         >
-          <Clapperboard className="h-3 w-3" />
           {data.hasLinkedActivity ? t.memory.flowOpenStudio : t.memory.flowCreateActivity}
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="xs"
           onClick={() => data.onAddNextScene(data.scene.id)}
-          className="inline-flex items-center gap-1 rounded bg-cyan-500 px-2 py-1 text-[10px] font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
+          leftIcon={<Plus className="h-3 w-3" />}
+          rightIcon={<ArrowRight className="h-2.5 w-2.5" />}
+          className="h-6 px-2 text-[10px]"
         >
-          <Plus className="h-3 w-3" />
           {t.memory.flowNextSceneButton}
-          <ArrowRight className="h-2.5 w-2.5" />
-        </button>
+        </Button>
       </div>
     </div>
   );

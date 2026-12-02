@@ -20,6 +20,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import type { ActiveCompiledPrompt } from '../inspector/DualPromptCompilerPanel';
 import { ShotCardGrid } from '../storyboard/ShotCardGrid';
 import { ShotRowList } from '../storyboard/ShotRowList';
+import { Badge, Button, EmptyState, Input } from '../ui';
 import { ActiveReferenceBoard } from './ActiveReferenceBoard';
 import { LocalMediaFolderDrawer } from './LocalMediaFolderDrawer';
 import { ReferencePinPopover } from './ReferencePinPopover';
@@ -192,14 +193,15 @@ export function StudioView() {
         <Clapperboard className="mb-3 h-8 w-8 text-zinc-600" />
         <h2 className="text-sm font-semibold text-zinc-200">{t.studio.noActivityTitle}</h2>
         <p className="mt-1 max-w-md text-xs text-zinc-500">{t.studio.noActivityDescription}</p>
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="md"
           onClick={handleBackToPlanner}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
+          leftIcon={<ArrowLeft className="h-3.5 w-3.5" />}
+          className="mt-4"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
           {t.studio.backToPlanner}
-        </button>
+        </Button>
       </main>
     );
   }
@@ -262,37 +264,41 @@ export function StudioView() {
                   <h2 className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
                     {t.referenceBoard.storyboardHeading}
                   </h2>
-                  <span className="rounded bg-zinc-900 px-1.5 py-0.5 font-mono-code text-[10px] text-zinc-400 ring-1 ring-zinc-800">
+                  <Badge mono className="bg-zinc-900 text-zinc-400">
                     {activity.shots.length}
-                  </span>
+                  </Badge>
                 </div>
 
                 <div className="flex min-w-[200px] flex-1 items-center gap-1.5 rounded-md border border-zinc-800/80 bg-zinc-900/50 px-2.5 py-1 md:max-w-sm">
                   <BookOpen className="h-3 w-3 shrink-0 text-amber-400" />
-                  <input
+                  <Input
                     type="text"
+                    size="xs"
                     value={activity.continuityNote}
                     onChange={(e) => void updateContinuityNote(activity.id, e.target.value)}
                     placeholder={t.studio.continuityPlaceholder}
-                    className="w-full bg-transparent text-[11px] text-zinc-200 placeholder-zinc-600 focus:outline-none"
+                    className="h-auto border-0 bg-transparent px-0 text-[11px] text-zinc-200"
                   />
                 </div>
               </div>
 
               {activity.shots.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-800 bg-zinc-900/30 py-16 text-center">
-                  <Clapperboard className="mb-3 h-7 w-7 text-zinc-600" />
-                  <p className="text-sm font-medium text-zinc-300">{t.studio.emptyShotsTitle}</p>
-                  <p className="mt-1 text-xs text-zinc-500">{t.studio.emptyShotsDescription}</p>
-                  <button
-                    type="button"
-                    onClick={() => void addShot(activity.id, 'hook')}
-                    className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    {t.studio.addShot}
-                  </button>
-                </div>
+                <EmptyState
+                  className="rounded-xl bg-zinc-900/30 py-16"
+                  icon={<Clapperboard className="h-7 w-7 text-zinc-600" />}
+                  title={<span className="text-sm">{t.studio.emptyShotsTitle}</span>}
+                  description={t.studio.emptyShotsDescription}
+                  action={
+                    <Button
+                      variant="primary"
+                      size="md"
+                      onClick={() => void addShot(activity.id, 'hook')}
+                      leftIcon={<Plus className="h-3.5 w-3.5" />}
+                    >
+                      {t.studio.addShot}
+                    </Button>
+                  }
+                />
               ) : viewMode === 'grid' ? (
                 <div
                   className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${

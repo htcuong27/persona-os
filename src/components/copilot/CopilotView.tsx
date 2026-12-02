@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarPlus, Film, Loader2, Settings2, Share2, Sparkles, X } from 'lucide-react';
+import { CalendarPlus, Film, Settings2, Share2, Sparkles, X } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStore';
 import type {
@@ -9,6 +9,7 @@ import type {
   CopilotSuggestionKind,
 } from '../../types/models';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Badge, Button, EmptyState, IconButton, Textarea } from '../ui';
 import { CopilotRunCard } from './CopilotRunCard';
 import { CopilotSettingsPanel } from './CopilotSettingsPanel';
 
@@ -105,28 +106,23 @@ export function CopilotView({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <Button
+            variant={settingsOpen ? 'accent-subtle' : 'outline'}
+            size="sm"
             onClick={() => setSettingsOpen((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
-              settingsOpen
-                ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
-                : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700'
-            }`}
+            leftIcon={<Settings2 className="h-3.5 w-3.5" />}
           >
-            <Settings2 className="h-3.5 w-3.5" />
-            <span>{t.v3.copilot.providers[copilotSettings.provider]}</span>
-          </button>
+            {t.v3.copilot.providers[copilotSettings.provider]}
+          </Button>
 
           {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
+            <IconButton
               aria-label={t.common.close}
-              className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-            >
-              <X className="h-4 w-4" />
-            </button>
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              icon={<X className="h-4 w-4" />}
+            />
           )}
         </div>
       </div>
@@ -137,18 +133,18 @@ export function CopilotView({
         }`}
       >
         <span className="font-medium text-zinc-500">{t.v3.copilot.contextLoaded}:</span>
-        <span className="rounded bg-zinc-900 px-2 py-0.5 ring-1 ring-zinc-800">
+        <Badge size="sm" className="bg-zinc-900 text-zinc-300">
           DNA: {persona?.name}
-        </span>
-        <span className="rounded bg-zinc-900 px-2 py-0.5 ring-1 ring-zinc-800">
+        </Badge>
+        <Badge size="sm" className="bg-zinc-900 text-zinc-300">
           {t.v3.copilot.contextArcs(activeArcCount)}
-        </span>
-        <span className="rounded bg-zinc-900 px-2 py-0.5 ring-1 ring-zinc-800">
+        </Badge>
+        <Badge size="sm" className="bg-zinc-900 text-zinc-300">
           {t.v3.copilot.contextMemories(memoryCount)}
-        </span>
-        <span className="rounded bg-zinc-900 px-2 py-0.5 ring-1 ring-zinc-800">
+        </Badge>
+        <Badge size="sm" className="bg-zinc-900 text-zinc-300">
           {t.v3.copilot.contextVault(vaultItems.length)}
-        </span>
+        </Badge>
       </div>
 
       <div className={`min-h-0 flex-1 overflow-y-auto ${compact ? 'p-4' : 'p-6'}`}>
@@ -184,38 +180,34 @@ export function CopilotView({
             </div>
 
             <div className="space-y-2">
-              <textarea
+              <Textarea
                 rows={3}
                 value={promptInput}
                 onChange={(e) => setPromptInput(e.target.value)}
                 placeholder={t.v3.copilot.promptPlaceholder}
-                className="w-full resize-none rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
               <div className="flex items-center justify-between gap-3">
                 <span className="text-[11px] text-zinc-500">{t.v3.copilot.memoryAutoInjectHint}</span>
-                <button
-                  type="button"
-                  disabled={isGenerating}
+                <Button
+                  variant="primary"
+                  size="md"
+                  loading={isGenerating}
                   onClick={() => void handleGenerate()}
-                  className="inline-flex items-center gap-2 rounded-md bg-cyan-500 px-4 py-2 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400 disabled:opacity-50"
+                  leftIcon={<Sparkles className="h-3.5 w-3.5" />}
                 >
-                  {isGenerating ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
-                  )}
                   {isGenerating ? t.v3.copilot.generating : t.v3.copilot.generateButton}
-                </button>
+                </Button>
               </div>
             </div>
           </section>
 
           {copilotRuns.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-zinc-800 py-14 text-center">
-              <Sparkles className="mx-auto h-7 w-7 text-zinc-700" />
-              <p className="mt-3 text-sm font-medium text-zinc-300">{t.v3.copilot.emptyTitle}</p>
-              <p className="mt-1 text-xs text-zinc-500">{t.v3.copilot.emptyDesc}</p>
-            </div>
+            <EmptyState
+              className="rounded-xl bg-transparent py-14"
+              icon={<Sparkles className="h-7 w-7 text-zinc-700" />}
+              title={<span className="text-sm">{t.v3.copilot.emptyTitle}</span>}
+              description={t.v3.copilot.emptyDesc}
+            />
           ) : (
             <div className="space-y-5">
               {copilotRuns.map((run) => (

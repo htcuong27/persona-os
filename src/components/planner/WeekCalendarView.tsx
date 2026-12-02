@@ -4,6 +4,7 @@ import { STORY_ARC_COLOR_STYLES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Activity, StoryArc } from '../../types/models';
 import { getTodayDateString, getWeekDates, getWeekdayOfDate } from '../../utils/format';
+import { Button, IconButton } from '../ui';
 
 interface WeekCalendarViewProps {
   selectedDate: string;
@@ -60,14 +61,14 @@ export function WeekCalendarView({
         </span>
 
         {hasActiveRoutines && (
-          <button
-            type="button"
+          <Button
+            size="xs"
+            variant="accent-subtle"
+            leftIcon={<Repeat className="h-3.5 w-3.5" />}
             onClick={onApplyRoutinesToWeek}
-            className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/12 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-400/20"
           >
-            <Repeat className="h-3.5 w-3.5" />
             {t.planner.applyRoutinesWeek}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -123,14 +124,14 @@ export function WeekCalendarView({
                   </p>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => onAddForDate(date)}
+                <IconButton
+                  aria-label={t.planner.addActivity}
                   title={t.planner.addActivity}
-                  className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-100"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
+                  size="xs"
+                  variant="ghost"
+                  onClick={() => onAddForDate(date)}
+                  icon={<Plus className="h-3.5 w-3.5" />}
+                />
               </div>
 
               <div className="flex-1 space-y-1.5 p-2">
@@ -157,17 +158,18 @@ export function WeekCalendarView({
                           <span className="font-mono-code text-[10px] font-semibold text-cyan-300">
                             {act.timeSlot}
                           </span>
-                          <button
-                            type="button"
+                          <IconButton
+                            aria-label={t.planner.openStudio}
+                            title={t.planner.openStudio}
+                            size="xs"
+                            variant="ghost"
                             onClick={(e) => {
                               e.stopPropagation();
                               onOpenStudio(act.id);
                             }}
-                            title={t.planner.openStudio}
-                            className="rounded p-0.5 text-zinc-500 opacity-70 hover:bg-zinc-800 hover:text-cyan-300 group-hover:opacity-100"
-                          >
-                            <Clapperboard className="h-3 w-3" />
-                          </button>
+                            className="p-0.5 opacity-70 hover:text-cyan-300 group-hover:opacity-100"
+                            icon={<Clapperboard className="h-3 w-3" />}
+                          />
                         </div>
                         <p className="mt-1 line-clamp-2 text-[11px] font-medium text-zinc-100">
                           {act.title}

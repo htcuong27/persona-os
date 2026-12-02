@@ -4,7 +4,6 @@ import {
   Copy,
   Film,
   Image as ImageIcon,
-  Loader2,
   Pencil,
   RotateCcw,
   Sparkles,
@@ -24,6 +23,7 @@ import type {
 } from '../../types/models';
 import { COMPILER_METADATA, compileShotPrompt } from '../../utils/compilers';
 import { buildReferenceBoardSlots } from '../../utils/referenceBoard';
+import { Badge, Button, Textarea } from '../ui';
 
 export interface ActiveCompiledPrompt {
   mode: CompilerMode;
@@ -177,17 +177,14 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
           <h3 className="text-[11px] font-semibold tracking-wider text-zinc-300 uppercase">
             {t.compiler.heading}
           </h3>
-          {isOverridden && (
-            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300 ring-1 ring-amber-500/30">
-              {t.compiler.customOverride}
-            </span>
-          )}
+          {isOverridden && <Badge variant="amber">{t.compiler.customOverride}</Badge>}
         </div>
 
         <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            disabled={isRenderingShot}
+          <Button
+            variant="outline"
+            size="xs"
+            loading={isRenderingShot}
             onClick={async () => {
               setIsRenderingShot(true);
               try {
@@ -196,33 +193,27 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
                 setIsRenderingShot(false);
               }
             }}
-            className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-200 transition-colors hover:bg-emerald-500/25 disabled:opacity-50"
+            leftIcon={<Zap className="h-3 w-3" />}
+            className="border-emerald-500/40 bg-emerald-500/15 px-2.5 text-emerald-200 hover:bg-emerald-500/25"
           >
-            {isRenderingShot ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <Zap className="h-3 w-3" />
-            )}
             {t.automation.inline.autoRenderShotButton}
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="xs"
             onClick={() => void handleCopy(displayedPrompt, 'main')}
-            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-2.5 py-1 text-[11px] font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
-          >
-            {copiedKey === 'main' ? (
-              <>
+            leftIcon={
+              copiedKey === 'main' ? (
                 <Check className="h-3 w-3 text-zinc-950" />
-                {t.compiler.copied}
-              </>
-            ) : (
-              <>
+              ) : (
                 <Copy className="h-3 w-3" />
-                {t.compiler.copyPrompt}
-              </>
-            )}
-          </button>
+              )
+            }
+            className="px-2.5"
+          >
+            {copiedKey === 'main' ? t.compiler.copied : t.compiler.copyPrompt}
+          </Button>
         </div>
       </div>
 
@@ -241,10 +232,11 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
                 key={mode}
                 type="button"
                 onClick={() => setActiveCompilerMode(mode)}
-                className={`flex items-center justify-between rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${active
+                className={`flex items-center justify-between rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
+                  active
                     ? 'border-cyan-500/60 bg-cyan-500/15 text-zinc-100'
                     : 'border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-                  }`}
+                }`}
               >
                 <span className="inline-flex items-center gap-1.5 font-medium">
                   <Icon className="h-3.5 w-3.5 text-cyan-400" />
@@ -290,50 +282,52 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
           <span className="truncate">{t.compiler.taglines[activeTarget]}</span>
           <div className="flex shrink-0 items-center gap-1.5">
             {!isOverridden && (
-              <button
-                type="button"
+              <Button
+                variant={includeRefTags ? 'accent-subtle' : 'outline'}
+                size="xs"
                 onClick={() => setIncludeRefTags((prev) => !prev)}
-                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${includeRefTags
-                    ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
-                    : 'border-zinc-800 bg-zinc-900 text-zinc-500 hover:text-zinc-300'
-                  }`}
+                leftIcon={<Tag className="h-2.5 w-2.5" />}
+                className="h-6 px-2 text-[10px]"
               >
-                <Tag className="h-2.5 w-2.5" />
                 {t.compiler.includeRefTagsLabel}
-              </button>
+              </Button>
             )}
             {isOverridden ? (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="xs"
                 onClick={() => void clearShotPromptOverride(activity.id, shot.id, activeTarget)}
-                className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[10px] font-medium text-zinc-300 hover:bg-zinc-800"
+                leftIcon={<RotateCcw className="h-2.5 w-2.5" />}
+                className="h-6 px-2 text-[10px]"
               >
-                <RotateCcw className="h-2.5 w-2.5" />
                 {t.compiler.resetToAuto}
-              </button>
+              </Button>
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="xs"
                 onClick={() =>
                   void setShotPromptOverride(activity.id, shot.id, activeTarget, compiled.prompt)
                 }
-                className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] font-medium text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                leftIcon={<Pencil className="h-2.5 w-2.5" />}
+                className="h-6 bg-zinc-900 px-2 text-[10px] text-zinc-400"
               >
-                <Pencil className="h-2.5 w-2.5" />
                 {t.compiler.override}
-              </button>
+              </Button>
             )}
           </div>
         </div>
 
         {isOverridden ? (
-          <textarea
+          <Textarea
             rows={8}
+            mono
+            resize="y"
             value={displayedPrompt}
             onChange={(e) =>
               void setShotPromptOverride(activity.id, shot.id, activeTarget, e.target.value)
             }
-            className="w-full resize-y rounded-md border border-amber-500/40 bg-zinc-900/90 p-3 font-mono-code text-[11px] leading-relaxed text-zinc-100 focus:border-amber-400 focus:outline-none"
+            className="border-amber-500/40 bg-zinc-900/90 p-3 text-[11px] focus:border-amber-400"
           />
         ) : (
           <pre className="max-h-64 overflow-y-auto rounded-md border border-zinc-800 bg-zinc-900/70 p-3 font-mono-code text-[11px] leading-relaxed whitespace-pre-wrap text-zinc-200">
@@ -347,23 +341,21 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
               <span className="text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
                 {t.compiler.negativePrompt}
               </span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="xs"
                 onClick={() => void handleCopy(compiled.negativePrompt ?? '', 'negative')}
-                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
-              >
-                {copiedKey === 'negative' ? (
-                  <>
+                leftIcon={
+                  copiedKey === 'negative' ? (
                     <Check className="h-2.5 w-2.5 text-emerald-400" />
-                    {t.common.copied}
-                  </>
-                ) : (
-                  <>
+                  ) : (
                     <Copy className="h-2.5 w-2.5" />
-                    {t.common.copy}
-                  </>
-                )}
-              </button>
+                  )
+                }
+                className="h-5 px-1.5 text-[10px]"
+              >
+                {copiedKey === 'negative' ? t.common.copied : t.common.copy}
+              </Button>
             </div>
             <p className="font-mono-code text-[10px] leading-relaxed text-zinc-400">
               {compiled.negativePrompt}
@@ -382,8 +374,9 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
 
           <div className="flex shrink-0 items-center gap-1.5">
             {onQuickSaveTake && (
-              <button
-                type="button"
+              <Button
+                variant="accent-subtle"
+                size="xs"
                 onClick={() =>
                   onQuickSaveTake({
                     mode: activeCompilerMode,
@@ -392,14 +385,15 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
                     negativePrompt: compiled.negativePrompt,
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-500/25"
+                leftIcon={<Zap className="h-3 w-3" />}
+                className="px-2.5"
               >
-                <Zap className="h-3 w-3" />
                 {t.take.quickSaveButton}
-              </button>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="xs"
               onClick={() =>
                 onTriggerSaveTake({
                   mode: activeCompilerMode,
@@ -408,10 +402,10 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
                   negativePrompt: compiled.negativePrompt,
                 })
               }
-              className="shrink-0 rounded-md border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition-colors hover:bg-emerald-500/25"
+              className="border-emerald-500/40 bg-emerald-500/15 px-2.5 text-emerald-300 hover:bg-emerald-500/25"
             >
               {t.take.addTakeButton}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

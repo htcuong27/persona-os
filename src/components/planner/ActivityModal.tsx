@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Check, X } from 'lucide-react';
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { Check } from 'lucide-react';
 import { ASPECT_RATIO_OPTIONS } from '../../constants/cinematography';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { Activity, AspectRatio, StoryArc, VaultItem } from '../../types/models';
+import { Button, FormField, Input, Modal, Select, Textarea, type SelectOption } from '../ui';
 import { ContinuityRecallBanner } from './ContinuityRecallBanner';
 
 interface ActivityModalProps {
@@ -28,6 +29,7 @@ export function ActivityModal({
   const addActivity = usePersonaStore((s) => s.addActivity);
   const updateActivity = usePersonaStore((s) => s.updateActivity);
   const { t } = useTranslation();
+  const formId = useId();
 
   const [date, setDate] = useState(defaultDate);
   const [timeSlot, setTimeSlot] = useState('08:00');
@@ -55,7 +57,22 @@ export function ActivityModal({
     [vaultItems],
   );
 
-  if (!open) return null;
+  const aspectRatioOptions = useMemo<SelectOption<AspectRatio>[]>(
+    () =>
+      ASPECT_RATIO_OPTIONS.map((opt) => ({
+        value: opt.value,
+        label: t.cinematography.aspectRatios[opt.value],
+      })),
+    [t.cinematography.aspectRatios],
+  );
+
+  const storyArcOptions = useMemo<SelectOption<string>[]>(
+    () => [
+      { value: '', label: t.memory.noArcOption },
+      ...storyArcs.map((arc) => ({ value: arc.id, label: arc.title })),
+    ],
+    [storyArcs, t.memory.noArcOption],
+  );
 
   const toggleVaultItem = (itemId: string) => {
     setAttachedVaultItemIds((prev) =>
@@ -94,190 +111,140 @@ export function ActivityModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
-      role="dialog"
-      aria-modal="true"
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title={editingActivity ? t.planner.modalEditTitle : t.planner.modalNewTitle}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t.common.cancel}
+          </Button>
+          <Button type="submit" form={formId} variant="primary">
+            {editingActivity ? t.common.save : t.common.create}
+          </Button>
+        </>
+      }
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-lg border border-zinc-800 bg-zinc-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3.5">
-          <h2 className="text-sm font-semibold text-zinc-100">
-            {editingActivity ? t.planner.modalEditTitle : t.planner.modalNewTitle}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
-            aria-label={t.common.close}
-          >
-            <X className="h-4 w-4" />
-          </button>
+      <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <FormField label={t.planner.dateLabel}>
+            <Input
+              type="date"
+              size="sm"
+              mono
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+            />
+          </FormField>
+
+          <FormField label={t.planner.timeSlotLabel}>
+            <Input
+              type="time"
+              size="sm"
+              mono
+              value={timeSlot}
+              onChange={(e) => setTimeSlot(e.target.value)}
+              required
+            />
+          </FormField>
+
+          <FormField label={t.planner.aspectRatioLabel}>
+            <Select
+              size="sm"
+              value={aspectRatio}
+              onChange={setAspectRatio}
+              options={aspectRatioOptions}
+              aria-label={t.planner.aspectRatioLabel}
+            />
+          </FormField>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="flex-1 space-y-4 overflow-y-auto p-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
-                {t.planner.dateLabel}
-              </label>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
-                {t.planner.timeSlotLabel}
-              </label>
-              <input
-                type="time"
-                value={timeSlot}
-                onChange={(e) => setTimeSlot(e.target.value)}
-                required
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
-                {t.planner.aspectRatioLabel}
-              </label>
-              <select
-                value={aspectRatio}
-                onChange={(e) => setAspectRatio(e.target.value as AspectRatio)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-              >
-                {ASPECT_RATIO_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {t.cinematography.aspectRatios[opt.value]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
-              {t.planner.titleLabel} <span className="text-red-400">*</span>
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t.planner.titlePlaceholder}
-              required
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
-                {t.planner.summaryLabel} <span className="text-zinc-500">({t.common.optional})</span>
-              </label>
-              <input
-                type="text"
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                placeholder={t.planner.summaryPlaceholder}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
-                {t.memory.linkedArcLabel}
-              </label>
-              <select
-                value={storyArcId}
-                onChange={(e) => setStoryArcId(e.target.value)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-              >
-                <option value="">{t.memory.noArcOption}</option>
-                {storyArcs.map((arc) => (
-                  <option key={arc.id} value={arc.id}>
-                    {arc.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1.5 block text-xs font-medium text-zinc-300">
-              {t.planner.attachVaultHeading}
-            </label>
-            {attachableItems.length === 0 ? (
-              <p className="rounded-md border border-dashed border-zinc-800 px-3 py-2.5 text-[11px] text-zinc-500">
-                {t.planner.noVaultItemsHint}
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {attachableItems.map((item) => {
-                  const selected = attachedVaultItemIds.includes(item.id);
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => toggleVaultItem(item.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        selected
-                          ? 'border-cyan-500 bg-cyan-500/20 text-cyan-200'
-                          : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-                      }`}
-                    >
-                      {selected && <Check className="h-3 w-3 text-cyan-400" />}
-                      <span className="text-[10px] text-zinc-500">
-                        [{t.vault.typeShortLabels[item.type]}]
-                      </span>
-                      <span>{item.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <ContinuityRecallBanner
-            activities={allActivities}
-            excludeActivityId={editingActivity?.id}
-            maxItems={2}
+        <FormField label={t.planner.titleLabel} required>
+          <Input
+            type="text"
+            size="md"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={t.planner.titlePlaceholder}
+            required
           />
+        </FormField>
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
-              {t.planner.continuityNoteLabel}
-            </label>
-            <textarea
-              rows={2}
-              value={continuityNote}
-              onChange={(e) => setContinuityNote(e.target.value)}
-              placeholder={t.planner.continuityNotePlaceholder}
-              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FormField label={`${t.planner.summaryLabel} (${t.common.optional})`}>
+            <Input
+              type="text"
+              size="md"
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              placeholder={t.planner.summaryPlaceholder}
             />
-          </div>
+          </FormField>
 
-          <div className="flex items-center justify-end gap-2 border-t border-zinc-800 pt-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-md border border-zinc-700 bg-zinc-800/70 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
-            >
-              {t.common.cancel}
-            </button>
-            <button
-              type="submit"
-              className="rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
-            >
-              {editingActivity ? t.common.save : t.common.create}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          <FormField label={t.memory.linkedArcLabel}>
+            <Select
+              size="md"
+              value={storyArcId}
+              onChange={setStoryArcId}
+              options={storyArcOptions}
+              aria-label={t.memory.linkedArcLabel}
+            />
+          </FormField>
+        </div>
+
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-zinc-300">
+            {t.planner.attachVaultHeading}
+          </label>
+          {attachableItems.length === 0 ? (
+            <p className="rounded-md border border-dashed border-zinc-800 px-3 py-2.5 text-[11px] text-zinc-500">
+              {t.planner.noVaultItemsHint}
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {attachableItems.map((item) => {
+                const selected = attachedVaultItemIds.includes(item.id);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => toggleVaultItem(item.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      selected
+                        ? 'border-cyan-500 bg-cyan-500/20 text-cyan-200'
+                        : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                    }`}
+                  >
+                    {selected && <Check className="h-3 w-3 text-cyan-400" />}
+                    <span className="text-[10px] text-zinc-500">
+                      [{t.vault.typeShortLabels[item.type]}]
+                    </span>
+                    <span>{item.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <ContinuityRecallBanner
+          activities={allActivities}
+          excludeActivityId={editingActivity?.id}
+          maxItems={2}
+        />
+
+        <FormField label={t.planner.continuityNoteLabel}>
+          <Textarea
+            rows={2}
+            value={continuityNote}
+            onChange={(e) => setContinuityNote(e.target.value)}
+            placeholder={t.planner.continuityNotePlaceholder}
+          />
+        </FormField>
+      </form>
+    </Modal>
   );
 }

@@ -2,6 +2,7 @@ import { Expand, Pencil, Star, Trash2 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { VaultItem } from '../../types/models';
 import { MediaImage } from '../common/MediaImage';
+import { Badge, Button, IconButton } from '../ui';
 
 interface VaultItemCardProps {
   item: VaultItem;
@@ -79,43 +80,47 @@ export function VaultItemCard({
             onClick={(e) => e.stopPropagation()}
           >
             {canZoom && (
-              <button
-                type="button"
-                onClick={() => onZoom?.(item)}
+              <IconButton
+                aria-label={t.vault.zoomImageHint}
                 title={t.vault.zoomImageHint}
-                className="rounded bg-zinc-950/85 p-1 text-zinc-200 ring-1 ring-zinc-700/80 hover:bg-zinc-900 hover:text-cyan-300"
-              >
-                <Expand className="h-3 w-3" />
-              </button>
+                variant="outline"
+                size="xs"
+                onClick={() => onZoom?.(item)}
+                icon={<Expand className="h-3 w-3" />}
+                className="h-5 w-5 border-zinc-700/80 bg-zinc-950/85 text-zinc-200 hover:bg-zinc-900 hover:text-cyan-300"
+              />
             )}
             {item.type === 'character-sheet' && (
-              <button
-                type="button"
-                onClick={() => onToggleDefaultSheet(item.id)}
+              <IconButton
+                aria-label={isDefaultSheet ? t.vault.unsetDefaultSheet : t.vault.setAsDefaultSheet}
                 title={isDefaultSheet ? t.vault.unsetDefaultSheet : t.vault.setAsDefaultSheet}
-                className={`rounded bg-zinc-950/85 p-1 ring-1 ring-zinc-700/80 hover:bg-zinc-900 ${
+                variant="outline"
+                size="xs"
+                onClick={() => onToggleDefaultSheet(item.id)}
+                icon={<Star className={`h-3 w-3 ${isDefaultSheet ? 'fill-current' : ''}`} />}
+                className={`h-5 w-5 border-zinc-700/80 bg-zinc-950/85 hover:bg-zinc-900 ${
                   isDefaultSheet ? 'text-cyan-400' : 'text-zinc-300 hover:text-cyan-300'
                 }`}
-              >
-                <Star className={`h-3 w-3 ${isDefaultSheet ? 'fill-current' : ''}`} />
-              </button>
+              />
             )}
-            <button
-              type="button"
-              onClick={() => onEdit(item)}
+            <IconButton
+              aria-label={t.common.edit}
               title={t.common.edit}
-              className="rounded bg-zinc-950/85 p-1 text-zinc-200 ring-1 ring-zinc-700/80 hover:bg-zinc-900 hover:text-white"
-            >
-              <Pencil className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(item)}
+              variant="outline"
+              size="xs"
+              onClick={() => onEdit(item)}
+              icon={<Pencil className="h-3 w-3" />}
+              className="h-5 w-5 border-zinc-700/80 bg-zinc-950/85 text-zinc-200 hover:bg-zinc-900 hover:text-white"
+            />
+            <IconButton
+              aria-label={t.common.delete}
               title={t.common.delete}
-              className="rounded bg-zinc-950/85 p-1 text-zinc-300 ring-1 ring-zinc-700/80 hover:bg-red-500/20 hover:text-red-400"
-            >
-              <Trash2 className="h-3 w-3" />
-            </button>
+              variant="outline"
+              size="xs"
+              onClick={() => onDelete(item)}
+              icon={<Trash2 className="h-3 w-3" />}
+              className="h-5 w-5 border-zinc-700/80 bg-zinc-950/85 text-zinc-300 hover:bg-red-500/20 hover:text-red-400"
+            />
           </div>
         </div>
       </article>
@@ -152,9 +157,9 @@ export function VaultItemCard({
             {t.vault.typeShortLabels[item.type]}
           </span>
           {item.type === 'character-sheet' && item.sheetTag && (
-            <span className="rounded bg-zinc-950/85 px-1.5 py-0.5 text-[10px] text-zinc-300 ring-1 ring-zinc-700/80">
+            <Badge className="bg-zinc-950/85 text-zinc-300">
               {t.vault.sheetTagLabels[item.sheetTag]}
-            </span>
+            </Badge>
           )}
         </div>
 
@@ -183,40 +188,38 @@ export function VaultItemCard({
 
         <div className="mt-auto flex items-center justify-between gap-1.5 border-t border-zinc-800/70 pt-2.5">
           {item.type === 'character-sheet' ? (
-            <button
-              type="button"
+            <Button
+              variant={isDefaultSheet ? 'accent-subtle' : 'secondary'}
+              size="xs"
               onClick={() => onToggleDefaultSheet(item.id)}
               title={isDefaultSheet ? t.vault.unsetDefaultSheet : t.vault.setAsDefaultSheet}
-              className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[10px] font-medium transition-colors ${
-                isDefaultSheet
-                  ? 'bg-cyan-500/20 text-cyan-300 hover:bg-cyan-400/30'
-                  : 'bg-zinc-800/80 text-zinc-400 hover:text-zinc-200'
-              }`}
+              leftIcon={<Star className={`h-3 w-3 ${isDefaultSheet ? 'fill-current' : ''}`} />}
+              className="h-6 border-0 px-2 text-[10px]"
             >
-              <Star className={`h-3 w-3 ${isDefaultSheet ? 'fill-current' : ''}`} />
               {t.vault.defaultSheetBadge}
-            </button>
+            </Button>
           ) : (
             <span />
           )}
 
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => onEdit(item)}
+            <IconButton
+              aria-label={t.common.edit}
               title={t.common.edit}
-              className="rounded p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(item)}
+              variant="ghost"
+              size="xs"
+              onClick={() => onEdit(item)}
+              icon={<Pencil className="h-3.5 w-3.5" />}
+            />
+            <IconButton
+              aria-label={t.common.delete}
               title={t.common.delete}
-              className="rounded p-1.5 text-zinc-400 transition-colors hover:bg-red-500/15 hover:text-red-400"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
+              variant="ghost"
+              size="xs"
+              onClick={() => onDelete(item)}
+              icon={<Trash2 className="h-3.5 w-3.5" />}
+              className="hover:bg-red-500/15 hover:text-red-400"
+            />
           </div>
         </div>
       </div>

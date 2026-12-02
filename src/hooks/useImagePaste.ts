@@ -121,7 +121,7 @@ function resolveActiveEntry(eventTarget: EventTarget | null): PasteRegistryEntry
   if (pasteRegistry.length === 0) return null;
   const focusTarget = getFocusTarget(eventTarget);
 
-  const openModals = document.querySelectorAll('[role="dialog"][aria-modal="true"]');
+  const openModals = document.querySelectorAll('dialog:modal, [role="dialog"][aria-modal="true"]');
   const topModal = openModals.length > 0 ? openModals[openModals.length - 1] : null;
   if (topModal) {
     const modalEntries = pasteRegistry.filter(

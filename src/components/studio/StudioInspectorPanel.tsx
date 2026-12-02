@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { History, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type { LocalMediaFileEntry } from '../../db/localFolderService';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -9,6 +9,7 @@ import {
   type ActiveCompiledPrompt,
 } from '../inspector/DualPromptCompilerPanel';
 import { ShotEditor } from '../inspector/ShotEditor';
+import { Badge, SegmentedControl, type SegmentedOption } from '../ui';
 import { SavedTakeCard } from './SavedTakeCard';
 
 export type InspectorTab = 'shot' | 'compiler' | 'takes';
@@ -52,6 +53,27 @@ export const StudioInspectorPanel = memo(function StudioInspectorPanel({
 }: StudioInspectorPanelProps) {
   const { t } = useTranslation();
 
+  const tabOptions = useMemo<SegmentedOption<InspectorTab>[]>(
+    () => [
+      {
+        value: 'shot',
+        label: t.inspector.tabs.shot,
+        icon: <SlidersHorizontal className="h-3 w-3 shrink-0" />,
+      },
+      {
+        value: 'compiler',
+        label: t.inspector.tabs.compiler,
+        icon: <Sparkles className="h-3 w-3 shrink-0" />,
+      },
+      {
+        value: 'takes',
+        label: t.inspector.tabs.takes(selectedShotTakes.length),
+        icon: <History className="h-3 w-3 shrink-0" />,
+      },
+    ],
+    [selectedShotTakes.length, t.inspector.tabs],
+  );
+
   return (
     <aside className="flex w-[360px] shrink-0 flex-col overflow-hidden border-l border-zinc-800/80 bg-zinc-900/60 xl:w-[420px]">
       {selectedShot ? (
@@ -59,53 +81,29 @@ export const StudioInspectorPanel = memo(function StudioInspectorPanel({
           <div className="shrink-0 border-b border-zinc-800/80 bg-zinc-950/75 px-4 pt-3 pb-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="shrink-0 rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono-code text-[11px] font-semibold text-cyan-300 ring-1 ring-cyan-500/35">
+                <Badge variant="cyan" size="sm" mono>
                   {selectedShotCode}
-                </span>
+                </Badge>
                 <h2 className="truncate text-xs font-semibold text-zinc-100">
                   {selectedShot.title}
                 </h2>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
-                <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300">
-                  {t.studio.shotRoles[selectedShot.role]}
-                </span>
+                <Badge>{t.studio.shotRoles[selectedShot.role]}</Badge>
                 <span className="font-mono-code text-[11px] font-medium text-amber-300">
                   {formatDuration(selectedShot.durationSec)}
                 </span>
               </div>
             </div>
 
-            <div className="mt-2.5 grid grid-cols-3 gap-1 rounded-lg border border-zinc-800 bg-zinc-950 p-0.5">
-              {(
-                [
-                  { id: 'shot', label: t.inspector.tabs.shot, icon: SlidersHorizontal },
-                  { id: 'compiler', label: t.inspector.tabs.compiler, icon: Sparkles },
-                  {
-                    id: 'takes',
-                    label: t.inspector.tabs.takes(selectedShotTakes.length),
-                    icon: History,
-                  },
-                ] as const
-              ).map(({ id, label, icon: Icon }) => {
-                const active = inspectorTab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => onChangeTab(id)}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors ${
-                      active
-                        ? 'bg-cyan-500 font-semibold text-zinc-950 shadow-xs'
-                        : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
-                    }`}
-                  >
-                    <Icon className="h-3 w-3 shrink-0" />
-                    <span className="truncate">{label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedControl
+              size="xs"
+              fullWidth
+              value={inspectorTab}
+              onChange={onChangeTab}
+              options={tabOptions}
+              className="mt-2.5"
+            />
           </div>
 
           <div className="min-h-0 flex-1 overflow-y-auto">

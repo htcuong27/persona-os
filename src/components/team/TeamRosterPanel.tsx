@@ -4,6 +4,7 @@ import { STORY_ARC_COLOR_STYLES, TEAM_ROLES, TEAM_ROLE_STYLES } from '../../cons
 import { useTranslation } from '../../hooks/useTranslation';
 import type { TeamMember } from '../../types/models';
 import { getRolePermissions } from '../../utils/permissions';
+import { Button, IconButton } from '../ui';
 
 interface TeamRosterPanelProps {
   teamMembers: TeamMember[];
@@ -66,37 +67,41 @@ export const TeamRosterPanel = memo(function TeamRosterPanel({
               </p>
 
               <div className="mt-3 flex items-center justify-between border-t border-zinc-800/80 pt-3">
-                <button
-                  type="button"
+                <Button
+                  size="xs"
+                  variant={isCurrent ? 'accent-subtle' : 'outline'}
+                  leftIcon={<UserCheck className="h-3 w-3" />}
                   onClick={() => onSwitchMember(member.id)}
                   disabled={isCurrent}
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  className={
                     isCurrent
-                      ? 'bg-emerald-500/15 text-emerald-300'
-                      : 'border border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-200'
-                  }`}
+                      ? 'border-transparent bg-emerald-500/15 text-emerald-300 disabled:opacity-100'
+                      : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-200'
+                  }
                 >
-                  <UserCheck className="h-3 w-3" />
                   {isCurrent ? t.v3.team.activeBadge : t.v3.team.switchToMember}
-                </button>
+                </Button>
 
                 {canManageTeam && (
                   <div className="flex items-center gap-1">
-                    <button
-                      type="button"
+                    <IconButton
+                      aria-label={t.common.edit}
+                      title={t.common.edit}
+                      size="xs"
+                      variant="ghost"
                       onClick={() => onEditMember(member)}
-                      className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
+                      icon={<Pencil className="h-3.5 w-3.5" />}
+                    />
+                    <IconButton
+                      aria-label={t.common.delete}
+                      title={t.common.delete}
+                      size="xs"
+                      variant="danger"
                       disabled={teamMembers.length <= 1}
                       onClick={() => onDeleteMember(member)}
-                      className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-red-400 disabled:opacity-30"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                      className="disabled:opacity-30"
+                      icon={<Trash2 className="h-3.5 w-3.5" />}
+                    />
                   </div>
                 )}
               </div>

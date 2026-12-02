@@ -16,6 +16,15 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { Activity, ContinuityEntry, StoryArc } from '../../types/models';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  IconButton,
+  Input,
+  SegmentedControl,
+  type SegmentedOption,
+} from '../ui';
 import { ContinuityEntryModal } from './ContinuityEntryModal';
 import { StoryArcFlowBoard } from './StoryArcFlowBoard';
 import { StoryArcModal } from './StoryArcModal';
@@ -32,6 +41,8 @@ interface TimelineItem {
   entry?: ContinuityEntry;
 }
 
+type MemoryViewMode = 'flow' | 'timeline';
+
 export function MemoryAndArcsView() {
   const storyArcs = usePersonaStore((s) => s.storyArcs);
   const continuityEntries = usePersonaStore((s) => s.continuityEntries);
@@ -42,7 +53,7 @@ export function MemoryAndArcsView() {
   const { t } = useTranslation();
 
   const [selectedArcId, setSelectedArcId] = useState<string>('all');
-  const [viewMode, setViewMode] = useState<'flow' | 'timeline'>('flow');
+  const [viewMode, setViewMode] = useState<MemoryViewMode>('flow');
   const [searchQuery, setSearchQuery] = useState('');
   const [arcModalOpen, setArcModalOpen] = useState(false);
   const [editingArc, setEditingArc] = useState<StoryArc | null>(null);
@@ -129,6 +140,22 @@ export function MemoryAndArcsView() {
     return activities.filter((a) => a.storyArcId === selectedArcId);
   }, [activities, selectedArcId]);
 
+  const viewModeOptions = useMemo<SegmentedOption<MemoryViewMode>[]>(
+    () => [
+      {
+        value: 'flow',
+        label: t.memory.viewModeFlow,
+        icon: <Workflow className="h-3.5 w-3.5" />,
+      },
+      {
+        value: 'timeline',
+        label: t.memory.viewModeTimeline,
+        icon: <List className="h-3.5 w-3.5" />,
+      },
+    ],
+    [t.memory.viewModeFlow, t.memory.viewModeTimeline],
+  );
+
   return (
     <main className="flex-1 overflow-y-auto bg-zinc-950 p-5">
       <div className="mx-auto max-w-6xl space-y-6">
@@ -141,56 +168,33 @@ export function MemoryAndArcsView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-md border border-zinc-800 bg-zinc-900 p-0.5">
-              <button
-                type="button"
-                onClick={() => setViewMode('flow')}
-                className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                  viewMode === 'flow'
-                    ? 'bg-zinc-800 text-cyan-300'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <Workflow className="h-3.5 w-3.5" />
-                {t.memory.viewModeFlow}
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('timeline')}
-                className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                  viewMode === 'timeline'
-                    ? 'bg-zinc-800 text-cyan-300'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <List className="h-3.5 w-3.5" />
-                {t.memory.viewModeTimeline}
-              </button>
-            </div>
+            <SegmentedControl
+              size="xs"
+              variant="subtle"
+              value={viewMode}
+              onChange={setViewMode}
+              options={viewModeOptions}
+              className="bg-zinc-900"
+            />
 
-            <button
-              type="button"
-              onClick={() => {
-                setEditingArc(null);
-                setArcModalOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-800"
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { setEditingArc(null); setArcModalOpen(true); }}
+              leftIcon={<GitBranch className="h-3.5 w-3.5 text-cyan-400" />}
+              className="border-zinc-700 bg-zinc-900 text-zinc-200"
             >
-              <GitBranch className="h-3.5 w-3.5 text-cyan-400" />
               {t.memory.addArcButton}
-            </button>
+            </Button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setEditingEntry(null);
-                setEntryModalOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => { setEditingEntry(null); setEntryModalOpen(true); }}
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
             >
-              <Plus className="h-3.5 w-3.5" />
               {t.memory.addLogButton}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -201,24 +205,24 @@ export function MemoryAndArcsView() {
               {t.memory.arcsSectionTitle(storyArcs.length)}
             </h2>
             {selectedArcId !== 'all' && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="xs"
                 onClick={() => setSelectedArcId('all')}
-                className="text-[11px] font-medium text-cyan-400 hover:text-cyan-300"
+                className="text-cyan-400 hover:text-cyan-300"
               >
                 {t.memory.showAllArcs}
-              </button>
+              </Button>
             )}
           </div>
 
           {storyArcs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-800 bg-zinc-900/30 py-10 text-center">
-              <GitBranch className="mb-2 h-6 w-6 text-zinc-600" />
-              <p className="text-xs font-medium text-zinc-300">{t.memory.emptyArcsTitle}</p>
-              <p className="mt-1 max-w-md text-[11px] text-zinc-500">
-                {t.memory.emptyArcsDescription}
-              </p>
-            </div>
+            <EmptyState
+              className="bg-zinc-900/30"
+              icon={<GitBranch className="h-6 w-6 text-zinc-600" />}
+              title={t.memory.emptyArcsTitle}
+              description={<span className="inline-block max-w-md text-[11px]">{t.memory.emptyArcsDescription}</span>}
+            />
           ) : (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
               {storyArcs.map((arc) => {
@@ -257,29 +261,30 @@ export function MemoryAndArcsView() {
                       </div>
 
                       <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
+                        <IconButton
+                          aria-label={t.common.edit}
+                          title={t.common.edit}
+                          variant="ghost"
+                          size="xs"
                           onClick={(e) => {
                             e.stopPropagation();
                             setEditingArc(arc);
                             setArcModalOpen(true);
                           }}
-                          title={t.common.edit}
-                          className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
+                          icon={<Pencil className="h-3 w-3" />}
+                        />
+                        <IconButton
+                          aria-label={t.common.delete}
+                          title={t.common.delete}
+                          variant="ghost"
+                          size="xs"
                           onClick={(e) => {
                             e.stopPropagation();
                             setPendingDeleteArc(arc);
                           }}
-                          title={t.common.delete}
-                          className="rounded p-1 text-zinc-500 hover:bg-red-500/15 hover:text-red-400"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
+                          icon={<Trash2 className="h-3 w-3" />}
+                          className="hover:bg-red-500/15 hover:text-red-400"
+                        />
                       </div>
                     </div>
 
@@ -310,16 +315,17 @@ export function MemoryAndArcsView() {
               </p>
               <div className="flex flex-wrap gap-2">
                 {selectedArcEpisodes.map((ep) => (
-                  <button
+                  <Button
                     key={ep.id}
-                    type="button"
+                    variant="outline"
+                    size="xs"
                     onClick={() => openActivityInStudio(ep.id)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] text-zinc-300 transition-colors hover:border-cyan-500/50 hover:text-cyan-200"
+                    rightIcon={<ArrowRight className="h-3 w-3 text-cyan-400" />}
+                    className="hover:border-cyan-500/50 hover:text-cyan-200"
                   >
                     <span className="font-mono-code text-[10px] text-zinc-500">{ep.date}</span>
                     <span>{ep.title}</span>
-                    <ArrowRight className="h-3 w-3 text-cyan-400" />
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -335,24 +341,28 @@ export function MemoryAndArcsView() {
 
             <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
-              <input
+              <Input
                 type="text"
+                size="sm"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t.memory.searchLogPlaceholder}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-900 py-1.5 pr-3 pl-8 text-xs text-zinc-100 placeholder-zinc-500 focus:border-cyan-500 focus:outline-none"
+                className="bg-zinc-900 pl-8 placeholder-zinc-500"
               />
             </div>
           </div>
 
           {timelineItems.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-800 bg-zinc-900/30 py-12 text-center">
-              <BookOpen className="mb-2 h-6 w-6 text-zinc-600" />
-              <p className="text-xs font-medium text-zinc-300">{t.memory.emptyLogTitle}</p>
-              <p className="mt-1 max-w-md text-[11px] text-zinc-500">
-                {t.memory.emptyLogDescription}
-              </p>
-            </div>
+            <EmptyState
+              className="bg-zinc-900/30 py-12"
+              icon={<BookOpen className="h-6 w-6 text-zinc-600" />}
+              title={t.memory.emptyLogTitle}
+              description={
+                <span className="inline-block max-w-md text-[11px]">
+                  {t.memory.emptyLogDescription}
+                </span>
+              }
+            />
           ) : (
             <div className="relative space-y-3 border-l border-zinc-800 pl-5">
               {timelineItems.map((item) => {
@@ -376,17 +386,11 @@ export function MemoryAndArcsView() {
                           {item.date}
                           {item.timeSlot ? ` · ${item.timeSlot}` : ''}
                         </span>
-                        <span
-                          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                            item.source === 'milestone'
-                              ? 'bg-cyan-500/15 text-cyan-300'
-                              : 'bg-amber-500/15 text-amber-300'
-                          }`}
-                        >
+                        <Badge variant={item.source === 'milestone' ? 'cyan' : 'amber'}>
                           {item.source === 'milestone'
                             ? t.memory.sourceMilestone
                             : t.memory.sourceActivity}
-                        </span>
+                        </Badge>
                         {arc && arcStyle && (
                           <span
                             className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${arcStyle.badge}`}
@@ -398,36 +402,35 @@ export function MemoryAndArcsView() {
 
                       <div className="flex items-center gap-1">
                         {item.activity && (
-                          <button
-                            type="button"
+                          <Button
+                            variant="outline"
+                            size="xs"
                             onClick={() => openActivityInStudio(item.activity!.id)}
-                            className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[10px] font-medium text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-300"
+                            leftIcon={<Clapperboard className="h-3 w-3" />}
+                            className="h-6 px-2 text-[10px] hover:border-cyan-500/50 hover:text-cyan-300"
                           >
-                            <Clapperboard className="h-3 w-3" />
                             {t.planner.openStudio}
-                          </button>
+                          </Button>
                         )}
                         {item.entry && (
                           <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingEntry(item.entry ?? null);
-                                setEntryModalOpen(true);
-                              }}
-                              className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+                            <IconButton
+                              aria-label={t.common.edit}
                               title={t.common.edit}
-                            >
-                              <Pencil className="h-3 w-3" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setPendingDeleteEntry(item.entry ?? null)}
-                              className="rounded p-1 text-zinc-500 hover:bg-red-500/15 hover:text-red-400"
+                              variant="ghost"
+                              size="xs"
+                              onClick={() => { setEditingEntry(item.entry ?? null); setEntryModalOpen(true); }}
+                              icon={<Pencil className="h-3 w-3" />}
+                            />
+                            <IconButton
+                              aria-label={t.common.delete}
                               title={t.common.delete}
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
+                              variant="ghost"
+                              size="xs"
+                              onClick={() => setPendingDeleteEntry(item.entry ?? null)}
+                              icon={<Trash2 className="h-3 w-3" />}
+                              className="hover:bg-red-500/15 hover:text-red-400"
+                            />
                           </>
                         )}
                       </div>
@@ -474,14 +477,10 @@ export function MemoryAndArcsView() {
       <ConfirmDialog
         open={Boolean(pendingDeleteEntry)}
         title={t.memory.deleteLogTitle}
-        description={
-          pendingDeleteEntry ? t.memory.deleteLogDescription(pendingDeleteEntry.title) : ''
-        }
+        description={pendingDeleteEntry ? t.memory.deleteLogDescription(pendingDeleteEntry.title) : ''}
         onCancel={() => setPendingDeleteEntry(null)}
         onConfirm={() => {
-          if (pendingDeleteEntry) {
-            void deleteContinuityEntry(pendingDeleteEntry.id);
-          }
+          if (pendingDeleteEntry) void deleteContinuityEntry(pendingDeleteEntry.id);
           setPendingDeleteEntry(null);
         }}
       />

@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
-import { createPortal } from 'react-dom';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type WheelEvent,
+} from 'react';
 import { ChevronLeft, ChevronRight, RotateCcw, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useMediaUrl } from '../../hooks/useMediaUrl';
 import { useTranslation } from '../../hooks/useTranslation';
+import { Badge, IconButton } from '../ui';
 
 interface ImageLightboxProps {
   open: boolean;
@@ -37,6 +45,7 @@ export function ImageLightbox({
   const { url: mediaUrl } = useMediaUrl(open && !src ? mediaId : undefined);
   const resolvedSrc = src ?? mediaUrl;
 
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
@@ -66,13 +75,28 @@ export function ImageLightbox({
     }
   }, [open, resolvedSrc, resetView]);
 
+  const isVisible = open && Boolean(resolvedSrc);
+
+  useLayoutEffect(() => {
+    if (!isVisible) return;
+    const dialogEl = dialogRef.current;
+    if (!dialogEl) return;
+
+    if (!dialogEl.open) {
+      dialogEl.showModal();
+    }
+
+    return () => {
+      if (dialogEl.open) {
+        dialogEl.close();
+      }
+    };
+  }, [isVisible]);
+
   useEffect(() => {
-    if (!open) return;
+    if (!isVisible) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      } else if (e.key === '+' || e.key === '=') {
+      if (e.key === '+' || e.key === '=') {
         e.preventDefault();
         adjustZoom(ZOOM_STEP);
       } else if (e.key === '-') {
@@ -91,9 +115,9 @@ export function ImageLightbox({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose, adjustZoom, resetView, onPrev, onNext]);
+  }, [isVisible, adjustZoom, resetView, onPrev, onNext]);
 
-  if (!open || !resolvedSrc) return null;
+  if (!isVisible || !resolvedSrc) return null;
 
   const handleWheel = (e: WheelEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -142,13 +166,16 @@ export function ImageLightbox({
     }
   };
 
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[60] flex flex-col bg-black/90 backdrop-blur-sm print:hidden"
-      role="dialog"
-      aria-modal="true"
+  return (
+    <dialog
+      ref={dialogRef}
       aria-label={alt}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       onClick={onClose}
+      className="ui-lightbox flex-col print:hidden"
     >
       <div
         className="flex items-center justify-between gap-4 border-b border-zinc-800/80 bg-zinc-950/85 px-4 py-2.5"
@@ -156,57 +183,56 @@ export function ImageLightbox({
       >
         <div className="flex min-w-0 items-center gap-2">
           <p className="truncate text-xs font-medium text-zinc-200">{alt}</p>
-          {counterLabel && (
-            <span className="shrink-0 rounded bg-zinc-900 px-1.5 py-0.5 font-mono-code text-[10px] text-zinc-400 ring-1 ring-zinc-800">
-              {counterLabel}
-            </span>
-          )}
+          {counterLabel && <Badge mono>{counterLabel}</Badge>}
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <button
-            type="button"
+          <IconButton
+            aria-label={t.imageUploader.zoomOut}
+            title={t.imageUploader.zoomOut}
+            variant="ghost"
+            size="sm"
             onClick={() => adjustZoom(-ZOOM_STEP)}
             disabled={zoom <= MIN_ZOOM}
-            className="rounded p-1.5 text-zinc-300 transition-colors hover:bg-zinc-800 disabled:opacity-35"
-            title={t.imageUploader.zoomOut}
-          >
-            <ZoomOut className="h-4 w-4" />
-          </button>
+            className="text-zinc-300"
+            icon={<ZoomOut className="h-4 w-4" />}
+          />
           <button
             type="button"
             onClick={resetView}
-            className="min-w-[3.25rem] rounded px-2 py-1 font-mono-code text-xs text-zinc-200 transition-colors hover:bg-zinc-800"
+            className="min-w-[3.25rem] cursor-pointer rounded px-2 py-1 font-mono-code text-xs text-zinc-200 transition-colors hover:bg-zinc-800"
             title={t.imageUploader.resetZoom}
           >
             {Math.round(zoom * 100)}%
           </button>
-          <button
-            type="button"
+          <IconButton
+            aria-label={t.imageUploader.zoomIn}
+            title={t.imageUploader.zoomIn}
+            variant="ghost"
+            size="sm"
             onClick={() => adjustZoom(ZOOM_STEP)}
             disabled={zoom >= MAX_ZOOM}
-            className="rounded p-1.5 text-zinc-300 transition-colors hover:bg-zinc-800 disabled:opacity-35"
-            title={t.imageUploader.zoomIn}
-          >
-            <ZoomIn className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={resetView}
-            className="rounded p-1.5 text-zinc-300 transition-colors hover:bg-zinc-800"
+            className="text-zinc-300"
+            icon={<ZoomIn className="h-4 w-4" />}
+          />
+          <IconButton
+            aria-label={t.imageUploader.resetZoom}
             title={t.imageUploader.resetZoom}
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </button>
+            variant="ghost"
+            size="sm"
+            onClick={resetView}
+            className="text-zinc-300"
+            icon={<RotateCcw className="h-3.5 w-3.5" />}
+          />
           <div className="mx-1 h-4 w-px bg-zinc-800" />
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded p-1.5 text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
+          <IconButton
             aria-label={t.imageUploader.closeLightbox}
             title={t.imageUploader.closeLightbox}
-          >
-            <X className="h-4 w-4" />
-          </button>
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            className="text-zinc-300 hover:text-white"
+            icon={<X className="h-4 w-4" />}
+          />
         </div>
       </div>
 
@@ -221,7 +247,7 @@ export function ImageLightbox({
               e.stopPropagation();
               onPrev();
             }}
-            className="absolute left-4 z-10 rounded-full border border-zinc-700/80 bg-zinc-950/80 p-2.5 text-zinc-200 shadow-lg transition-colors hover:border-cyan-500/60 hover:bg-zinc-900 hover:text-white"
+            className="absolute left-4 z-10 cursor-pointer rounded-full border border-zinc-700/80 bg-zinc-950/80 p-2.5 text-zinc-200 shadow-lg transition-colors hover:border-cyan-500/60 hover:bg-zinc-900 hover:text-white"
             aria-label="Previous"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -257,7 +283,7 @@ export function ImageLightbox({
               e.stopPropagation();
               onNext();
             }}
-            className="absolute right-4 z-10 rounded-full border border-zinc-700/80 bg-zinc-950/80 p-2.5 text-zinc-200 shadow-lg transition-colors hover:border-cyan-500/60 hover:bg-zinc-900 hover:text-white"
+            className="absolute right-4 z-10 cursor-pointer rounded-full border border-zinc-700/80 bg-zinc-950/80 p-2.5 text-zinc-200 shadow-lg transition-colors hover:border-cyan-500/60 hover:bg-zinc-900 hover:text-white"
             aria-label="Next"
           >
             <ChevronRight className="h-5 w-5" />
@@ -271,7 +297,6 @@ export function ImageLightbox({
       >
         {t.imageUploader.lightboxHint}
       </div>
-    </div>,
-    document.body,
+    </dialog>
   );
 }

@@ -15,6 +15,7 @@ import { usePersonaStore } from '../../store/usePersonaStore';
 import type { Activity, PlannerViewMode, ProductionStatus } from '../../types/models';
 import { getTodayDateString, shiftDateString, shiftMonthString } from '../../utils/format';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Button, EmptyState, IconButton, Input, SegmentedControl, type SegmentedOption } from '../ui';
 import { ActivityCard } from './ActivityCard';
 import { ActivityModal } from './ActivityModal';
 import { ContinuityRecallBanner } from './ContinuityRecallBanner';
@@ -81,6 +82,16 @@ export function DailyPlannerView() {
   const hasActiveRoutines = useMemo(
     () => routineTemplates.some((r) => r.isActive),
     [routineTemplates],
+  );
+
+  const viewModeOptions = useMemo<SegmentedOption<PlannerViewMode>[]>(
+    () =>
+      VIEW_MODES.map(({ mode, icon: Icon }) => ({
+        value: mode,
+        label: t.planner.viewModes[mode],
+        icon: <Icon className="h-3.5 w-3.5" />,
+      })),
+    [t.planner.viewModes],
   );
 
   const handleStepDate = (direction: -1 | 1) => {
@@ -164,84 +175,74 @@ export function DailyPlannerView() {
               plannerViewMode === 'month') && (
               <>
                 <div className="flex items-center rounded-md border border-zinc-800 bg-zinc-900 p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => handleStepDate(-1)}
+                  <IconButton
+                    aria-label={t.planner.prevDay}
                     title={t.planner.prevDay}
-                    className="rounded p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-                  >
-                    <ChevronLeft className="h-3.5 w-3.5" />
-                  </button>
-                  <input
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => handleStepDate(-1)}
+                    icon={<ChevronLeft className="h-3.5 w-3.5" />}
+                  />
+                  <Input
                     type="date"
+                    size="xs"
+                    mono
                     value={selectedDate}
                     onChange={(e) => {
                       if (e.target.value) void setSelectedDate(e.target.value);
                     }}
-                    className="bg-transparent px-2 font-mono-code text-xs text-zinc-100 focus:outline-none"
+                    className="h-6 w-auto border-0 bg-transparent px-2"
                   />
-                  <button
-                    type="button"
-                    onClick={() => handleStepDate(1)}
+                  <IconButton
+                    aria-label={t.planner.nextDay}
                     title={t.planner.nextDay}
-                    className="rounded p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-                  >
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </button>
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => handleStepDate(1)}
+                    icon={<ChevronRight className="h-3.5 w-3.5" />}
+                  />
                 </div>
 
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="sm"
                   onClick={() => void setSelectedDate(getTodayDateString())}
-                  className="rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
+                  className="bg-zinc-900"
                 >
                   {t.common.today}
-                </button>
+                </Button>
               </>
             )}
 
-            <button
-              type="button"
+            <Button
+              variant="accent-subtle"
+              size="sm"
               disabled={isAutomationRunning}
               onClick={() => void runAutoPlanHorizonNow()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-200 transition-colors hover:bg-cyan-400/25 disabled:opacity-50"
+              leftIcon={<Zap className="h-3.5 w-3.5" />}
             >
-              <Zap className="h-3.5 w-3.5" />
               {t.automation.inline.autoFillWeekButton}
-            </button>
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="sm"
               onClick={() => openNewModalForDate(selectedDate)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
             >
-              <Plus className="h-3.5 w-3.5" />
               {t.planner.addActivity}
-            </button>
+            </Button>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900/80 p-1">
-            {VIEW_MODES.map(({ mode, icon: Icon }) => {
-              const active = plannerViewMode === mode;
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => void setPlannerViewMode(mode)}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                    active
-                      ? 'bg-cyan-500 font-semibold text-zinc-950'
-                      : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {t.planner.viewModes[mode]}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            size="sm"
+            value={plannerViewMode}
+            onChange={(mode) => void setPlannerViewMode(mode)}
+            options={viewModeOptions}
+            className="flex-wrap bg-zinc-900/80 p-1"
+          />
 
           {plannerViewMode === 'day' && scheduledDates.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
@@ -273,41 +274,46 @@ export function DailyPlannerView() {
               onSubmit={(e) => void handleDailyQuickAdd(e)}
               className="flex items-center gap-2 rounded-lg border border-zinc-800/90 bg-zinc-900/50 p-1.5"
             >
-              <input
+              <Input
                 type="text"
+                size="sm"
                 value={quickTitle}
                 onChange={(e) => setQuickTitle(e.target.value)}
                 placeholder={t.planner.quickAddPlaceholder}
-                className="min-w-0 flex-1 bg-transparent px-2.5 py-1 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none"
+                className="min-w-0 flex-1 border-0 bg-transparent placeholder-zinc-500"
               />
-              <button
+              <Button
                 type="submit"
+                variant="primary"
+                size="sm"
                 disabled={!quickTitle.trim() || isQuickAdding}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-45"
+                leftIcon={<Plus className="h-3.5 w-3.5" />}
               >
-                <Plus className="h-3.5 w-3.5" />
                 {t.planner.quickAddButton}
-              </button>
+              </Button>
             </form>
 
             <ContinuityRecallBanner activities={activities} maxItems={3} />
 
             {dayActivities.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-800 bg-zinc-900/30 py-16 text-center">
-                <CalendarClock className="mb-3 h-7 w-7 text-zinc-600" />
-                <p className="text-sm font-medium text-zinc-300">{t.planner.emptyDayTitle}</p>
-                <p className="mt-1 max-w-md text-xs text-zinc-500">
-                  {t.planner.emptyDayDescription}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => openNewModalForDate(selectedDate)}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {t.planner.addActivity}
-                </button>
-              </div>
+              <EmptyState
+                className="bg-zinc-900/30 py-16"
+                icon={<CalendarClock className="h-7 w-7 text-zinc-600" />}
+                title={<span className="text-sm">{t.planner.emptyDayTitle}</span>}
+                description={
+                  <span className="inline-block max-w-md">{t.planner.emptyDayDescription}</span>
+                }
+                action={
+                  <Button
+                    variant="primary"
+                    size="md"
+                    onClick={() => openNewModalForDate(selectedDate)}
+                    leftIcon={<Plus className="h-3.5 w-3.5" />}
+                  >
+                    {t.planner.addActivity}
+                  </Button>
+                }
+              />
             ) : (
               <div className="space-y-3">
                 {dayActivities.map((activity) => (

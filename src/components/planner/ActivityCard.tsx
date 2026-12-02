@@ -7,6 +7,7 @@ import {
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Activity, ProductionStatus, StoryArc, VaultItem } from '../../types/models';
 import { formatDuration, getActivityDurationSec } from '../../utils/format';
+import { Badge, Button, IconButton, Input } from '../ui';
 
 interface ActivityCardProps {
   activity: Activity;
@@ -47,10 +48,15 @@ export function ActivityCard({
       }`}
     >
       <div className="flex shrink-0 items-center gap-2 md:w-20 md:flex-col md:items-start md:border-r md:border-zinc-800/80 md:pr-4">
-        <span className="inline-flex items-center gap-1 rounded bg-cyan-500/15 px-2 py-1 font-mono-code text-xs font-semibold text-cyan-300 ring-1 ring-cyan-500/30">
-          <Clock className="h-3 w-3" />
+        <Badge
+          variant="cyan"
+          size="sm"
+          mono
+          icon={<Clock className="h-3 w-3" />}
+          className="px-2 py-1 text-xs font-semibold"
+        >
           {activity.timeSlot}
-        </span>
+        </Badge>
         <span className="font-mono-code text-[10px] text-zinc-500">{activity.aspectRatio}</span>
       </div>
 
@@ -80,30 +86,32 @@ export function ActivityCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="sm"
               onClick={() => onOpenStudio(activity.id)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
+              rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
             >
               {t.planner.openStudio}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onEdit(activity)}
+            </Button>
+            <IconButton
+              aria-label={t.planner.editActivity}
               title={t.planner.editActivity}
-              className="rounded-md border border-zinc-800 bg-zinc-950/80 p-1.5 text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-100"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(activity)}
+              variant="outline"
+              size="sm"
+              onClick={() => onEdit(activity)}
+              icon={<Pencil className="h-3.5 w-3.5" />}
+              className="bg-zinc-950/80 text-zinc-400"
+            />
+            <IconButton
+              aria-label={t.planner.deleteActivity}
               title={t.planner.deleteActivity}
-              className="rounded-md border border-zinc-800 bg-zinc-950/80 p-1.5 text-zinc-400 transition-colors hover:border-red-500/40 hover:text-red-400"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
+              variant="outline"
+              size="sm"
+              onClick={() => onDelete(activity)}
+              icon={<Trash2 className="h-3.5 w-3.5" />}
+              className="bg-zinc-950/80 text-zinc-400 hover:border-red-500/40 hover:text-red-400"
+            />
           </div>
         </div>
 
@@ -142,15 +150,12 @@ export function ActivityCard({
             <span className="text-[11px] text-zinc-600">{t.planner.noAttachedVault}</span>
           ) : (
             attachedItems.map((item) => (
-              <span
-                key={item.id}
-                className="inline-flex items-center gap-1 rounded bg-zinc-950 px-2 py-0.5 text-[11px] text-zinc-300 ring-1 ring-zinc-800"
-              >
+              <Badge key={item.id} size="sm" className="bg-zinc-950 text-zinc-300">
                 <span className="text-[10px] text-zinc-500">
                   {t.vault.typeShortLabels[item.type]}:
                 </span>
                 <span>{item.name}</span>
-              </span>
+              </Badge>
             ))
           )}
         </div>
@@ -160,12 +165,13 @@ export function ActivityCard({
             <BookOpen className="h-3 w-3" />
             {t.planner.continuityNoteLabel}
           </label>
-          <input
+          <Input
             type="text"
+            size="xs"
             value={activity.continuityNote}
             onChange={(e) => onUpdateContinuityNote(activity.id, e.target.value)}
             placeholder={t.planner.continuityNotePlaceholder}
-            className="w-full bg-transparent text-xs text-zinc-200 placeholder-zinc-600 focus:outline-none"
+            className="h-auto border-0 bg-transparent px-0 text-xs text-zinc-200"
           />
         </div>
       </div>

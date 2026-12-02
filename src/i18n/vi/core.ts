@@ -19,6 +19,9 @@ export const VI_CORE: CoreTranslations = {
     today: 'Hôm nay',
     all: 'Tất cả',
     none: 'Không có',
+    selectPlaceholder: 'Chọn một mục...',
+    searchPlaceholder: 'Tìm kiếm...',
+    noOptions: 'Không có lựa chọn phù hợp',
   },
   nav: {
     vault: {

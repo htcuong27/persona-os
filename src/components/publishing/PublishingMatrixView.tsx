@@ -4,7 +4,6 @@ import {
   Clapperboard,
   ExternalLink,
   FileText,
-  Loader2,
   Share2,
   Sparkles,
   Table2,
@@ -14,6 +13,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { ChannelPublishStatus, SocialPlatform } from '../../types/models';
 import { formatCompactNumber } from '../../utils/format';
+import { Button, EmptyState, IconButton, SegmentedControl } from '../ui';
 import { ChannelContentPackDrawer } from './ChannelContentPackDrawer';
 import { PerformanceInsightsView } from './PerformanceInsightsView';
 
@@ -101,53 +101,46 @@ export function PublishingMatrixView() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-md border border-zinc-800 bg-zinc-900 p-0.5 text-xs">
-              <button
-                type="button"
-                onClick={() => setSubTab('matrix')}
-                className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                  subTab === 'matrix'
-                    ? 'bg-cyan-500 font-semibold text-zinc-950'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <Table2 className="h-3.5 w-3.5" />
-                {t.publishing.tabMatrix}
-              </button>
-              <button
-                type="button"
-                onClick={() => setSubTab('insights')}
-                className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                  subTab === 'insights'
-                    ? 'bg-cyan-500 font-semibold text-zinc-950'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <BarChart3 className="h-3.5 w-3.5" />
-                {t.publishing.tabInsights}
-              </button>
-            </div>
+            <SegmentedControl
+              value={subTab}
+              onChange={setSubTab}
+              size="xs"
+              options={[
+                {
+                  value: 'matrix',
+                  label: t.publishing.tabMatrix,
+                  icon: <Table2 className="h-3.5 w-3.5" />,
+                },
+                {
+                  value: 'insights',
+                  label: t.publishing.tabInsights,
+                  icon: <BarChart3 className="h-3.5 w-3.5" />,
+                },
+              ]}
+            />
 
             {subTab === 'matrix' && (
               <div className="inline-flex rounded-md border border-zinc-800 bg-zinc-900 p-0.5 text-xs">
-                <button
-                  type="button"
+                <Button
+                  size="xs"
+                  variant={!pendingOnly ? 'secondary' : 'ghost'}
                   onClick={() => setPendingOnly(false)}
-                  className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    !pendingOnly ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  className={!pendingOnly ? 'bg-zinc-800 text-zinc-100 border-transparent' : ''}
                 >
                   {t.publishing.filterAll} ({activities.length})
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  size="xs"
+                  variant="ghost"
                   onClick={() => setPendingOnly(true)}
-                  className={`rounded px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    pendingOnly ? 'bg-amber-600 text-white' : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
+                  className={
+                    pendingOnly
+                      ? 'bg-amber-600 text-white hover:bg-amber-500 hover:text-white'
+                      : ''
+                  }
                 >
                   {t.publishing.filterPendingOnly}
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -184,11 +177,12 @@ export function PublishingMatrixView() {
             </div>
 
             {sortedActivities.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-800 bg-zinc-900/30 py-16 text-center">
-                <Share2 className="mb-3 h-7 w-7 text-zinc-600" />
-                <p className="text-sm font-medium text-zinc-300">{t.publishing.emptyTitle}</p>
-                <p className="mt-1 text-xs text-zinc-500">{t.publishing.emptyDescription}</p>
-              </div>
+              <EmptyState
+                icon={<Share2 className="h-7 w-7 text-zinc-600" />}
+                title={t.publishing.emptyTitle}
+                description={t.publishing.emptyDescription}
+                className="py-16"
+              />
             ) : (
               <div className="overflow-x-auto rounded-lg border border-zinc-800/90 bg-zinc-900/40">
                 <table className="w-full min-w-[820px] border-collapse text-left">
@@ -230,8 +224,12 @@ export function PublishingMatrixView() {
                                 )}
                               </div>
                               <div className="flex shrink-0 items-center gap-1">
-                                <button
-                                  type="button"
+                                <IconButton
+                                  aria-label={t.publishing.rowAiAdaptTooltip}
+                                  title={t.publishing.rowAiAdaptTooltip}
+                                  size="xs"
+                                  variant="accent-subtle"
+                                  loading={adaptingActivityId === activity.id}
                                   disabled={adaptingActivityId === activity.id}
                                   onClick={async () => {
                                     setAdaptingActivityId(activity.id);
@@ -241,23 +239,17 @@ export function PublishingMatrixView() {
                                       setAdaptingActivityId(null);
                                     }
                                   }}
-                                  title={t.publishing.rowAiAdaptTooltip}
-                                  className="rounded border border-cyan-500/35 bg-cyan-500/10 p-1.5 text-cyan-300 transition-colors hover:bg-cyan-500/20 disabled:opacity-50"
-                                >
-                                  {adaptingActivityId === activity.id ? (
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                  ) : (
-                                    <Sparkles className="h-3.5 w-3.5" />
-                                  )}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => openActivityInStudio(activity.id)}
+                                  icon={<Sparkles className="h-3.5 w-3.5" />}
+                                />
+                                <IconButton
+                                  aria-label={t.planner.openStudio}
                                   title={t.planner.openStudio}
-                                  className="shrink-0 rounded border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:border-zinc-700 hover:text-cyan-300"
-                                >
-                                  <Clapperboard className="h-3.5 w-3.5" />
-                                </button>
+                                  size="xs"
+                                  variant="outline"
+                                  onClick={() => openActivityInStudio(activity.id)}
+                                  className="border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700 hover:text-cyan-300"
+                                  icon={<Clapperboard className="h-3.5 w-3.5" />}
+                                />
                               </div>
                             </div>
                           </td>

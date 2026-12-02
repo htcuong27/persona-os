@@ -6,6 +6,7 @@ import { selectActiveMember, usePersonaStore } from '../../store/usePersonaStore
 import type { Activity, TeamMember, WorkflowStage } from '../../types/models';
 import { getActivityWorkflowStage, getRolePermissions } from '../../utils/permissions';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Button, SegmentedControl } from '../ui';
 import { TeamMemberModal } from './TeamMemberModal';
 import { TeamPipelineBoard } from './TeamPipelineBoard';
 import { TeamRosterPanel } from './TeamRosterPanel';
@@ -96,44 +97,30 @@ export function TeamWorkflowView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setSubTab('pipeline')}
-              className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
-                subTab === 'pipeline'
-                  ? 'bg-cyan-500 font-semibold text-zinc-950'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {t.v3.team.pipelineTab}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubTab('members')}
-              className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
-                subTab === 'members'
-                  ? 'bg-cyan-500 font-semibold text-zinc-950'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {t.v3.team.membersTab(teamMembers.length)}
-            </button>
-          </div>
+          <SegmentedControl
+            value={subTab}
+            onChange={setSubTab}
+            variant="subtle"
+            size="sm"
+            options={[
+              { value: 'pipeline', label: t.v3.team.pipelineTab },
+              { value: 'members', label: t.v3.team.membersTab(teamMembers.length) },
+            ]}
+          />
 
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="primary"
             disabled={!permissions.canManageTeam}
             onClick={() => {
               setEditingMember(null);
               setMemberModalOpen(true);
             }}
             title={!permissions.canManageTeam ? t.v3.team.adminOnlyHint : undefined}
-            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-40"
+            leftIcon={<Plus className="h-3.5 w-3.5" />}
           >
-            <Plus className="h-3.5 w-3.5" />
             {t.v3.team.addMemberButton}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -151,18 +138,19 @@ export function TeamWorkflowView() {
 
         <div className="flex items-center gap-1.5">
           {teamMembers.map((member) => (
-            <button
+            <Button
               key={member.id}
-              type="button"
+              size="xs"
+              variant={member.id === activeMember?.id ? 'accent-subtle' : 'outline'}
               onClick={() => handleSwitchMember(member.id)}
-              className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
+              className={
                 member.id === activeMember?.id
-                  ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
+                  ? ''
                   : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-              }`}
+              }
             >
               {member.name}
-            </button>
+            </Button>
           ))}
         </div>
       </div>

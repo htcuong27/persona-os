@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { COPILOT_PROVIDERS } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { CopilotSettings } from '../../types/models';
+import { FormField, Input } from '../ui';
 
 interface CopilotSettingsPanelProps {
   settings: CopilotSettings;
@@ -49,43 +50,36 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
 
       {settings.provider !== 'offline-heuristic' && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-              {t.v3.copilot.apiKeyLabel}
-            </label>
-            <input
+          <FormField label={t.v3.copilot.apiKeyLabel} compact>
+            <Input
               type="password"
+              size="sm"
               value={settings.apiKey}
               onChange={(e) => onUpdate({ apiKey: e.target.value })}
               placeholder="AIza... / sk-..."
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-              {t.v3.copilot.modelLabel}
-            </label>
-            <input
+          </FormField>
+          <FormField label={t.v3.copilot.modelLabel} compact>
+            <Input
               type="text"
+              size="sm"
+              mono
               value={settings.model}
               onChange={(e) => onUpdate({ model: e.target.value })}
               placeholder="gemini-2.5-flash"
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
             />
-          </div>
+          </FormField>
           {settings.provider === 'openai-compatible' && (
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-                {t.v3.copilot.baseUrlLabel}
-              </label>
-              <input
+            <FormField label={t.v3.copilot.baseUrlLabel} compact>
+              <Input
                 type="url"
+                size="sm"
+                mono
                 value={settings.baseUrl ?? ''}
                 onChange={(e) => onUpdate({ baseUrl: e.target.value })}
                 placeholder="https://api.openai.com/v1"
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
-            </div>
+            </FormField>
           )}
         </div>
       )}

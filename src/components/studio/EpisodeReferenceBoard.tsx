@@ -20,6 +20,7 @@ import type { Activity, SocialPlatform, VaultItem } from '../../types/models';
 import { formatDuration, formatShotCode } from '../../utils/format';
 import { MediaImage } from '../common/MediaImage';
 import { ChannelContentPackDrawer } from '../publishing/ChannelContentPackDrawer';
+import { Select, type SelectOption } from '../ui';
 
 const CHANNELS: readonly SocialPlatform[] = ['tiktok', 'instagram', 'youtube', 'facebook'];
 
@@ -74,6 +75,17 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
   const [platform, setPlatform] = useState<SocialPlatform | null>(null);
 
   const videoFiles = useMemo(() => files.filter((f) => f.kind === 'video'), [files]);
+
+  const videoFileOptions = useMemo<SelectOption<string>[]>(
+    () => [
+      { value: '', label: t.studio.attachOutput },
+      ...videoFiles.map((f) => ({
+        value: f.relativePath,
+        label: f.name,
+      })),
+    ],
+    [t.studio.attachOutput, videoFiles],
+  );
 
   const handleOutputChange = useCallback(
     (relativePath: string) => {
@@ -196,19 +208,15 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
               <p className="truncate rounded bg-zinc-950 px-2 py-1 font-mono-code text-[10px] text-zinc-300">
                 {activity.outputVideo?.fileName ?? t.studio.noOutput}
               </p>
-              <select
+              <Select
+                size="xs"
+                className="nodrag"
+                menuClassName="nodrag nopan nowheel"
                 aria-label={t.studio.attachOutput}
-                className="nodrag w-full rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-[11px] text-zinc-200 focus:border-cyan-500 focus:outline-none"
                 value={activity.outputVideo?.relativePath ?? ''}
-                onChange={(e) => handleOutputChange(e.target.value)}
-              >
-                <option value="">{t.studio.attachOutput}</option>
-                {videoFiles.map((f) => (
-                  <option key={f.relativePath} value={f.relativePath}>
-                    {f.name}
-                  </option>
-                ))}
-              </select>
+                onChange={handleOutputChange}
+                options={videoFileOptions}
+              />
             </div>
           ),
         },
@@ -246,7 +254,7 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
 
       return result;
     },
-    [activity, vaultItems, videoFiles, selectedShotId, t, selectShot, handleOutputChange],
+    [activity, vaultItems, videoFileOptions, selectedShotId, t, selectShot, handleOutputChange],
   );
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(

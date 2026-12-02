@@ -3,6 +3,7 @@ import { Check, ChevronsUpDown, Sparkles, UserPlus } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStore';
 import { MediaImage } from '../common/MediaImage';
+import { Button } from '../ui';
 import { NewPersonaModal } from './NewPersonaModal';
 
 export function PersonaSwitcher() {
@@ -109,29 +110,33 @@ export function PersonaSwitcher() {
           </div>
 
           <div className="space-y-1 border-t border-zinc-800 p-1.5">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="xs"
+              fullWidth
               onClick={() => {
                 setMenuOpen(false);
                 setNewModalOpen(true);
               }}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[11px] font-medium text-cyan-300 transition-colors hover:bg-cyan-400/15"
+              leftIcon={<UserPlus className="h-3.5 w-3.5" />}
+              className="justify-start gap-2 text-cyan-300 hover:bg-cyan-400/15 hover:text-cyan-200"
             >
-              <UserPlus className="h-3.5 w-3.5" />
               {t.multiPersona.newPersonaButton}
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              fullWidth
               disabled={isLoading}
               onClick={() => {
                 setMenuOpen(false);
                 void loadSamplePersona();
               }}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[11px] font-medium text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 disabled:opacity-50"
+              leftIcon={<Sparkles className="h-3.5 w-3.5 text-amber-400" />}
+              className="justify-start gap-2"
             >
-              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
               {t.multiPersona.addSampleButton}
-            </button>
+            </Button>
           </div>
         </div>
       )}

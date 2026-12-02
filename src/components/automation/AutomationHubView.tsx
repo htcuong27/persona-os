@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Loader2, PauseCircle, PlayCircle, Zap } from 'lucide-react';
+import { PauseCircle, PlayCircle, Zap } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
+import { Badge, Button, SegmentedControl } from '../ui';
 import { ApprovalGateInbox } from './ApprovalGateInbox';
 import { AutomationJobQueuePanel } from './AutomationJobQueuePanel';
 import { AutopilotControlPanel } from './AutopilotControlPanel';
@@ -45,86 +46,70 @@ export function AutomationHubView() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="accent-subtle"
+            leftIcon={
+              automationConfig.enabled ? (
+                <PauseCircle className="h-3.5 w-3.5" />
+              ) : (
+                <PlayCircle className="h-3.5 w-3.5" />
+              )
+            }
             onClick={() => void toggleAutonomyPause()}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+            className={
               automationConfig.enabled
                 ? 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
                 : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
-            }`}
+            }
           >
-            {automationConfig.enabled ? (
-              <>
-                <PauseCircle className="h-3.5 w-3.5" />
-                {t.automation.pauseAutopilot}
-              </>
-            ) : (
-              <>
-                <PlayCircle className="h-3.5 w-3.5" />
-                {t.automation.resumeAutopilot}
-              </>
-            )}
-          </button>
+            {automationConfig.enabled
+              ? t.automation.pauseAutopilot
+              : t.automation.resumeAutopilot}
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="primary"
+            loading={isAutomationRunning}
             disabled={isAutomationRunning || !automationConfig.enabled}
+            leftIcon={<Zap className="h-3.5 w-3.5" />}
             onClick={() => void runAutopilotCycleNow()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isAutomationRunning ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Zap className="h-3.5 w-3.5" />
-            )}
             {isAutomationRunning ? t.automation.runningCycle : t.automation.runCycleNow}
-          </button>
+          </Button>
         </div>
       </div>
 
       {/* Status Strip & Sub-tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/60 bg-zinc-900/25 px-6 py-2.5">
-        <div className="inline-flex flex-wrap rounded-lg border border-zinc-800 bg-zinc-950 p-0.5 text-xs">
-          {(
-            [
-              { id: 'control', label: t.automation.tabs.control },
-              { id: 'approvals', label: t.automation.tabs.approvals(pendingGateCount) },
-              { id: 'queue', label: t.automation.tabs.queue(activeJobCount) },
-              { id: 'webhooks', label: t.automation.tabs.webhooks },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setSubTab(item.id)}
-              className={`rounded-md px-3 py-1.5 font-medium transition-colors ${
-                subTab === item.id
-                  ? 'bg-cyan-500 font-semibold text-zinc-950'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          value={subTab}
+          onChange={setSubTab}
+          variant="subtle"
+          size="sm"
+          options={[
+            { value: 'control', label: t.automation.tabs.control },
+            { value: 'approvals', label: t.automation.tabs.approvals(pendingGateCount) },
+            { value: 'queue', label: t.automation.tabs.queue(activeJobCount) },
+            { value: 'webhooks', label: t.automation.tabs.webhooks },
+          ]}
+        />
 
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
-          <span
-            className={`rounded-full px-2.5 py-0.5 font-medium ${
-              automationConfig.enabled
-                ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30'
-                : 'bg-zinc-800 text-zinc-400 ring-1 ring-zinc-700'
-            }`}
+          <Badge
+            variant={automationConfig.enabled ? 'emerald' : 'neutral'}
+            pill
+            size="sm"
           >
             {automationConfig.enabled ? t.automation.activeBadge : t.automation.pausedBadge}
-          </span>
-          <span className="rounded bg-zinc-900 px-2 py-0.5 font-mono-code text-zinc-400 ring-1 ring-zinc-800">
+          </Badge>
+          <Badge variant="neutral" mono size="sm">
             {t.automation.quotaLabel(
               automationConfig.generationsToday,
               automationConfig.maxDailyGenerations,
             )}
-          </span>
+          </Badge>
         </div>
       </div>
 

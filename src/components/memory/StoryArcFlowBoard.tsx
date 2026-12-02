@@ -24,6 +24,7 @@ import type {
 import { getTodayDateString } from '../../utils/format';
 import { createId } from '../../utils/id';
 import { ImageLightbox } from '../common/ImageLightbox';
+import { Button } from '../ui';
 import { SceneFlowNode, type SceneFlowNodeType } from './SceneFlowNode';
 
 const NODE_TYPES = {
@@ -300,23 +301,25 @@ export function StoryArcFlowBoard({ arc, arcActivities }: StoryArcFlowBoardProps
 
         <div className="flex flex-wrap items-center gap-1.5">
           {storedNodes.length === 0 && arcActivities.length > 0 && (
-            <button
-              type="button"
+            <Button
+              variant="accent-subtle"
+              size="xs"
               onClick={handleSeedFromActivities}
-              className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-500/20"
+              leftIcon={<Sparkles className="h-3 w-3" />}
+              className="px-2.5"
             >
-              <Sparkles className="h-3 w-3" />
               {t.memory.flowSeedFromActivities} ({arcActivities.length})
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="xs"
             onClick={handleAddStandaloneNode}
-            className="inline-flex items-center gap-1 rounded-md bg-cyan-500 px-2.5 py-1 text-[11px] font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
+            leftIcon={<Plus className="h-3.5 w-3.5" />}
+            className="px-2.5"
           >
-            <Plus className="h-3.5 w-3.5" />
             {t.memory.flowAddSceneNode}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -328,23 +331,24 @@ export function StoryArcFlowBoard({ arc, arcActivities }: StoryArcFlowBoardProps
               {t.memory.flowEmptyHint}
             </p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="md"
                 onClick={handleAddStandaloneNode}
-                className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
+                leftIcon={<Plus className="h-3.5 w-3.5" />}
               >
-                <Plus className="h-3.5 w-3.5" />
                 {t.memory.flowAddSceneNode}
-              </button>
+              </Button>
               {arcActivities.length > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
+                  size="md"
                   onClick={handleSeedFromActivities}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                  leftIcon={<Sparkles className="h-3.5 w-3.5 text-cyan-400" />}
+                  className="border-zinc-700 bg-zinc-900 text-zinc-200"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
                   {t.memory.flowSeedFromActivities} ({arcActivities.length})
-                </button>
+                </Button>
               )}
             </div>
           </div>

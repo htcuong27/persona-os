@@ -8,53 +8,54 @@ import type { Activity, ActivityShot, Persona, ShotRole, VaultItem } from '../..
 import { buildReferenceBoardSlots } from '../../utils/referenceBoard';
 import { ImageUploader } from '../common/ImageUploader';
 import { MediaImage } from '../common/MediaImage';
+import { Button, FormField, Input, Textarea } from '../ui';
 import { ShotCinematographyFields } from './ShotCinematographyFields';
 
 const SHOT_QUICK_PRESETS: Array<{
   key: 'hook' | 'broll' | 'pov' | 'cta';
   patch: ShotPatch;
 }> = [
-    {
-      key: 'hook',
-      patch: {
-        role: 'hook',
-        durationSec: 3,
-        cameraAngle: 'close-up',
-        cameraMotion: 'handheld',
-        lighting: 'natural-daylight',
-      },
+  {
+    key: 'hook',
+    patch: {
+      role: 'hook',
+      durationSec: 3,
+      cameraAngle: 'close-up',
+      cameraMotion: 'handheld',
+      lighting: 'natural-daylight',
     },
-    {
-      key: 'broll',
-      patch: {
-        role: 'body',
-        durationSec: 4,
-        cameraAngle: 'medium-shot',
-        cameraMotion: 'dolly-in',
-        lighting: 'golden-hour',
-      },
+  },
+  {
+    key: 'broll',
+    patch: {
+      role: 'body',
+      durationSec: 4,
+      cameraAngle: 'medium-shot',
+      cameraMotion: 'dolly-in',
+      lighting: 'golden-hour',
     },
-    {
-      key: 'pov',
-      patch: {
-        role: 'body',
-        durationSec: 5,
-        cameraAngle: 'pov',
-        cameraMotion: 'tracking',
-        lighting: 'natural-daylight',
-      },
+  },
+  {
+    key: 'pov',
+    patch: {
+      role: 'body',
+      durationSec: 5,
+      cameraAngle: 'pov',
+      cameraMotion: 'tracking',
+      lighting: 'natural-daylight',
     },
-    {
-      key: 'cta',
-      patch: {
-        role: 'cta',
-        durationSec: 3,
-        cameraAngle: 'eye-level',
-        cameraMotion: 'static',
-        lighting: 'studio-three-point',
-      },
+  },
+  {
+    key: 'cta',
+    patch: {
+      role: 'cta',
+      durationSec: 3,
+      cameraAngle: 'eye-level',
+      cameraMotion: 'static',
+      lighting: 'studio-three-point',
     },
-  ];
+  },
+];
 
 interface ShotEditorProps {
   persona: Persona;
@@ -153,23 +154,19 @@ export const ShotEditor = memo(function ShotEditor({
       </div>
 
       <div className="grid grid-cols-3 gap-2">
-        <div className="col-span-2">
-          <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-            {t.inspector.shotTitle}
-          </label>
-          <input
+        <FormField label={t.inspector.shotTitle} compact className="col-span-2">
+          <Input
             type="text"
+            size="sm"
             value={shot.title}
             onChange={(e) => handlePatch({ title: e.target.value })}
-            className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
           />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-            {t.inspector.durationSec}
-          </label>
-          <input
+        </FormField>
+        <FormField label={t.inspector.durationSec} compact>
+          <Input
             type="number"
+            size="sm"
+            mono
             min={1}
             max={60}
             step={1}
@@ -180,9 +177,9 @@ export const ShotEditor = memo(function ShotEditor({
                 handlePatch({ durationSec: Math.round(parsed) });
               }
             }}
-            className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 font-mono-code text-xs text-amber-300 focus:border-cyan-500 focus:outline-none"
+            className="text-amber-300"
           />
-        </div>
+        </FormField>
       </div>
 
       <div>
@@ -197,10 +194,11 @@ export const ShotEditor = memo(function ShotEditor({
                 key={role}
                 type="button"
                 onClick={() => handlePatch({ role })}
-                className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${active
+                className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                  active
                     ? 'border-cyan-500 bg-cyan-500/20 text-cyan-200'
                     : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-                  }`}
+                }`}
               >
                 {t.studio.shotRoles[role]}
               </button>
@@ -215,14 +213,15 @@ export const ShotEditor = memo(function ShotEditor({
             <Layers className="h-3.5 w-3.5 text-cyan-400" />
             {t.inspector.activeRefsSummary(activeSlots.length)}
           </span>
-          <button
-            type="button"
+          <Button
+            variant="accent-subtle"
+            size="xs"
             onClick={onOpenPinPicker}
-            className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-medium text-cyan-200 transition-colors hover:bg-cyan-400/25"
+            leftIcon={<Plus className="h-2.5 w-2.5" />}
+            className="h-6 px-2 text-[10px]"
           >
-            <Plus className="h-2.5 w-2.5" />
             {t.inspector.manageRefsButton}
-          </button>
+          </Button>
         </div>
 
         {activeSlots.length === 0 ? (
@@ -260,18 +259,16 @@ export const ShotEditor = memo(function ShotEditor({
 
       <ShotCinematographyFields shot={shot} onPatch={handlePatch} showLightingNotes={false} />
 
-      <div>
-        <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-          {t.inspector.primaryAction}
-        </label>
-        <textarea
+      <FormField label={t.inspector.primaryAction} compact>
+        <Textarea
           rows={3}
+          size="sm"
           value={shot.action}
           onChange={(e) => handlePatch({ action: e.target.value })}
           placeholder={t.inspector.primaryActionPlaceholder}
-          className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+          className="leading-relaxed"
         />
-      </div>
+      </FormField>
 
       <div className="rounded-lg border border-zinc-800/80 bg-zinc-950/50">
         <button
@@ -289,45 +286,36 @@ export const ShotEditor = memo(function ShotEditor({
 
         {advancedOpen && (
           <div className="space-y-3 border-t border-zinc-800/80 p-3">
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-                {t.inspector.lightingNotes}
-              </label>
-              <input
+            <FormField label={t.inspector.lightingNotes} compact>
+              <Input
                 type="text"
+                size="sm"
                 value={shot.lightingNotes ?? ''}
                 onChange={(e) => handlePatch({ lightingNotes: e.target.value })}
                 placeholder={t.inspector.lightingNotesPlaceholder}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
-            </div>
+            </FormField>
 
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-                {t.inspector.audioDialogue}
-              </label>
-              <textarea
+            <FormField label={t.inspector.audioDialogue} compact>
+              <Textarea
                 rows={2}
+                size="sm"
                 value={shot.audioDialogue}
                 onChange={(e) => handlePatch({ audioDialogue: e.target.value })}
                 placeholder={t.inspector.audioDialoguePlaceholder}
-                className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+                className="leading-relaxed"
               />
-            </div>
+            </FormField>
 
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-zinc-400">
-                {t.inspector.negativePrompt}{' '}
-                <span className="text-zinc-500">({t.common.optional})</span>
-              </label>
-              <input
+            <FormField label={`${t.inspector.negativePrompt} (${t.common.optional})`} compact>
+              <Input
                 type="text"
+                size="sm"
                 value={shot.negativePrompt ?? ''}
                 onChange={(e) => handlePatch({ negativePrompt: e.target.value })}
                 placeholder={t.inspector.negativePromptPlaceholder}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
-            </div>
+            </FormField>
           </div>
         )}
       </div>

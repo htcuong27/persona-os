@@ -2,6 +2,7 @@ import { Copy, Download, RefreshCw, Send, Webhook } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStore';
 import { downloadN8nWorkflowBlueprint } from '../../utils/automation/webhookBridgeService';
+import { Button, FormField, IconButton, Input } from '../ui';
 
 export function SettingsWebhooksSection() {
   const persona = usePersonaStore(selectActivePersona);
@@ -42,112 +43,118 @@ export function SettingsWebhooksSection() {
           <span className="font-medium">{t.automation.webhooks.bridgeHeading}</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="xs"
             onClick={() => void testWebhookBridgeNow()}
-            className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
+            leftIcon={<Send className="h-3 w-3 text-cyan-400" />}
+            className="border-zinc-700 bg-zinc-900 text-zinc-200"
           >
-            <Send className="h-3 w-3 text-cyan-400" />
             {t.automation.webhooks.testPingButton}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="outline"
+            size="xs"
             onClick={() => void syncInboundWebhookEventsNow()}
-            className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
+            leftIcon={<RefreshCw className="h-3 w-3 text-emerald-400" />}
+            className="border-zinc-700 bg-zinc-900 text-zinc-200"
           >
-            <RefreshCw className="h-3 w-3 text-emerald-400" />
             {t.automation.webhooks.syncEventsButton}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="primary"
+            size="xs"
             onClick={handleDownloadN8n}
-            className="inline-flex items-center gap-1 rounded-md bg-cyan-500 px-2.5 py-1 text-[11px] font-semibold text-zinc-950 hover:bg-cyan-400"
+            leftIcon={<Download className="h-3 w-3" />}
           >
-            <Download className="h-3 w-3" />
             {t.automation.webhooks.exportN8nButton}
-          </button>
+          </Button>
         </div>
       </div>
 
       <section className="grid grid-cols-1 gap-3.5 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4 md:grid-cols-2">
-        <label className="space-y-1 text-xs">
-          <span className="text-zinc-400">{t.automation.webhooks.outboundRenderLabel}</span>
-          <input
+        <FormField label={t.automation.webhooks.outboundRenderLabel} compact>
+          <Input
             type="url"
+            size="md"
             value={webhookBridge?.outboundRenderUrl ?? ''}
             onChange={(e) => void updateWebhookBridge({ outboundRenderUrl: e.target.value })}
             placeholder="https://your-r2-site.com/api/webhook/gpt-image"
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+            className="bg-zinc-900"
           />
-        </label>
+        </FormField>
 
-        <label className="space-y-1 text-xs">
-          <span className="text-zinc-400">{t.automation.webhooks.outboundVideoRenderLabel}</span>
-          <input
+        <FormField label={t.automation.webhooks.outboundVideoRenderLabel} compact>
+          <Input
             type="url"
+            size="md"
             value={webhookBridge?.outboundVideoRenderUrl ?? ''}
             onChange={(e) => void updateWebhookBridge({ outboundVideoRenderUrl: e.target.value })}
             placeholder="https://your-r2-site.com/api/webhook/meta-ai-video"
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+            className="bg-zinc-900"
           />
-        </label>
+        </FormField>
 
-        <label className="space-y-1 text-xs">
-          <span className="text-zinc-400">{t.automation.webhooks.outboundPublishLabel}</span>
-          <input
+        <FormField label={t.automation.webhooks.outboundPublishLabel} compact>
+          <Input
             type="url"
+            size="md"
             value={webhookBridge?.outboundPublishUrl ?? ''}
             onChange={(e) => void updateWebhookBridge({ outboundPublishUrl: e.target.value })}
             placeholder="https://n8n.your-domain.com/webhook/persona-os-publish"
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+            className="bg-zinc-900"
           />
-        </label>
+        </FormField>
 
-        <div className="space-y-1 text-xs">
-          <span className="text-zinc-400">{t.automation.webhooks.inboundCallbackUrlLabel}</span>
+        <FormField label={t.automation.webhooks.inboundCallbackUrlLabel} compact>
           <div className="flex items-center gap-1.5">
-            <input
+            <Input
               type="text"
+              size="md"
+              mono
               readOnly
               value={callbackUrl}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-900/70 px-3 py-2 font-mono-code text-[11px] text-zinc-300"
+              className="bg-zinc-900/70 text-[11px] text-zinc-300"
             />
-            <button
-              type="button"
-              onClick={() => void handleCopy(callbackUrl, 'Callback URL')}
-              className="rounded-md border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 hover:bg-zinc-800"
+            <IconButton
+              aria-label={t.common.copy}
               title={t.common.copy}
-            >
-              <Copy className="h-3.5 w-3.5" />
-            </button>
+              variant="outline"
+              size="md"
+              onClick={() => void handleCopy(callbackUrl, 'Callback URL')}
+              icon={<Copy className="h-3.5 w-3.5" />}
+              className="border-zinc-700 bg-zinc-900"
+            />
           </div>
-        </div>
+        </FormField>
 
-        <label className="space-y-1 text-xs">
-          <span className="text-zinc-400">{t.automation.webhooks.signingSecretLabel}</span>
-          <input
+        <FormField label={t.automation.webhooks.signingSecretLabel} compact>
+          <Input
             type="password"
+            size="md"
+            mono
             value={automationSecrets.webhookSigningSecret ?? ''}
             onChange={(e) =>
               void updateAutomationSecrets({ webhookSigningSecret: e.target.value })
             }
             placeholder="whsec_..."
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono-code text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+            className="bg-zinc-900"
           />
-        </label>
+        </FormField>
 
-        <label className="space-y-1 text-xs">
-          <span className="text-zinc-400">{t.automation.webhooks.inboundTokenLabel}</span>
-          <input
+        <FormField label={t.automation.webhooks.inboundTokenLabel} compact>
+          <Input
             type="password"
+            size="md"
+            mono
             value={automationSecrets.inboundCallbackToken ?? ''}
             onChange={(e) =>
               void updateAutomationSecrets({ inboundCallbackToken: e.target.value })
             }
             placeholder="cb_..."
-            className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono-code text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+            className="bg-zinc-900"
           />
-        </label>
+        </FormField>
       </section>
     </>
   );

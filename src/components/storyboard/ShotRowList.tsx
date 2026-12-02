@@ -6,6 +6,7 @@ import type { ActivityShot, VaultItemType } from '../../types/models';
 import { handleShotCardDrop } from '../../utils/dndDrop';
 import { formatDuration, formatShotCode } from '../../utils/format';
 import { MediaImage } from '../common/MediaImage';
+import { IconButton } from '../ui';
 import { resolveShotPreview, SHOT_ROLE_STYLES } from './shotDisplay';
 
 interface ShotRowListProps {
@@ -133,52 +134,53 @@ export const ShotRowList = memo(function ShotRowList({
       </span>
 
       <div className="flex shrink-0 items-center gap-0.5">
-        <button
-          type="button"
+        <IconButton
+          aria-label={t.studio.moveEarlier}
+          title={t.studio.moveEarlier}
+          variant="ghost"
+          size="xs"
           disabled={index === 0}
           onClick={(e) => {
             e.stopPropagation();
             onReorder(index, index - 1);
           }}
-          title={t.studio.moveEarlier}
-          className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-30"
-        >
-          <ArrowUp className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
+          icon={<ArrowUp className="h-3.5 w-3.5" />}
+        />
+        <IconButton
+          aria-label={t.studio.moveLater}
+          title={t.studio.moveLater}
+          variant="ghost"
+          size="xs"
           disabled={index === totalShots - 1}
           onClick={(e) => {
             e.stopPropagation();
             onReorder(index, index + 1);
           }}
-          title={t.studio.moveLater}
-          className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-30"
-        >
-          <ArrowDown className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
+          icon={<ArrowDown className="h-3.5 w-3.5" />}
+        />
+        <IconButton
+          aria-label={t.studio.duplicateShot}
+          title={t.studio.duplicateShot}
+          variant="ghost"
+          size="xs"
           onClick={(e) => {
             e.stopPropagation();
             onDuplicate(shot.id);
           }}
-          title={t.studio.duplicateShot}
-          className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-        >
-          <Copy className="h-3.5 w-3.5" />
-        </button>
-        <button
-          type="button"
+          icon={<Copy className="h-3.5 w-3.5" />}
+        />
+        <IconButton
+          aria-label={t.studio.deleteShot}
+          title={t.studio.deleteShot}
+          variant="ghost"
+          size="xs"
           onClick={(e) => {
             e.stopPropagation();
             onDelete(shot);
           }}
-          title={t.studio.deleteShot}
-          className="rounded p-1 text-zinc-400 hover:bg-red-500/15 hover:text-red-400"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </button>
+          icon={<Trash2 className="h-3.5 w-3.5" />}
+          className="hover:bg-red-500/15 hover:text-red-400"
+        />
       </div>
     </article>
   );

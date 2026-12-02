@@ -9,7 +9,6 @@ import {
   GripVertical,
   Image as ImageIcon,
   Layers,
-  Loader2,
   Plus,
   RefreshCw,
   X,
@@ -30,6 +29,7 @@ import {
   type ReferenceBoardSource,
 } from '../../utils/referenceBoard';
 import { MediaImage } from '../common/MediaImage';
+import { Badge, Button, IconButton } from '../ui';
 
 interface ActiveReferenceBoardProps {
   persona: Persona;
@@ -219,10 +219,11 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
         }
       }}
       onDrop={(e) => void handleBoardDrop(e)}
-      className={`mx-4 mt-3 rounded-xl border px-3.5 py-2.5 shadow-sm transition-colors ${isDragOverBoard
+      className={`mx-4 mt-3 rounded-xl border px-3.5 py-2.5 shadow-sm transition-colors ${
+        isDragOverBoard
           ? 'border-cyan-400 bg-cyan-500/10 ring-1 ring-cyan-400/50'
           : 'border-cyan-500/25 bg-zinc-900/55'
-        }`}
+      }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
@@ -234,9 +235,9 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
           <span className="text-[11px] font-semibold tracking-wider text-zinc-200 uppercase">
             {t.referenceBoard.heading(totalVisualCount)}
           </span>
-          <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-cyan-300 ring-1 ring-cyan-500/30">
+          <Badge variant="cyan" mono>
             {shotCode}
-          </span>
+          </Badge>
           {collapsed ? (
             <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
           ) : (
@@ -246,62 +247,57 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
 
         <div className="flex flex-wrap items-center gap-1.5">
           {vaultItems.length > 0 && (
-            <button
-              type="button"
+            <Button
+              variant={quickVaultOpen ? 'accent-subtle' : 'outline'}
+              size="xs"
               onClick={() => setQuickVaultOpen((prev) => !prev)}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${quickVaultOpen
-                  ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
-                  : 'border-zinc-700 bg-zinc-950 text-zinc-300 hover:border-cyan-500/50'
-                }`}
+              leftIcon={<GripVertical className="h-3 w-3 text-cyan-400" />}
             >
-              <GripVertical className="h-3 w-3 text-cyan-400" />
               {t.referenceBoard.quickVaultButton}
-            </button>
+            </Button>
           )}
 
-          <button
-            type="button"
-            disabled={!hasVisualRefs || isExporting}
+          <Button
+            variant="accent-subtle"
+            size="xs"
+            loading={isExporting}
+            disabled={!hasVisualRefs}
             onClick={() => void handleExportComposite()}
-            className="inline-flex items-center gap-1 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-400/25 disabled:cursor-not-allowed disabled:opacity-45"
+            leftIcon={<Download className="h-3 w-3" />}
+            className="px-2.5"
           >
-            {isExporting ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <Download className="h-3 w-3" />
-            )}
             {t.referenceBoard.exportSheetButton}
-          </button>
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="xs"
             disabled={isSyncing}
             onClick={() => void handleSyncCallbacks()}
             title={t.referenceBoard.syncR2Tooltip}
-            className="inline-flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] font-medium text-zinc-300 transition-colors hover:bg-zinc-800 disabled:opacity-50"
+            leftIcon={
+              <RefreshCw className={`h-3 w-3 text-emerald-400 ${isSyncing ? 'animate-spin' : ''}`} />
+            }
+            className="border-zinc-700"
           >
-            <RefreshCw className={`h-3 w-3 text-emerald-400 ${isSyncing ? 'animate-spin' : ''}`} />
             {t.referenceBoard.syncR2Button}
-          </button>
+          </Button>
 
-          <button
-            type="button"
-            disabled={!videoGate.ready || isSendingVideo}
+          <Button
+            size="xs"
+            loading={isSendingVideo}
+            disabled={!videoGate.ready}
             onClick={() => void handleSendToVideoWebhook()}
             title={
               videoGate.ready
                 ? t.referenceBoard.sendVideoReadyTooltip
                 : t.referenceBoard.gateBlockedTooltip(missingLabels)
             }
-            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-medium text-white transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
+            leftIcon={<Film className="h-3 w-3" />}
+            className="bg-emerald-600 px-2.5 font-medium text-white hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500"
           >
-            {isSendingVideo ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <Film className="h-3 w-3" />
-            )}
             {t.referenceBoard.sendToMetaVideoButton}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -335,17 +331,18 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                   </span>
 
                   {source === 'shot-override' && (
-                    <button
-                      type="button"
+                    <IconButton
+                      aria-label={t.referenceBoard.unpinShotRefTooltip}
+                      title={t.referenceBoard.unpinShotRefTooltip}
+                      variant="outline"
+                      size="xs"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleUnpinShotOverride(item);
                       }}
-                      title={t.referenceBoard.unpinShotRefTooltip}
-                      className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-zinc-950/85 text-zinc-300 opacity-0 ring-1 ring-zinc-700 transition-opacity group-hover:opacity-100 hover:bg-red-600 hover:text-white"
-                    >
-                      <X className="h-2.5 w-2.5" />
-                    </button>
+                      icon={<X className="h-2.5 w-2.5" />}
+                      className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full border-zinc-700 bg-zinc-950/85 text-zinc-300 opacity-0 transition-opacity group-hover:opacity-100 hover:border-red-600 hover:bg-red-600 hover:text-white"
+                    />
                   )}
                 </div>
 
@@ -452,10 +449,11 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                       }}
                       onClick={() => void pinVaultItemToShot(item)}
                       title={`${item.name} — ${t.referenceBoard.quickVaultHint}`}
-                      className={`flex w-28 shrink-0 cursor-grab items-center gap-1.5 rounded-md border px-2 py-1.5 text-left transition-colors active:cursor-grabbing ${alreadyPinned
+                      className={`flex w-28 shrink-0 cursor-grab items-center gap-1.5 rounded-md border px-2 py-1.5 text-left transition-colors active:cursor-grabbing ${
+                        alreadyPinned
                           ? 'border-cyan-500/50 bg-cyan-500/12 text-cyan-200'
                           : 'border-zinc-800 bg-zinc-900/80 text-zinc-200 hover:border-cyan-500/50'
-                        }`}
+                      }`}
                     >
                       <span className="h-6 w-6 shrink-0 overflow-hidden rounded bg-zinc-950">
                         {item.referenceImageId ? (

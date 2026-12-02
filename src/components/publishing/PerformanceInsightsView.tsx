@@ -4,6 +4,7 @@ import { SOCIAL_PLATFORMS, STORY_ARC_COLOR_STYLES } from '../../constants/person
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Activity, StoryArc, VaultItem, VaultItemType } from '../../types/models';
 import { formatCompactNumber } from '../../utils/format';
+import { SegmentedControl } from '../ui';
 
 interface PerformanceInsightsViewProps {
   activities: Activity[];
@@ -258,22 +259,16 @@ export function PerformanceInsightsView({
               {t.publishing.perfByVaultHeading}
             </h2>
 
-            <div className="inline-flex rounded border border-zinc-800 bg-zinc-950 p-0.5 text-[10px]">
-              {(['all', 'wardrobe', 'location', 'prop'] as const).map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => setVaultTypeFilter(type)}
-                  className={`rounded px-2 py-0.5 font-medium ${
-                    vaultTypeFilter === type
-                      ? 'bg-cyan-500 font-semibold text-zinc-950'
-                      : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  {type === 'all' ? t.common.all : t.vault.typeShortLabels[type]}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              value={vaultTypeFilter}
+              onChange={setVaultTypeFilter}
+              size="xs"
+              variant="subtle"
+              options={(['all', 'wardrobe', 'location', 'prop'] as const).map((type) => ({
+                value: type,
+                label: type === 'all' ? t.common.all : t.vault.typeShortLabels[type],
+              }))}
+            />
           </div>
 
           {vaultBreakdown.length === 0 ? (

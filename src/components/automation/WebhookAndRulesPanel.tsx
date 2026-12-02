@@ -4,6 +4,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStore';
 import { downloadN8nWorkflowBlueprint } from '../../utils/automation/webhookBridgeService';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Badge, Button, EmptyState, FormField, IconButton, Input } from '../ui';
 
 export function WebhookAndRulesPanel() {
   const persona = usePersonaStore(selectActivePersona);
@@ -45,7 +46,6 @@ export function WebhookAndRulesPanel() {
   return (
     <>
       <div className="space-y-6">
-        {/* Webhook Bridge */}
         <section className="space-y-4 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200 uppercase">
@@ -53,170 +53,167 @@ export function WebhookAndRulesPanel() {
               {t.automation.webhooks.bridgeHeading}
             </h2>
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => void testWebhookBridgeNow()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-zinc-800"
+                leftIcon={<Send className="h-3.5 w-3.5 text-cyan-400" />}
+                className="border-zinc-700 text-zinc-200"
               >
-                <Send className="h-3.5 w-3.5 text-cyan-400" />
                 {t.automation.webhooks.testPingButton}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 onClick={() => void syncInboundWebhookEventsNow()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-zinc-800"
+                leftIcon={<RefreshCw className="h-3.5 w-3.5 text-emerald-400" />}
+                className="border-zinc-700 text-zinc-200"
               >
-                <RefreshCw className="h-3.5 w-3.5 text-emerald-400" />
                 {t.automation.webhooks.syncEventsButton}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={handleDownloadN8n}
-                className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
+                leftIcon={<Download className="h-3.5 w-3.5" />}
               >
-                <Download className="h-3.5 w-3.5" />
                 {t.automation.webhooks.exportN8nButton}
-              </button>
+              </Button>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-            <label className="space-y-1 text-xs">
-              <span className="text-zinc-400">{t.automation.webhooks.outboundPublishLabel}</span>
-              <input
+            <FormField label={t.automation.webhooks.outboundPublishLabel} compact>
+              <Input
                 type="url"
+                size="md"
                 value={webhookBridge?.outboundPublishUrl ?? ''}
                 onChange={(e) => void updateWebhookBridge({ outboundPublishUrl: e.target.value })}
                 placeholder="https://n8n.your-domain.com/webhook/persona-os-publish"
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
-            </label>
+            </FormField>
 
-            <label className="space-y-1 text-xs">
-              <span className="text-zinc-400">{t.automation.webhooks.outboundRenderLabel}</span>
-              <input
+            <FormField label={t.automation.webhooks.outboundRenderLabel} compact>
+              <Input
                 type="url"
+                size="md"
                 value={webhookBridge?.outboundRenderUrl ?? ''}
                 onChange={(e) => void updateWebhookBridge({ outboundRenderUrl: e.target.value })}
                 placeholder="https://your-r2-site.com/api/webhook/gpt-image"
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
-            </label>
+            </FormField>
 
-            <label className="space-y-1 text-xs">
-              <span className="text-zinc-400">{t.automation.webhooks.outboundVideoRenderLabel}</span>
-              <input
+            <FormField label={t.automation.webhooks.outboundVideoRenderLabel} compact>
+              <Input
                 type="url"
+                size="md"
                 value={webhookBridge?.outboundVideoRenderUrl ?? ''}
                 onChange={(e) =>
                   void updateWebhookBridge({ outboundVideoRenderUrl: e.target.value })
                 }
                 placeholder="https://your-r2-site.com/api/webhook/meta-ai-video"
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
               />
-            </label>
+            </FormField>
 
-            <div className="space-y-1 text-xs">
-              <span className="text-zinc-400">{t.automation.webhooks.inboundCallbackUrlLabel}</span>
+            <FormField label={t.automation.webhooks.inboundCallbackUrlLabel} compact>
               <div className="flex items-center gap-1.5">
-                <input
+                <Input
                   type="text"
+                  size="md"
+                  mono
                   readOnly
                   value={callbackUrl}
-                  className="w-full rounded-md border border-zinc-800 bg-zinc-950/70 px-3 py-2 font-mono-code text-[11px] text-zinc-300"
+                  className="bg-zinc-950/70 text-[11px] text-zinc-300"
                 />
-                <button
-                  type="button"
-                  onClick={() => void handleCopy(callbackUrl, 'Callback URL')}
-                  className="shrink-0 rounded-md border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 hover:bg-zinc-800"
+                <IconButton
+                  aria-label={t.automation.webhooks.copyButton}
                   title={t.automation.webhooks.copyButton}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </button>
+                  variant="outline"
+                  size="md"
+                  onClick={() => void handleCopy(callbackUrl, 'Callback URL')}
+                  icon={<Copy className="h-3.5 w-3.5" />}
+                  className="border-zinc-700 bg-zinc-900"
+                />
               </div>
-            </div>
+            </FormField>
 
-            <div className="space-y-1 text-xs">
-              <span className="text-zinc-400">{t.automation.webhooks.inboundTokenLabel}</span>
+            <FormField label={t.automation.webhooks.inboundTokenLabel} compact>
               <div className="flex items-center gap-1.5">
-                <input
+                <Input
                   type="password"
+                  size="md"
+                  mono
                   value={automationSecrets.inboundCallbackToken}
                   onChange={(e) =>
                     void updateAutomationSecrets({ inboundCallbackToken: e.target.value })
                   }
-                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 font-mono-code text-[11px] text-zinc-200 focus:border-cyan-500 focus:outline-none"
+                  className="text-[11px] text-zinc-200"
                 />
-                <button
-                  type="button"
+                <IconButton
+                  aria-label={t.automation.webhooks.copyButton}
+                  title={t.automation.webhooks.copyButton}
+                  variant="outline"
+                  size="md"
                   onClick={() =>
                     void handleCopy(automationSecrets.inboundCallbackToken, 'Inbound Bearer Token')
                   }
-                  className="shrink-0 rounded-md border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 hover:bg-zinc-800"
-                  title={t.automation.webhooks.copyButton}
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </button>
+                  icon={<Copy className="h-3.5 w-3.5" />}
+                  className="border-zinc-700 bg-zinc-900"
+                />
               </div>
-            </div>
+            </FormField>
           </div>
         </section>
 
-        {/* Local-Only Render Provider BYOK Keys */}
         <section className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
           <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200 uppercase">
             <KeyRound className="h-4 w-4 text-amber-400" />
             {t.automation.webhooks.providerKeysHeading}
           </h2>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
-            <label className="space-y-1 text-xs">
-              <span className="text-zinc-400">{t.automation.webhooks.falKeyLabel}</span>
-              <input
+            <FormField label={t.automation.webhooks.falKeyLabel} compact>
+              <Input
                 type="password"
+                size="sm"
                 value={automationSecrets.falKey}
                 onChange={(e) => void updateAutomationSecrets({ falKey: e.target.value })}
                 placeholder="fal_..."
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="text-zinc-400">{t.automation.webhooks.replicateTokenLabel}</span>
-              <input
+            </FormField>
+            <FormField label={t.automation.webhooks.replicateTokenLabel} compact>
+              <Input
                 type="password"
+                size="sm"
                 value={automationSecrets.replicateToken}
                 onChange={(e) => void updateAutomationSecrets({ replicateToken: e.target.value })}
                 placeholder="r8_..."
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="text-zinc-400">{t.automation.webhooks.customWebhookTokenLabel}</span>
-              <input
+            </FormField>
+            <FormField label={t.automation.webhooks.customWebhookTokenLabel} compact>
+              <Input
                 type="password"
+                size="sm"
                 value={automationSecrets.customWebhookToken}
                 onChange={(e) =>
                   void updateAutomationSecrets({ customWebhookToken: e.target.value })
                 }
                 placeholder="Bearer ..."
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
-            </label>
-            <label className="space-y-1 text-xs">
-              <span className="text-zinc-400">{t.automation.webhooks.signingSecretLabel}</span>
-              <input
+            </FormField>
+            <FormField label={t.automation.webhooks.signingSecretLabel} compact>
+              <Input
                 type="password"
+                size="sm"
                 value={automationSecrets.webhookSigningSecret}
                 onChange={(e) =>
                   void updateAutomationSecrets({ webhookSigningSecret: e.target.value })
                 }
                 placeholder="whsec_..."
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
               />
-            </label>
+            </FormField>
           </div>
         </section>
 
-        {/* Pipeline Rules & Audit Logs */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <section className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
             <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200 uppercase">
@@ -249,21 +246,20 @@ export function WebhookAndRulesPanel() {
               <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
                 {t.automation.webhooks.logsHeading}
               </h2>
-              <button
-                type="button"
+              <Button
+                variant="outline"
+                size="xs"
                 disabled={automationLogs.length === 0}
                 onClick={() => setConfirmClearLogsOpen(true)}
-                className="inline-flex items-center gap-1 rounded border border-zinc-800 px-2 py-1 text-[11px] text-zinc-400 hover:text-zinc-200 disabled:opacity-40"
+                leftIcon={<Trash2 className="h-3 w-3" />}
+                className="text-zinc-400"
               >
-                <Trash2 className="h-3 w-3" />
                 {t.automation.webhooks.clearLogs}
-              </button>
+              </Button>
             </div>
 
             {automationLogs.length === 0 ? (
-              <p className="py-8 text-center text-xs text-zinc-500">
-                {t.automation.webhooks.emptyLogs}
-              </p>
+              <EmptyState compact description={t.automation.webhooks.emptyLogs} />
             ) : (
               <div className="max-h-96 space-y-2 overflow-y-auto pr-1">
                 {automationLogs.map((log) => (
@@ -285,9 +281,7 @@ export function WebhookAndRulesPanel() {
                       >
                         {log.title}
                       </span>
-                      <span className="font-mono-code text-[10px] text-zinc-500">
-                        {new Date(log.createdAt).toLocaleTimeString()}
-                      </span>
+                      <Badge mono>{new Date(log.createdAt).toLocaleTimeString()}</Badge>
                     </div>
                     <p className="mt-0.5 text-[11px] text-zinc-400">{log.detail}</p>
                   </div>

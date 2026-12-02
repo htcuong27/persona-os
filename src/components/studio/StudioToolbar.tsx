@@ -1,11 +1,10 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import {
   ArrowLeft,
   FolderOpen,
   GitBranch,
   LayoutGrid,
   List,
-  Loader2,
   PanelRightClose,
   PanelRightOpen,
   Plus,
@@ -15,8 +14,18 @@ import { PRODUCTION_STATUSES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Activity, ProductionStatus, StoryboardViewMode } from '../../types/models';
 import { formatDuration } from '../../utils/format';
+import {
+  Badge,
+  Button,
+  IconButton,
+  SegmentedControl,
+  Select,
+  type SegmentedOption,
+  type SelectOption,
+} from '../ui';
 
 export type StudioSurface = 'storyboard' | 'board';
+type SurfaceViewKey = 'grid' | 'list' | 'board';
 
 interface StudioToolbarProps {
   activity: Activity;
@@ -59,150 +68,163 @@ export const StudioToolbar = memo(function StudioToolbar({
 }: StudioToolbarProps) {
   const { t } = useTranslation();
 
+  const activityOptions = useMemo<SelectOption<string>[]>(
+    () =>
+      activities.map((act) => ({
+        value: act.id,
+        label: `${act.date} ${act.timeSlot} · ${act.title}`,
+      })),
+    [activities],
+  );
+
+  const statusOptions = useMemo<SelectOption<ProductionStatus>[]>(
+    () =>
+      PRODUCTION_STATUSES.map((status) => ({
+        value: status,
+        label: t.planner.productionStatuses[status],
+      })),
+    [t.planner.productionStatuses],
+  );
+
+  const surfaceOptions = useMemo<SegmentedOption<SurfaceViewKey>[]>(
+    () => [
+      {
+        value: 'grid',
+        icon: <LayoutGrid className="h-3.5 w-3.5" />,
+        title: t.studio.viewGrid,
+        ariaLabel: t.studio.viewGrid,
+      },
+      {
+        value: 'list',
+        icon: <List className="h-3.5 w-3.5" />,
+        title: t.studio.viewList,
+        ariaLabel: t.studio.viewList,
+      },
+      {
+        value: 'board',
+        icon: <GitBranch className="h-3.5 w-3.5" />,
+        label: <span className="hidden xl:inline">{t.studio.board}</span>,
+        title: t.studio.board,
+        ariaLabel: t.studio.board,
+      },
+    ],
+    [t.studio.board, t.studio.viewGrid, t.studio.viewList],
+  );
+
+  const activeSurfaceKey: SurfaceViewKey =
+    studioSurface === 'board' ? 'board' : viewMode;
+
   return (
     <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 bg-zinc-900/60 px-4 py-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="xs"
           onClick={onBackToPlanner}
-          className="inline-flex items-center gap-1 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-100"
+          leftIcon={<ArrowLeft className="h-3 w-3" />}
+          className="text-zinc-400"
         >
-          <ArrowLeft className="h-3 w-3" />
           <span className="hidden sm:inline">{t.studio.backToPlanner}</span>
-        </button>
+        </Button>
 
-        <select
+        <Select
+          size="xs"
+          fullWidth={false}
+          searchable
+          menuMinWidth={260}
           aria-label={t.studio.activitySelectorLabel}
           value={activity.id}
-          onChange={(e) => onSelectActivity(e.target.value)}
-          className="max-w-[220px] truncate rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-xs font-medium text-zinc-100 focus:border-cyan-500 focus:outline-none sm:max-w-xs"
-        >
-          {activities.map((act) => (
-            <option key={act.id} value={act.id}>
-              {act.date} {act.timeSlot} · {act.title}
-            </option>
-          ))}
-        </select>
+          onChange={onSelectActivity}
+          options={activityOptions}
+          triggerClassName="max-w-[220px] font-medium sm:max-w-xs"
+        />
 
-        <span className="rounded bg-zinc-800/90 px-1.5 py-0.5 font-mono-code text-[10px] text-zinc-300">
-          {activity.aspectRatio}
-        </span>
-        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono-code text-[11px] font-medium text-amber-300 ring-1 ring-amber-500/30">
+        <Badge mono>{activity.aspectRatio}</Badge>
+        <Badge variant="amber" size="sm" mono>
           {formatDuration(totalDurationSec)}
-        </span>
+        </Badge>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        <div className="inline-flex rounded-md border border-zinc-800 bg-zinc-950 p-0.5">
-          <button
-            type="button"
-            onClick={() => onSelectSurfaceAndView('storyboard', 'grid')}
-            title={t.studio.viewGrid}
-            className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] transition-colors ${
-              studioSurface === 'storyboard' && viewMode === 'grid'
-                ? 'bg-cyan-500 font-semibold text-zinc-950'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <LayoutGrid className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectSurfaceAndView('storyboard', 'list')}
-            title={t.studio.viewList}
-            className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] transition-colors ${
-              studioSurface === 'storyboard' && viewMode === 'list'
-                ? 'bg-cyan-500 font-semibold text-zinc-950'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <List className="h-3.5 w-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onSelectSurfaceAndView('board')}
-            title={t.studio.board}
-            className={`inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] transition-colors ${
-              studioSurface === 'board'
-                ? 'bg-cyan-500 font-semibold text-zinc-950'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <GitBranch className="h-3.5 w-3.5" />
-            <span className="hidden xl:inline">{t.studio.board}</span>
-          </button>
-        </div>
+        <SegmentedControl
+          size="xs"
+          value={activeSurfaceKey}
+          onChange={(next) => {
+            if (next === 'board') {
+              onSelectSurfaceAndView('board');
+            } else {
+              onSelectSurfaceAndView('storyboard', next);
+            }
+          }}
+          options={surfaceOptions}
+        />
 
-        <select
+        <Select
+          size="xs"
+          fullWidth={false}
+          align="end"
+          menuMinWidth={160}
+          aria-label={t.publishing.statusLabel}
           value={activity.productionStatus}
-          onChange={(e) => onChangeProductionStatus(e.target.value as ProductionStatus)}
-          className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-200 focus:border-cyan-500 focus:outline-none"
-        >
-          {PRODUCTION_STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {t.planner.productionStatuses[status]}
-            </option>
-          ))}
-        </select>
+          onChange={onChangeProductionStatus}
+          options={statusOptions}
+          triggerClassName="text-zinc-200"
+        />
 
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="xs"
           onClick={onOpenFolderDrawer}
           title={t.localFolder.toolbarButton}
-          className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+          leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
+          className={
             localFolderName
               ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300 hover:bg-emerald-500/20'
-              : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700'
-          }`}
+              : undefined
+          }
         >
-          <FolderOpen className="h-3.5 w-3.5" />
           <span className="hidden max-w-[120px] truncate 2xl:inline">
             {localFolderName
               ? `${localFolderName} (${localFilesCount})`
               : t.localFolder.toolbarButton}
           </span>
-        </button>
+        </Button>
 
-        <button
-          type="button"
-          disabled={isAutomationRunning || activity.shots.length === 0}
+        <Button
+          variant="accent-subtle"
+          size="xs"
+          loading={isAutomationRunning}
+          disabled={activity.shots.length === 0}
           onClick={onBatchRenderEpisode}
           title={t.automation.inline.batchRenderEpisodeButton}
-          className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-medium text-cyan-200 transition-colors hover:bg-cyan-400/25 disabled:opacity-50"
+          leftIcon={<Zap className="h-3.5 w-3.5" />}
         >
-          {isAutomationRunning ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Zap className="h-3.5 w-3.5" />
-          )}
           <span className="hidden md:inline">{t.automation.inline.batchRenderEpisodeButton}</span>
-        </button>
+        </Button>
 
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="xs"
           onClick={onAddShot}
-          className="inline-flex items-center gap-1 rounded-md bg-cyan-500 px-2.5 py-1 text-xs font-semibold text-zinc-950 transition-colors hover:bg-cyan-400"
+          leftIcon={<Plus className="h-3.5 w-3.5" />}
         >
-          <Plus className="h-3.5 w-3.5" />
           {t.studio.addShot}
-        </button>
+        </Button>
 
-        <button
-          type="button"
-          onClick={onToggleInspector}
+        <IconButton
+          aria-label={t.inspector.heading}
           title={t.inspector.heading}
-          className={`rounded-md border p-1.5 transition-colors ${
-            inspectorOpen
-              ? 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300'
-              : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-          }`}
-        >
-          {inspectorOpen ? (
-            <PanelRightClose className="h-3.5 w-3.5" />
-          ) : (
-            <PanelRightOpen className="h-3.5 w-3.5" />
-          )}
-        </button>
+          variant={inspectorOpen ? 'accent-subtle' : 'outline'}
+          size="sm"
+          onClick={onToggleInspector}
+          icon={
+            inspectorOpen ? (
+              <PanelRightClose className="h-3.5 w-3.5" />
+            ) : (
+              <PanelRightOpen className="h-3.5 w-3.5" />
+            )
+          }
+        />
       </div>
     </header>
   );

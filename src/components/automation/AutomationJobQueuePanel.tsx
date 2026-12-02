@@ -13,6 +13,7 @@ import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStor
 import type { AutomationJob, AutomationJobStatus } from '../../types/models';
 import { downloadRenderQueueManifest } from '../../utils/automation/folderWatcherService';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Button, EmptyState } from '../ui';
 
 const STATUS_BADGE: Record<AutomationJobStatus, string> = {
   queued: 'border-zinc-700 bg-zinc-800 text-zinc-300',
@@ -55,42 +56,44 @@ export function AutomationJobQueuePanel({ jobs }: AutomationJobQueuePanelProps) 
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="secondary"
+              leftIcon={<FolderSync className="h-3.5 w-3.5 text-sky-400" />}
               onClick={() => void pollLocalFolderWatcherNow({ interactive: true })}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
             >
-              <FolderSync className="h-3.5 w-3.5 text-sky-400" />
               {t.automation.queue.pollFolderNow}
-            </button>
+            </Button>
 
-            <button
-              type="button"
+            <Button
+              size="sm"
+              variant="secondary"
+              leftIcon={<Download className="h-3.5 w-3.5 text-cyan-400" />}
               onClick={handleExportManifest}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
             >
-              <Download className="h-3.5 w-3.5 text-cyan-400" />
               {t.automation.queue.exportManifest}
-            </button>
+            </Button>
           </div>
 
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant="outline"
             disabled={completedCount === 0}
+            leftIcon={<Trash2 className="h-3.5 w-3.5" />}
             onClick={() => setConfirmClearOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 disabled:opacity-40"
+            className="border-zinc-800 bg-transparent text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
           >
-            <Trash2 className="h-3.5 w-3.5" />
             {t.automation.queue.clearCompleted}
-          </button>
+          </Button>
         </div>
 
         {jobs.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-800 py-14 text-center">
-            <Zap className="mx-auto h-7 w-7 text-zinc-700" />
-            <p className="mt-3 text-sm font-medium text-zinc-300">{t.automation.queue.emptyTitle}</p>
-            <p className="mt-1 text-xs text-zinc-500">{t.automation.queue.emptyDesc}</p>
-          </div>
+          <EmptyState
+            icon={<Zap className="h-7 w-7 text-zinc-700" />}
+            title={t.automation.queue.emptyTitle}
+            description={t.automation.queue.emptyDesc}
+            className="rounded-xl py-14"
+          />
         ) : (
           <div className="space-y-2">
             {jobs.slice(0, 60).map((job) => (
@@ -119,24 +122,26 @@ export function AutomationJobQueuePanel({ jobs }: AutomationJobQueuePanelProps) 
 
                 <div className="flex shrink-0 items-center gap-1.5">
                   {job.status === 'failed' && (
-                    <button
-                      type="button"
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      leftIcon={<RotateCcw className="h-3 w-3" />}
                       onClick={() => void retryAutomationJob(job.id)}
-                      className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-200 hover:bg-zinc-800"
+                      className="bg-zinc-950"
                     >
-                      <RotateCcw className="h-3 w-3" />
                       {t.automation.queue.retryButton}
-                    </button>
+                    </Button>
                   )}
                   {(job.status === 'queued' || job.status === 'running') && (
-                    <button
-                      type="button"
+                    <Button
+                      size="xs"
+                      variant="danger-outline"
+                      leftIcon={<X className="h-3 w-3" />}
                       onClick={() => void cancelAutomationJob(job.id)}
-                      className="inline-flex items-center gap-1 rounded border border-zinc-800 px-2 py-1 text-[11px] text-zinc-400 hover:text-rose-300"
+                      className="border-zinc-800 bg-transparent text-zinc-400 hover:bg-transparent hover:text-rose-300"
                     >
-                      <X className="h-3 w-3" />
                       {t.automation.queue.cancelButton}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>

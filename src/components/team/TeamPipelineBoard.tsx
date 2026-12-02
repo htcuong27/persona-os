@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Clapperboard, GripVertical, Lock } from 'lucide-react';
 import { DND_TEAM_ACTIVITY } from '../../constants/dnd';
 import {
@@ -13,6 +13,7 @@ import {
   getNextWorkflowStage,
   getPrevWorkflowStage,
 } from '../../utils/permissions';
+import { Button, IconButton, Input, Select, type SelectOption } from '../ui';
 
 interface TeamPipelineBoardProps {
   stageBuckets: Record<WorkflowStage, Activity[]>;
@@ -41,6 +42,17 @@ export const TeamPipelineBoard = memo(function TeamPipelineBoard({
 }: TeamPipelineBoardProps) {
   const { t } = useTranslation();
   const [dragOverStage, setDragOverStage] = useState<WorkflowStage | null>(null);
+
+  const memberOptions = useMemo<SelectOption<string>[]>(
+    () => [
+      { value: '', label: t.v3.team.unassigned },
+      ...teamMembers.map((m) => ({
+        value: m.id,
+        label: `${m.name} (${t.v3.roles[m.role]})`,
+      })),
+    ],
+    [t.v3.roles, t.v3.team.unassigned, teamMembers],
+  );
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -151,14 +163,15 @@ export const TeamPipelineBoard = memo(function TeamPipelineBoard({
                             {act.title}
                           </h3>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => onOpenStudio(act.id)}
+                        <IconButton
+                          aria-label={t.planner.openStudio}
                           title={t.planner.openStudio}
-                          className="rounded border border-zinc-800 p-1 text-zinc-400 hover:border-cyan-500/40 hover:text-cyan-300"
-                        >
-                          <Clapperboard className="h-3.5 w-3.5" />
-                        </button>
+                          variant="outline"
+                          size="xs"
+                          onClick={() => onOpenStudio(act.id)}
+                          icon={<Clapperboard className="h-3.5 w-3.5" />}
+                          className="bg-transparent hover:border-cyan-500/40 hover:text-cyan-300"
+                        />
                       </div>
 
                       {arc && arcStyle && (
@@ -173,55 +186,57 @@ export const TeamPipelineBoard = memo(function TeamPipelineBoard({
                         <span className="text-[10px] text-zinc-500">
                           {t.v3.team.assigneeLabel}:
                         </span>
-                        <select
+                        <Select
+                          size="xs"
+                          align="end"
+                          menuMinWidth={190}
+                          className="min-w-0 flex-1"
+                          aria-label={t.v3.team.assigneeLabel}
                           value={assignedId}
                           disabled={!canOperate && !canManageTeam}
-                          onChange={(e) =>
-                            onAssignOwner(act.id, stage, e.target.value || undefined)
+                          onChange={(memberId) =>
+                            onAssignOwner(act.id, stage, memberId || undefined)
                           }
-                          className="min-w-0 flex-1 rounded border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-200 focus:border-cyan-500 focus:outline-none disabled:opacity-50"
-                        >
-                          <option value="">{t.v3.team.unassigned}</option>
-                          {teamMembers.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.name} ({t.v3.roles[m.role]})
-                            </option>
-                          ))}
-                        </select>
+                          options={memberOptions}
+                          triggerClassName="bg-zinc-900 text-zinc-200"
+                        />
                       </div>
 
                       {canOperate && (
                         <div className="space-y-1.5 border-t border-zinc-800/80 pt-2">
-                          <input
+                          <Input
                             type="text"
+                            size="xs"
                             value={handoffNotes[act.id] ?? ''}
                             onChange={(e) => onHandoffNoteChange(act.id, e.target.value)}
                             placeholder={t.v3.team.handoffNotePlaceholder}
-                            className="w-full rounded border border-zinc-800 bg-zinc-900/70 px-2 py-1 text-[11px] text-zinc-200 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+                            className="h-6 bg-zinc-900/70 text-zinc-200"
                           />
                           <div className="flex items-center justify-between gap-1.5">
                             {prevStage ? (
-                              <button
-                                type="button"
+                              <Button
+                                variant="outline"
+                                size="xs"
                                 onClick={() => onHandoff(act.id, prevStage)}
-                                className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2 py-1 text-[10px] font-medium text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+                                leftIcon={<ArrowLeft className="h-3 w-3" />}
+                                className="h-6 bg-zinc-900 px-2 text-[10px] text-zinc-400"
                               >
-                                <ArrowLeft className="h-3 w-3" />
                                 {t.v3.stages[prevStage]}
-                              </button>
+                              </Button>
                             ) : (
                               <span />
                             )}
 
                             {nextStage && (
-                              <button
-                                type="button"
+                              <Button
+                                variant="primary"
+                                size="xs"
                                 onClick={() => onHandoff(act.id, nextStage)}
-                                className="inline-flex items-center gap-1 rounded bg-cyan-500 px-2.5 py-1 text-[10px] font-semibold text-zinc-950 hover:bg-cyan-400"
+                                rightIcon={<ArrowRight className="h-3 w-3" />}
+                                className="h-6 px-2.5 text-[10px]"
                               >
                                 {t.v3.team.handoffTo(t.v3.stages[nextStage])}
-                                <ArrowRight className="h-3 w-3" />
-                              </button>
+                              </Button>
                             )}
                           </div>
                         </div>

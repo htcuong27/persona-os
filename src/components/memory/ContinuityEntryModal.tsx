@@ -1,9 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { ContinuityEntry, StoryArc } from '../../types/models';
 import { getTodayDateString } from '../../utils/format';
+import { Button, FormField, Input, Modal, Select, Textarea, type SelectOption } from '../ui';
 
 interface ContinuityEntryModalProps {
   open: boolean;
@@ -23,6 +23,7 @@ export function ContinuityEntryModal({
   const addContinuityEntry = usePersonaStore((s) => s.addContinuityEntry);
   const updateContinuityEntry = usePersonaStore((s) => s.updateContinuityEntry);
   const { t } = useTranslation();
+  const formId = useId();
 
   const [date, setDate] = useState(getTodayDateString());
   const [storyArcId, setStoryArcId] = useState('');
@@ -37,7 +38,13 @@ export function ContinuityEntryModal({
     setContent(editingEntry?.content ?? '');
   }, [open, editingEntry, defaultArcId]);
 
-  if (!open) return null;
+  const storyArcOptions = useMemo<SelectOption<string>[]>(
+    () => [
+      { value: '', label: t.memory.noArcOption },
+      ...storyArcs.map((arc) => ({ value: arc.id, label: arc.title })),
+    ],
+    [storyArcs, t.memory.noArcOption],
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -62,106 +69,68 @@ export function ContinuityEntryModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
-      role="dialog"
-      aria-modal="true"
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="md"
+      title={editingEntry ? t.memory.editLogTitle : t.memory.newLogTitle}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t.common.cancel}
+          </Button>
+          <Button type="submit" form={formId} variant="primary">
+            {editingEntry ? t.common.save : t.common.create}
+          </Button>
+        </>
+      }
     >
-      <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg border border-zinc-800 bg-zinc-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3.5">
-          <h2 className="text-sm font-semibold text-zinc-100">
-            {editingEntry ? t.memory.editLogTitle : t.memory.newLogTitle}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
-            aria-label={t.common.close}
-          >
-            <X className="h-4 w-4" />
-          </button>
+      <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <FormField label={t.planner.dateLabel}>
+            <Input
+              type="date"
+              size="md"
+              mono
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+            />
+          </FormField>
+
+          <FormField label={t.memory.linkedArcLabel}>
+            <Select
+              size="md"
+              value={storyArcId}
+              onChange={setStoryArcId}
+              options={storyArcOptions}
+              aria-label={t.memory.linkedArcLabel}
+            />
+          </FormField>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="flex-1 space-y-4 overflow-y-auto p-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
-                {t.planner.dateLabel}
-              </label>
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                required
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 font-mono-code text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-              />
-            </div>
+        <FormField label={t.memory.logTitleLabel} required>
+          <Input
+            type="text"
+            size="md"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder={t.memory.logTitlePlaceholder}
+            required
+            autoFocus
+          />
+        </FormField>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
-                {t.memory.linkedArcLabel}
-              </label>
-              <select
-                value={storyArcId}
-                onChange={(e) => setStoryArcId(e.target.value)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-              >
-                <option value="">{t.memory.noArcOption}</option>
-                {storyArcs.map((arc) => (
-                  <option key={arc.id} value={arc.id}>
-                    {arc.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
-              {t.memory.logTitleLabel} <span className="text-red-400">*</span>
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t.memory.logTitlePlaceholder}
-              required
-              autoFocus
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
-              {t.memory.logContentLabel} <span className="text-red-400">*</span>
-            </label>
-            <textarea
-              rows={4}
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder={t.memory.logContentPlaceholder}
-              required
-              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-
-          <div className="flex items-center justify-end gap-2 border-t border-zinc-800 pt-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-md border border-zinc-700 bg-zinc-800/70 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
-            >
-              {t.common.cancel}
-            </button>
-            <button
-              type="submit"
-              className="rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400"
-            >
-              {editingEntry ? t.common.save : t.common.create}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <FormField label={t.memory.logContentLabel} required>
+          <Textarea
+            rows={4}
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            placeholder={t.memory.logContentPlaceholder}
+            required
+          />
+        </FormField>
+      </form>
+    </Modal>
   );
 }

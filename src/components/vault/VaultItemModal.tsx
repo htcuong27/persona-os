@@ -1,11 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Loader2, Sparkles, X } from 'lucide-react';
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { Sparkles } from 'lucide-react';
 import { CHARACTER_SHEET_TAGS, VAULT_ITEM_TYPES } from '../../constants/persona';
 import { saveMediaFile } from '../../db/mediaService';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { CharacterSheetTag, VaultItem, VaultItemType } from '../../types/models';
 import { ImageUploader } from '../common/ImageUploader';
+import { Button, FormField, Input, Modal, Select, Textarea, type SelectOption } from '../ui';
 
 interface VaultItemModalProps {
   open: boolean;
@@ -26,6 +27,7 @@ export function VaultItemModal({
   const updateVaultItem = usePersonaStore((s) => s.updateVaultItem);
   const autoDescribeVaultImage = usePersonaStore((s) => s.autoDescribeVaultImage);
   const { t } = useTranslation();
+  const formId = useId();
 
   const [type, setType] = useState<VaultItemType>(defaultType);
   const [sheetTag, setSheetTag] = useState<CharacterSheetTag>('front');
@@ -50,7 +52,23 @@ export function VaultItemModal({
     setError(null);
   }, [open, editingItem, defaultType]);
 
-  if (!open) return null;
+  const typeOptions = useMemo<SelectOption<VaultItemType>[]>(
+    () =>
+      VAULT_ITEM_TYPES.map((itemType) => ({
+        value: itemType,
+        label: t.vault.typeLabels[itemType],
+      })),
+    [t.vault.typeLabels],
+  );
+
+  const sheetTagOptions = useMemo<SelectOption<CharacterSheetTag>[]>(
+    () =>
+      CHARACTER_SHEET_TAGS.map((tag) => ({
+        value: tag,
+        label: t.vault.sheetTagLabels[tag],
+      })),
+    [t.vault.sheetTagLabels],
+  );
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -105,168 +123,118 @@ export function VaultItemModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-[2px]"
-      role="dialog"
-      aria-modal="true"
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="md"
+      title={editingItem ? t.vault.modalEditTitle : t.vault.modalNewTitle}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t.common.cancel}
+          </Button>
+          <Button type="submit" form={formId} variant="primary" loading={isSaving}>
+            {editingItem ? t.common.save : t.common.create}
+          </Button>
+        </>
+      }
     >
-      <div className="flex max-h-[90vh] w-full max-w-lg flex-col rounded-lg border border-zinc-800 bg-zinc-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3.5">
-          <h2 className="text-sm font-semibold text-zinc-100">
-            {editingItem ? t.vault.modalEditTitle : t.vault.modalNewTitle}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
-            aria-label={t.common.close}
-          >
-            <X className="h-4 w-4" />
-          </button>
+      <form id={formId} onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <FormField label={t.vault.typeLabel}>
+            <Select
+              size="md"
+              value={type}
+              onChange={setType}
+              options={typeOptions}
+              aria-label={t.vault.typeLabel}
+            />
+          </FormField>
+
+          {type === 'character-sheet' && (
+            <FormField label={t.vault.sheetTagLabel}>
+              <Select
+                size="md"
+                value={sheetTag}
+                onChange={setSheetTag}
+                options={sheetTagOptions}
+                aria-label={t.vault.sheetTagLabel}
+              />
+            </FormField>
+          )}
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="flex-1 space-y-4 overflow-y-auto p-5">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-300">
-                {t.vault.typeLabel}
-              </label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value as VaultItemType)}
-                className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-              >
-                {VAULT_ITEM_TYPES.map((itemType) => (
-                  <option key={itemType} value={itemType}>
-                    {t.vault.typeLabels[itemType]}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {type === 'character-sheet' && (
-              <div>
-                <label className="mb-1 block text-xs font-medium text-zinc-300">
-                  {t.vault.sheetTagLabel}
-                </label>
-                <select
-                  value={sheetTag}
-                  onChange={(e) => setSheetTag(e.target.value as CharacterSheetTag)}
-                  className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-                >
-                  {CHARACTER_SHEET_TAGS.map((tag) => (
-                    <option key={tag} value={tag}>
-                      {t.vault.sheetTagLabels[tag]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
-              {t.vault.nameLabel} <span className="text-red-400">*</span>
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t.vault.namePlaceholder}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-
-          <ImageUploader
-            label={t.vault.imageLabel}
-            existingMediaId={editingItem?.referenceImageId}
-            pendingFile={pendingFile}
-            removedExisting={removedExisting}
-            onSelectFile={(file) => {
-              setPendingFile(file);
-              setRemovedExisting(false);
-              if (!promptDescription.trim() && !isAnalyzingVision) {
-                void runVisionOnFile(file, type);
-              }
-            }}
-            onClear={() => {
-              setPendingFile(null);
-              setRemovedExisting(true);
-            }}
+        <FormField label={t.vault.nameLabel} required>
+          <Input
+            type="text"
+            size="md"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t.vault.namePlaceholder}
           />
+        </FormField>
 
-          {pendingFile && (
-            <div className="flex items-center justify-end">
-              <button
-                type="button"
-                disabled={isAnalyzingVision}
-                onClick={() => void runVisionOnFile(pendingFile, type)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-200 transition-colors hover:bg-cyan-400/25 disabled:opacity-50"
-              >
-                {isAnalyzingVision ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" />
-                )}
-                {isAnalyzingVision
-                  ? t.automation.inline.visionAnalyzing
-                  : t.automation.inline.visionAutoDescribe}
-              </button>
-            </div>
-          )}
+        <ImageUploader
+          label={t.vault.imageLabel}
+          existingMediaId={editingItem?.referenceImageId}
+          pendingFile={pendingFile}
+          removedExisting={removedExisting}
+          onSelectFile={(file) => {
+            setPendingFile(file);
+            setRemovedExisting(false);
+            if (!promptDescription.trim() && !isAnalyzingVision) {
+              void runVisionOnFile(file, type);
+            }
+          }}
+          onClear={() => {
+            setPendingFile(null);
+            setRemovedExisting(true);
+          }}
+        />
 
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
-              {t.vault.promptDescLabel} <span className="text-red-400">*</span>
-            </label>
-            <textarea
-              rows={3}
-              value={promptDescription}
-              onChange={(e) => setPromptDescription(e.target.value)}
-              placeholder={t.vault.promptDescPlaceholder}
-              className="w-full resize-none rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs leading-relaxed text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-300">
-              {t.vault.notesLabel} <span className="text-zinc-500">({t.common.optional})</span>
-            </label>
-            <input
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={t.vault.notesPlaceholder}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
-            />
-          </div>
-
-          {editingItem && (
-            <p className="rounded-md border border-amber-500/25 bg-amber-500/8 px-3 py-2 text-[11px] leading-relaxed text-amber-300">
-              {t.vault.versionNoteHint}
-            </p>
-          )}
-
-          {error && <p className="text-xs text-red-400">{error}</p>}
-
-          <div className="flex items-center justify-end gap-2 border-t border-zinc-800 pt-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-md border border-zinc-700 bg-zinc-800/70 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+        {pendingFile && (
+          <div className="flex items-center justify-end">
+            <Button
+              variant="accent-subtle"
+              size="sm"
+              loading={isAnalyzingVision}
+              onClick={() => void runVisionOnFile(pendingFile, type)}
+              leftIcon={<Sparkles className="h-3.5 w-3.5" />}
             >
-              {t.common.cancel}
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-cyan-400 disabled:opacity-50"
-            >
-              {editingItem ? t.common.save : t.common.create}
-            </button>
+              {isAnalyzingVision
+                ? t.automation.inline.visionAnalyzing
+                : t.automation.inline.visionAutoDescribe}
+            </Button>
           </div>
-        </form>
-      </div>
-    </div>
+        )}
+
+        <FormField label={t.vault.promptDescLabel} required>
+          <Textarea
+            rows={3}
+            value={promptDescription}
+            onChange={(e) => setPromptDescription(e.target.value)}
+            placeholder={t.vault.promptDescPlaceholder}
+          />
+        </FormField>
+
+        <FormField label={`${t.vault.notesLabel} (${t.common.optional})`}>
+          <Input
+            type="text"
+            size="md"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder={t.vault.notesPlaceholder}
+          />
+        </FormField>
+
+        {editingItem && (
+          <p className="rounded-md border border-amber-500/25 bg-amber-500/8 px-3 py-2 text-[11px] leading-relaxed text-amber-300">
+            {t.vault.versionNoteHint}
+          </p>
+        )}
+
+        {error && <p className="text-xs text-red-400">{error}</p>}
+      </form>
+    </Modal>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Globe, LogOut, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStore';
@@ -6,6 +6,16 @@ import type { ImageCompilerTarget, VideoCompilerTarget } from '../../types/model
 import { COMPILER_METADATA } from '../../utils/compilers';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { CopilotSettingsPanel } from '../copilot/CopilotSettingsPanel';
+import {
+  Button,
+  FormField,
+  Input,
+  SegmentedControl,
+  Select,
+  Switch,
+  type SegmentedOption,
+  type SelectOption,
+} from '../ui';
 
 const IMAGE_COMPILER_TARGETS: ImageCompilerTarget[] = ['flux', 'midjourney', 'nano-banana'];
 const VIDEO_COMPILER_TARGETS: VideoCompilerTarget[] = [
@@ -23,6 +33,14 @@ export function SettingsGeneralSection() {
   const setTeamModeEnabled = usePersonaStore((s) => s.setTeamModeEnabled);
   const { t, language, setLanguage } = useTranslation();
 
+  const languageOptions = useMemo<SegmentedOption<'vi' | 'en'>[]>(
+    () => [
+      { value: 'vi', label: 'Tiếng Việt (VI)' },
+      { value: 'en', label: 'English (EN)' },
+    ],
+    [],
+  );
+
   return (
     <>
       <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
@@ -31,27 +49,16 @@ export function SettingsGeneralSection() {
           <h3 className="text-xs font-semibold text-zinc-100">{t.settings.languageHeading}</h3>
         </div>
         <p className="text-[11px] text-zinc-400">{t.settings.languageHint}</p>
-        <div className="grid grid-cols-2 gap-2 sm:max-w-xs">
-          {(
-            [
-              { id: 'vi', label: 'Tiếng Việt (VI)' },
-              { id: 'en', label: 'English (EN)' },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() => void setLanguage(opt.id)}
-              className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
-                language === opt.id
-                  ? 'border-cyan-500 bg-cyan-500/20 text-cyan-100'
-                  : 'border-zinc-800 bg-zinc-900 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          size="sm"
+          variant="subtle"
+          fullWidth
+          value={language}
+          onChange={(next) => void setLanguage(next)}
+          options={languageOptions}
+          ariaLabel={t.settings.languageHeading}
+          className="sm:max-w-xs"
+        />
       </section>
 
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
@@ -62,17 +69,16 @@ export function SettingsGeneralSection() {
           </div>
           <p className="mt-1 text-[11px] text-zinc-400">{t.settings.teamModeHint}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => void setTeamModeEnabled(!teamModeEnabled)}
-          className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
-            teamModeEnabled
-              ? 'border-cyan-500 bg-cyan-500/20 text-cyan-200'
-              : 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-600'
-          }`}
-        >
-          {teamModeEnabled ? t.settings.teamModeEnabledLabel : t.settings.teamModeDisabledLabel}
-        </button>
+        <div className="flex items-center gap-2.5">
+          <span className="text-xs font-medium text-zinc-300">
+            {teamModeEnabled ? t.settings.teamModeEnabledLabel : t.settings.teamModeDisabledLabel}
+          </span>
+          <Switch
+            checked={teamModeEnabled}
+            onChange={(next) => void setTeamModeEnabled(next)}
+            ariaLabel={t.settings.teamModeHeading}
+          />
+        </div>
       </section>
 
       {authUser && (
@@ -98,17 +104,18 @@ export function SettingsGeneralSection() {
               </div>
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => {
                 closeSettingsModal();
                 void logout();
               }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-red-500/50 hover:text-red-300"
+              leftIcon={<LogOut className="h-3.5 w-3.5" />}
+              className="border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-red-500/50 hover:text-red-300"
             >
-              <LogOut className="h-3.5 w-3.5" />
               {t.v3.auth.signOut}
-            </button>
+            </Button>
           </div>
         </section>
       )}
@@ -124,6 +131,24 @@ export function SettingsPersonaSection() {
   const { t } = useTranslation();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
 
+  const imageCompilerOptions = useMemo<SelectOption<ImageCompilerTarget>[]>(
+    () =>
+      IMAGE_COMPILER_TARGETS.map((target) => ({
+        value: target,
+        label: COMPILER_METADATA[target].label,
+      })),
+    [],
+  );
+
+  const videoCompilerOptions = useMemo<SelectOption<VideoCompilerTarget>[]>(
+    () =>
+      VIDEO_COMPILER_TARGETS.map((target) => ({
+        value: target,
+        label: COMPILER_METADATA[target].label,
+      })),
+    [],
+  );
+
   if (!persona) return null;
 
   return (
@@ -131,24 +156,24 @@ export function SettingsPersonaSection() {
       <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
         <h3 className="text-xs font-semibold text-zinc-100">{t.settings.personaProfileHeading}</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-xs">
-            <span className="text-zinc-400">{t.settings.personaNameLabel}</span>
-            <input
+          <FormField label={t.settings.personaNameLabel} compact>
+            <Input
               type="text"
+              size="md"
               value={persona.name}
               onChange={(e) => void updatePersona({ name: e.target.value })}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
+              className="bg-zinc-900"
             />
-          </label>
-          <label className="space-y-1 text-xs">
-            <span className="text-zinc-400">{t.settings.personaNicheLabel}</span>
-            <input
+          </FormField>
+          <FormField label={t.settings.personaNicheLabel} compact>
+            <Input
               type="text"
+              size="md"
               value={persona.niche}
               onChange={(e) => void updatePersona({ niche: e.target.value })}
-              className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
+              className="bg-zinc-900"
             />
-          </label>
+          </FormField>
         </div>
       </section>
 
@@ -157,56 +182,40 @@ export function SettingsPersonaSection() {
           {t.settings.defaultCompilersHeading}
         </h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-xs">
-            <span className="text-zinc-400">{t.settings.defaultImageCompilerLabel}</span>
-            <select
+          <FormField label={t.settings.defaultImageCompilerLabel} compact>
+            <Select
+              size="md"
               value={persona.defaultImageCompiler}
-              onChange={(e) =>
-                void updatePersona({
-                  defaultImageCompiler: e.target.value as ImageCompilerTarget,
-                })
-              }
-              className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-            >
-              {IMAGE_COMPILER_TARGETS.map((target) => (
-                <option key={target} value={target}>
-                  {COMPILER_METADATA[target].label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-1 text-xs">
-            <span className="text-zinc-400">{t.settings.defaultVideoCompilerLabel}</span>
-            <select
+              onChange={(defaultImageCompiler) => void updatePersona({ defaultImageCompiler })}
+              options={imageCompilerOptions}
+              aria-label={t.settings.defaultImageCompilerLabel}
+              triggerClassName="bg-zinc-900"
+            />
+          </FormField>
+          <FormField label={t.settings.defaultVideoCompilerLabel} compact>
+            <Select
+              size="md"
               value={persona.defaultVideoCompiler}
-              onChange={(e) =>
-                void updatePersona({
-                  defaultVideoCompiler: e.target.value as VideoCompilerTarget,
-                })
-              }
-              className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 focus:border-cyan-500 focus:outline-none"
-            >
-              {VIDEO_COMPILER_TARGETS.map((target) => (
-                <option key={target} value={target}>
-                  {COMPILER_METADATA[target].label}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={(defaultVideoCompiler) => void updatePersona({ defaultVideoCompiler })}
+              options={videoCompilerOptions}
+              aria-label={t.settings.defaultVideoCompilerLabel}
+              triggerClassName="bg-zinc-900"
+            />
+          </FormField>
         </div>
       </section>
 
       <section className="space-y-3 rounded-xl border border-red-500/30 bg-red-950/15 p-4">
         <h3 className="text-xs font-semibold text-red-300">{t.settings.dangerZoneHeading}</h3>
         <p className="text-[11px] text-zinc-400">{t.settings.dangerZoneDesc}</p>
-        <button
-          type="button"
+        <Button
+          variant="danger-outline"
+          size="sm"
           onClick={() => setConfirmDeleteOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-red-500/40 bg-red-500/15 px-3 py-1.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/25"
+          leftIcon={<Trash2 className="h-3.5 w-3.5" />}
         >
-          <Trash2 className="h-3.5 w-3.5" />
           {t.topBar.deletePersonaConfirm}
-        </button>
+        </Button>
       </section>
 
       <ConfirmDialog
@@ -247,26 +256,28 @@ export function SettingsAiKeysSection() {
       <section className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-4">
         <h3 className="text-xs font-semibold text-zinc-100">{t.settings.renderKeysHeading}</h3>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-xs">
-            <span className="text-zinc-400">{t.settings.falKeyLabel}</span>
-            <input
+          <FormField label={t.settings.falKeyLabel} compact>
+            <Input
               type="password"
+              size="md"
+              mono
               value={automationSecrets.falKey ?? ''}
               onChange={(e) => void updateAutomationSecrets({ falKey: e.target.value })}
               placeholder="fal_..."
-              className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono-code text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+              className="bg-zinc-900"
             />
-          </label>
-          <label className="space-y-1 text-xs">
-            <span className="text-zinc-400">{t.settings.replicateTokenLabel}</span>
-            <input
+          </FormField>
+          <FormField label={t.settings.replicateTokenLabel} compact>
+            <Input
               type="password"
+              size="md"
+              mono
               value={automationSecrets.replicateToken ?? ''}
               onChange={(e) => void updateAutomationSecrets({ replicateToken: e.target.value })}
               placeholder="r8_..."
-              className="w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono-code text-xs text-zinc-100 placeholder-zinc-600 focus:border-cyan-500 focus:outline-none"
+              className="bg-zinc-900"
             />
-          </label>
+          </FormField>
         </div>
       </section>
     </>
