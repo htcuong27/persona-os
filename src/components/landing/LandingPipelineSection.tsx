@@ -1,15 +1,8 @@
 import { memo, useState } from 'react';
 import { BookOpen, Check, Send, Wand2 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
-import { Tilt3DCard } from './Tilt3DCard';
 
-interface LandingPipelineSectionProps {
-  motionPaused: boolean;
-}
-
-export const LandingPipelineSection = memo(function LandingPipelineSection({
-  motionPaused,
-}: LandingPipelineSectionProps) {
+export const LandingPipelineSection = memo(function LandingPipelineSection() {
   const { t } = useTranslation();
   const [activeStageIndex, setActiveStageIndex] = useState<0 | 1 | 2>(0);
   const landing = t.v3.auth.landing;
@@ -48,7 +41,7 @@ export const LandingPipelineSection = memo(function LandingPipelineSection({
 
   return (
     <section id="pipeline" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-6 sm:py-24">
-      <div className="landing-scroll-reveal mx-auto max-w-2xl text-center">
+      <div className="mx-auto max-w-2xl text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 font-mono-code text-[10px] font-medium tracking-wider text-teal-300 uppercase">
           {landing.pipelineEyebrow}
         </span>
@@ -60,7 +53,7 @@ export const LandingPipelineSection = memo(function LandingPipelineSection({
         </p>
       </div>
 
-      <div className="landing-scroll-reveal mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Stage Selector Column */}
         <div className="flex flex-col gap-3 lg:col-span-5">
           {pipelineStages.map((stage) => {
@@ -70,8 +63,9 @@ export const LandingPipelineSection = memo(function LandingPipelineSection({
               <button
                 key={stage.tag}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => setActiveStageIndex(stage.index)}
-                className={`group flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition-all duration-200 ${
+                className={`group flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition-colors ${
                   isActive
                     ? 'border-cyan-400/60 bg-cyan-500/12 shadow-[0_12px_36px_-14px_rgba(6,182,212,0.45)]'
                     : 'border-zinc-800/90 bg-zinc-900/55 hover:border-zinc-700 hover:bg-zinc-900/80'
@@ -105,11 +99,9 @@ export const LandingPipelineSection = memo(function LandingPipelineSection({
           })}
         </div>
 
-        {/* Active Stage 3D Detail Panel */}
+        {/* Active Stage Detail Panel */}
         <div className="lg:col-span-7">
-          <Tilt3DCard
-            disabled={motionPaused}
-            maxTilt={5}
+          <div
             className="flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-zinc-800/90 bg-gradient-to-br from-zinc-900/90 via-zinc-900/75 to-cyan-950/35 p-6 shadow-2xl backdrop-blur-xl sm:p-8"
           >
             <div>
@@ -154,7 +146,7 @@ export const LandingPipelineSection = memo(function LandingPipelineSection({
                 />
               ))}
             </div>
-          </Tilt3DCard>
+          </div>
         </div>
       </div>
     </section>

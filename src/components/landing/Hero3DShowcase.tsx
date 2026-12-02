@@ -1,12 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { CheckCircle2, Film, Fingerprint, Layers, Sparkles } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 
 type DemoEngine = 'flux' | 'kling' | 'veo';
-
-interface Hero3DShowcaseProps {
-  paused: boolean;
-}
 
 const ENGINE_PREVIEWS: Record<
   DemoEngine,
@@ -40,93 +36,26 @@ const ENGINE_PREVIEWS: Record<
   },
 };
 
-export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
+export function Hero3DShowcase() {
   const { t } = useTranslation();
   const [engine, setEngine] = useState<DemoEngine>('flux');
-  const stageContainerRef = useRef<HTMLDivElement | null>(null);
-  const stageBodyRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const container = stageContainerRef.current;
-    const body = stageBodyRef.current;
-    if (!container || !body) return;
-
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (paused || prefersReduced) {
-      body.style.transform = 'rotateX(6deg) rotateY(-10deg)';
-      return;
-    }
-
-    let targetRx = 6;
-    let targetRy = -10;
-    let currentRx = 6;
-    let currentRy = -10;
-    let hovering = false;
-    let rafId = 0;
-    let t0 = 0;
-
-    const onPointerMove = (e: PointerEvent) => {
-      const rect = container.getBoundingClientRect();
-      const nx = (e.clientX - rect.left) / rect.width - 0.5;
-      const ny = (e.clientY - rect.top) / rect.height - 0.5;
-      hovering = true;
-      targetRy = nx * 24;
-      targetRx = -ny * 18;
-    };
-
-    const onPointerLeave = () => {
-      hovering = false;
-    };
-
-    const tick = (ts: number) => {
-      if (!t0) t0 = ts;
-      const sec = (ts - t0) / 1000;
-
-      if (!hovering) {
-        // Gentle autonomous 3D breathing orbit when idle
-        targetRy = -8 + Math.sin(sec * 0.75) * 8;
-        targetRx = 5 + Math.cos(sec * 0.55) * 4.5;
-      }
-
-      currentRx += (targetRx - currentRx) * 0.08;
-      currentRy += (targetRy - currentRy) * 0.08;
-
-      body.style.transform = `rotateX(${currentRx.toFixed(2)}deg) rotateY(${currentRy.toFixed(2)}deg)`;
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    container.addEventListener('pointermove', onPointerMove, { passive: true });
-    container.addEventListener('pointerleave', onPointerLeave, { passive: true });
-    rafId = window.requestAnimationFrame(tick);
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      container.removeEventListener('pointermove', onPointerMove);
-      container.removeEventListener('pointerleave', onPointerLeave);
-    };
-  }, [paused]);
 
   const activePreview = ENGINE_PREVIEWS[engine];
 
   return (
     <div className="relative flex flex-col items-center justify-center">
       <div
-        ref={stageContainerRef}
         className="landing-perspective relative mx-auto flex w-full max-w-[440px] items-center justify-center py-6 sm:py-8"
       >
-        {/* 3D Rotatable Stage */}
+        {/* Studio Preview */}
         <div
-          ref={stageBodyRef}
           className="landing-preserve-3d relative w-[270px] sm:w-[300px]"
           style={{ transform: 'rotateX(6deg) rotateY(-10deg)' }}
         >
           {/* Volumetric Back Aura (translateZ -40px) */}
           <div
             aria-hidden="true"
-            className={`landing-layer-back pointer-events-none absolute -inset-8 rounded-[36px] bg-gradient-to-br ${activePreview.accent} opacity-70 blur-3xl transition-colors duration-500`}
+            className={`landing-layer-back pointer-events-none absolute -inset-8 rounded-[36px] bg-gradient-to-br ${activePreview.accent} opacity-70 blur-3xl`}
           />
 
           {/* Main 9:16 Vertical Studio Monitor (translateZ 0) */}
@@ -145,7 +74,7 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
               {/* Ambient gradient backdrop inside frame */}
               <div
                 aria-hidden="true"
-                className={`absolute inset-0 bg-gradient-to-b ${activePreview.accent} opacity-75 transition-all duration-500`}
+                className={`absolute inset-0 bg-gradient-to-b ${activePreview.accent} opacity-75`}
               />
 
               {/* Subtle 3D orbital rings behind persona silhouette */}
@@ -153,7 +82,7 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 flex items-center justify-center"
               >
-                <div className="landing-orbit-slow h-44 w-44 rounded-full border border-cyan-400/25 border-dashed" />
+                <div className="h-44 w-44 rounded-full border border-cyan-400/25 border-dashed" />
                 <div className="absolute h-32 w-32 rounded-full border border-teal-400/30" />
               </div>
 
@@ -201,6 +130,7 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
                         <button
                           key={key}
                           type="button"
+                          aria-pressed={active}
                           onClick={() => setEngine(key)}
                           className={`rounded-md py-1 font-mono-code text-[10px] font-semibold transition-colors ${
                             active
@@ -215,12 +145,6 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
                   </div>
                 </div>
               </div>
-
-              {/* Smooth Vertical Scanline */}
-              <div
-                aria-hidden="true"
-                className="landing-scanline pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-transparent via-cyan-400/20 to-transparent"
-              />
             </div>
 
             {/* Mini 4-Shot NLE Timeline Bar */}
@@ -240,8 +164,8 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
             </div>
           </div>
 
-          {/* Floating 3D Satellite 1: Identity DNA Card (Top-Left, translateZ 56px) */}
-          <div className="landing-layer-front landing-float-3d-front pointer-events-none absolute -top-5 -left-10 hidden w-44 rounded-xl border border-cyan-400/35 bg-zinc-900/90 p-2.5 shadow-2xl shadow-black/70 backdrop-blur-xl sm:block">
+          {/* Preview Card 1: Identity DNA Card (Top-Left, translateZ 56px) */}
+          <div className="landing-layer-front pointer-events-none absolute -top-5 -left-10 hidden w-44 rounded-xl border border-cyan-400/35 bg-zinc-900/90 p-2.5 shadow-2xl shadow-black/70 backdrop-blur-xl sm:block">
             <div className="flex items-center gap-2">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-cyan-500/40 bg-cyan-500/15 text-cyan-300">
                 <Fingerprint className="h-3.5 w-3.5" />
@@ -261,8 +185,8 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
             </div>
           </div>
 
-          {/* Floating 3D Satellite 2: Multi-Take Snapshot Card (Top-Right / Mid-Right, translateZ 76px) */}
-          <div className="landing-layer-top landing-float-3d-top pointer-events-none absolute top-1/3 -right-12 hidden w-48 rounded-xl border border-teal-400/35 bg-zinc-900/90 p-2.5 shadow-2xl shadow-black/70 backdrop-blur-xl sm:block">
+          {/* Preview Card 2: Multi-Take Snapshot Card (Top-Right / Mid-Right, translateZ 76px) */}
+          <div className="landing-layer-top pointer-events-none absolute top-1/3 -right-12 hidden w-48 rounded-xl border border-teal-400/35 bg-zinc-900/90 p-2.5 shadow-2xl shadow-black/70 backdrop-blur-xl sm:block">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <Layers className="h-3.5 w-3.5 text-teal-300" />
@@ -287,8 +211,8 @@ export function Hero3DShowcase({ paused }: Hero3DShowcaseProps) {
             </div>
           </div>
 
-          {/* Floating 3D Satellite 3: Live Dual Prompt Compiler Preview (Bottom-Left, translateZ 36px) */}
-          <div className="landing-layer-mid landing-float-3d-mid pointer-events-none absolute -bottom-7 -left-10 hidden w-60 rounded-xl border border-sky-400/30 bg-zinc-950/92 p-2.5 shadow-2xl shadow-black/80 backdrop-blur-xl sm:block">
+          {/* Preview Card 3: Live Dual Prompt Compiler Preview (Bottom-Left, translateZ 36px) */}
+          <div className="landing-layer-mid pointer-events-none absolute -bottom-7 -left-10 hidden w-60 rounded-xl border border-sky-400/30 bg-zinc-950/92 p-2.5 shadow-2xl shadow-black/80 backdrop-blur-xl sm:block">
             <div className="mb-1 flex items-center justify-between text-[10px]">
               <span className="inline-flex items-center gap-1 font-medium text-sky-300">
                 <Film className="h-3 w-3" />

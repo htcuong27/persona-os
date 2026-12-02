@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -6,8 +6,6 @@ import {
   Clapperboard,
   Cloud,
   Lock,
-  Pause,
-  Play,
   ShieldAlert,
   Sparkles,
   UserCheck,
@@ -16,9 +14,7 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import { startGoogleSignIn } from '../../utils/authService';
 import { Hero3DShowcase } from './Hero3DShowcase';
-import { Landing3DBackground } from './Landing3DBackground';
 import { LandingPipelineSection } from './LandingPipelineSection';
-import { Tilt3DCard } from './Tilt3DCard';
 
 function GoogleLogo() {
   return (
@@ -62,8 +58,6 @@ export function LandingPage() {
   const authWorkerAvailable = usePersonaStore((s) => s.authWorkerAvailable);
   const sessionRevoked = usePersonaStore((s) => s.sessionRevoked);
   const enterLocalDevMode = usePersonaStore((s) => s.enterLocalDevMode);
-
-  const [motionPaused, setMotionPaused] = useState(false);
 
   const authErrorCode = useMemo(() => {
     if (typeof window === 'undefined') return null;
@@ -110,14 +104,7 @@ export function LandingPage() {
   const googleDisabled = authWorkerAvailable && !authOAuthConfigured;
 
   return (
-    <div
-      className={`relative min-h-screen overflow-x-clip bg-zinc-950 text-zinc-100 ${
-        motionPaused ? 'landing-motion-paused' : ''
-      }`}
-    >
-      {/* Interactive 3D Canvas Background */}
-      <Landing3DBackground paused={motionPaused} />
-
+    <div className="relative min-h-screen overflow-x-clip bg-zinc-950 text-zinc-100">
       {/* Layered ambient volumetric glow */}
       <div
         aria-hidden="true"
@@ -126,7 +113,7 @@ export function LandingPage() {
 
       {/* Sticky Glassmorphic Header */}
       <header className="sticky top-0 z-30 border-b border-zinc-800/70 bg-zinc-950/75 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]">
           <a href="#top" className="flex items-center gap-2.5">
             <img src="/favicon.svg" alt="Persona OS" className="h-7 w-7 rounded-md" />
             <span className="text-sm font-semibold tracking-tight text-zinc-100">Persona OS</span>
@@ -147,21 +134,7 @@ export function LandingPage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2">
-            {/* WCAG 2.2.2 Pause / Play persistent motion toggle */}
-            <button
-              type="button"
-              onClick={() => setMotionPaused((prev) => !prev)}
-              title={motionPaused ? landing.playMotion : landing.pauseMotion}
-              aria-label={motionPaused ? landing.playMotion : landing.pauseMotion}
-              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900/80 px-2 text-[11px] font-medium text-zinc-400 transition-colors hover:border-zinc-700 hover:text-zinc-100"
-            >
-              {motionPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-              <span className="hidden lg:inline">
-                {motionPaused ? landing.playMotion : landing.pauseMotion}
-              </span>
-            </button>
-
+          <div className="flex items-center justify-end">
             {/* Language Switcher */}
             <div className="flex items-center rounded-md border border-zinc-800 bg-zinc-900/80 p-0.5 text-[11px]">
               <button
@@ -187,16 +160,6 @@ export function LandingPage() {
                 EN
               </button>
             </div>
-
-            <button
-              type="button"
-              onClick={startGoogleSignIn}
-              disabled={googleDisabled}
-              className="hidden items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 shadow-sm shadow-cyan-500/30 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50 sm:inline-flex"
-            >
-              <span>{landing.quickSignIn}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
           </div>
         </div>
       </header>
@@ -205,7 +168,7 @@ export function LandingPage() {
         {/* HERO SECTION */}
         <section
           id="studio-stage"
-          className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-12 px-5 pt-10 pb-16 sm:px-6 lg:grid-cols-12 lg:gap-10 lg:pt-16 lg:pb-24"
+          className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-5 pt-12 pb-14 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:pt-20 lg:pb-20"
         >
           {/* Left Hero Copy & Auth Actions */}
           <div className="flex flex-col items-center text-center lg:col-span-6 lg:items-start lg:text-left">
@@ -227,42 +190,30 @@ export function LandingPage() {
               </div>
             )}
 
-            <div
-              className="landing-hero-stagger mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-1.5 text-[11px] font-medium text-cyan-200 shadow-[0_0_24px_rgba(6,182,212,0.2)] backdrop-blur-md"
-              style={{ animationDelay: '0ms' }}
-            >
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-1.5 text-[11px] font-medium text-cyan-200 shadow-[0_0_24px_rgba(6,182,212,0.2)] backdrop-blur-md">
               <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
               <span>{t.v3.auth.badge}</span>
             </div>
 
-            <h1
-              className="landing-hero-stagger text-3xl font-bold tracking-tight text-zinc-100 sm:text-5xl lg:text-[3.25rem] lg:leading-[1.1]"
-              style={{ animationDelay: '90ms' }}
-            >
+            <h1 className="max-w-[18ch] text-balance text-4xl leading-[1.08] font-semibold tracking-[-0.045em] text-zinc-100 sm:text-5xl lg:text-[clamp(3rem,4.3vw,3.65rem)]">
               {t.v3.auth.heroTitle}{' '}
               <span className="bg-gradient-to-r from-cyan-300 via-teal-200 to-sky-300 bg-clip-text text-transparent">
                 {t.v3.auth.heroHighlight}
               </span>
             </h1>
 
-            <p
-              className="landing-hero-stagger mt-5 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base"
-              style={{ animationDelay: '180ms' }}
-            >
+            <p className="mt-6 max-w-[52ch] text-pretty text-sm leading-relaxed text-zinc-400 sm:text-base">
               {t.v3.auth.heroSubtitle}
             </p>
 
             {/* Primary CTA Stack */}
-            <div
-              className="landing-hero-stagger mt-8 flex w-full flex-col items-center gap-3 sm:w-auto lg:items-start"
-              style={{ animationDelay: '260ms' }}
-            >
+            <div className="mt-8 flex w-full flex-col items-center gap-3 sm:w-auto lg:items-start">
               <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
                 <button
                   type="button"
                   onClick={startGoogleSignIn}
                   disabled={googleDisabled}
-                  className="landing-cta-shine relative inline-flex items-center gap-3 overflow-hidden rounded-xl border border-white/80 bg-white px-6 py-3.5 text-sm font-semibold text-zinc-950 shadow-[0_12px_40px_-10px_rgba(34,211,238,0.65)] transition-transform duration-200 hover:-translate-y-0.5 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-3 rounded-xl border border-white/80 bg-white px-6 py-3.5 text-sm font-semibold text-zinc-950 shadow-[0_12px_40px_-10px_rgba(34,211,238,0.65)] transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <GoogleLogo />
                   <span>{t.v3.auth.ctaGoogle}</span>
@@ -293,40 +244,36 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* Right Hero 3D Interactive 9:16 Stage */}
-          <div
-            className="landing-hero-stagger lg:col-span-6"
-            style={{ animationDelay: '160ms' }}
-          >
-            <Hero3DShowcase paused={motionPaused} />
+          <div className="relative isolate w-full rounded-3xl border border-cyan-400/15 bg-zinc-900/35 px-2 py-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] sm:px-6 lg:col-span-6">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 -z-10 rounded-3xl bg-[radial-gradient(ellipse_at_center,rgba(8,145,178,0.18),transparent_72%)]"
+            />
+            <Hero3DShowcase />
           </div>
         </section>
 
-        {/* INFINITE MARQUEE TECH STRIP */}
         <section className="border-y border-zinc-800/70 bg-zinc-950/60 py-6 backdrop-blur-md">
           <div className="mx-auto max-w-6xl px-5 sm:px-6">
             <p className="mb-4 text-center font-mono-code text-[10px] tracking-[0.2em] text-zinc-500 uppercase">
               {landing.marqueeLabel}
             </p>
-          </div>
-          <div className="landing-marquee-mask overflow-hidden">
-            <div className="landing-marquee-track flex w-max items-center gap-3">
-              {[...STACK_ITEMS, ...STACK_ITEMS].map((item, idx) => (
-                <span
-                  key={`${item}-${idx}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-zinc-800/90 bg-zinc-900/70 px-4 py-1.5 font-mono-code text-xs text-zinc-300"
+            <ul className="flex flex-wrap justify-center gap-2">
+              {STACK_ITEMS.map((item) => (
+                <li
+                  key={item}
+                  className="inline-flex items-center gap-2 rounded-full border border-zinc-800/90 bg-zinc-900/70 px-3 py-1.5 font-mono-code text-[11px] text-zinc-300"
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-cyan-400/80" />
                   {item}
-                </span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </section>
 
-        {/* 3D TILT FEATURE BENTO GRID */}
         <section id="features" className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-6 sm:py-24">
-          <div className="landing-scroll-reveal mx-auto max-w-2xl text-center">
+          <div className="mx-auto max-w-2xl text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 font-mono-code text-[10px] font-medium tracking-wider text-cyan-300 uppercase">
               {landing.featuresEyebrow}
             </span>
@@ -340,79 +287,70 @@ export function LandingPage() {
 
           <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {features.map(({ icon: Icon, tag, accent, title, desc }) => (
-              <div key={title} className="landing-scroll-reveal">
-                <Tilt3DCard
-                  disabled={motionPaused}
-                  className="group flex h-full flex-col justify-between rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-5 backdrop-blur-xl hover:border-cyan-500/40"
-                >
-                  <div>
-                    <div className="mb-4 flex items-center justify-between">
-                      <div
-                        className={`flex h-10 w-10 items-center justify-center rounded-xl border bg-gradient-to-br ${accent}`}
-                      >
-                        <Icon className="h-5 w-5" />
-                      </div>
-                      <span className="rounded-md border border-zinc-800 bg-zinc-950/80 px-2 py-0.5 font-mono-code text-[10px] text-zinc-400">
-                        {tag}
-                      </span>
+              <article
+                key={title}
+                className="flex h-full flex-col justify-between rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-5 backdrop-blur-xl"
+              >
+                <div>
+                  <div className="mb-4 flex items-center justify-between">
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl border bg-gradient-to-br ${accent}`}
+                    >
+                      <Icon className="h-5 w-5" />
                     </div>
-                    <h3 className="text-sm font-semibold text-zinc-100">{title}</h3>
-                    <p className="mt-2 text-xs leading-relaxed text-zinc-400">{desc}</p>
+                    <span className="rounded-md border border-zinc-800 bg-zinc-950/80 px-2 py-0.5 font-mono-code text-[10px] text-zinc-400">
+                      {tag}
+                    </span>
                   </div>
+                  <h3 className="text-sm font-semibold text-zinc-100">{title}</h3>
+                  <p className="mt-2 text-xs leading-relaxed text-zinc-400">{desc}</p>
+                </div>
 
-                  <div className="mt-5 h-px w-full bg-gradient-to-r from-cyan-500/40 via-zinc-800 to-transparent" />
-                </Tilt3DCard>
-              </div>
+                <div className="mt-5 h-px w-full bg-gradient-to-r from-cyan-500/40 via-zinc-800 to-transparent" />
+              </article>
             ))}
           </div>
         </section>
 
         {/* INTERACTIVE 3-STAGE STUDIO PIPELINE */}
-        <LandingPipelineSection motionPaused={motionPaused} />
+        <LandingPipelineSection />
 
-        {/* CLOSING 3D CTA BANNER */}
         <section className="mx-auto w-full max-w-6xl px-5 pt-8 pb-20 sm:px-6 sm:pb-28">
-          <div className="landing-scroll-reveal">
-            <Tilt3DCard
-              disabled={motionPaused}
-              maxTilt={4}
-              className="relative overflow-hidden rounded-3xl border border-cyan-500/35 bg-gradient-to-br from-cyan-950/55 via-zinc-900/90 to-sky-950/45 px-6 py-12 text-center shadow-[0_24px_80px_-24px_rgba(6,182,212,0.45)] backdrop-blur-xl sm:px-12 sm:py-16"
-            >
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 font-mono-code text-[10px] font-semibold tracking-wider text-cyan-200 uppercase">
-                <Sparkles className="h-3 w-3" />
-                {landing.ctaSectionEyebrow}
-              </span>
+          <div className="relative overflow-hidden rounded-3xl border border-cyan-500/35 bg-gradient-to-br from-cyan-950/55 via-zinc-900/90 to-sky-950/45 px-6 py-12 text-center shadow-[0_24px_80px_-24px_rgba(6,182,212,0.45)] backdrop-blur-xl sm:px-12 sm:py-16">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 font-mono-code text-[10px] font-semibold tracking-wider text-cyan-200 uppercase">
+              <Sparkles className="h-3 w-3" />
+              {landing.ctaSectionEyebrow}
+            </span>
 
-              <h2 className="mx-auto mt-4 max-w-2xl text-2xl font-bold tracking-tight text-white sm:text-4xl">
-                {landing.ctaSectionTitle}
-              </h2>
-              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-300">
-                {landing.ctaSectionSubtitle}
-              </p>
+            <h2 className="mx-auto mt-4 max-w-2xl text-2xl font-bold tracking-tight text-white sm:text-4xl">
+              {landing.ctaSectionTitle}
+            </h2>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-300">
+              {landing.ctaSectionSubtitle}
+            </p>
 
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={startGoogleSignIn}
+                disabled={googleDisabled}
+                className="inline-flex items-center gap-3 rounded-xl border border-white/80 bg-white px-6 py-3.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-cyan-500/25 transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <GoogleLogo />
+                <span>{t.v3.auth.ctaGoogle}</span>
+              </button>
+
+              {!authWorkerAvailable && (
                 <button
                   type="button"
-                  onClick={startGoogleSignIn}
-                  disabled={googleDisabled}
-                  className="landing-cta-shine relative inline-flex items-center gap-3 overflow-hidden rounded-xl border border-white/80 bg-white px-6 py-3.5 text-sm font-semibold text-zinc-950 shadow-lg shadow-cyan-500/25 transition-transform duration-200 hover:-translate-y-0.5 hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  onClick={() => void enterLocalDevMode()}
+                  className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950/80 px-5 py-3.5 text-xs font-medium text-zinc-200 transition-colors hover:border-cyan-400/60 hover:text-white"
                 >
-                  <GoogleLogo />
-                  <span>{t.v3.auth.ctaGoogle}</span>
+                  <span>{t.v3.auth.ctaLocalDev}</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-cyan-300" />
                 </button>
-
-                {!authWorkerAvailable && (
-                  <button
-                    type="button"
-                    onClick={() => void enterLocalDevMode()}
-                    className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950/80 px-5 py-3.5 text-xs font-medium text-zinc-200 transition-colors hover:border-cyan-400/60 hover:text-white"
-                  >
-                    <span>{t.v3.auth.ctaLocalDev}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-cyan-300" />
-                  </button>
-                )}
-              </div>
-            </Tilt3DCard>
+              )}
+            </div>
           </div>
         </section>
       </main>

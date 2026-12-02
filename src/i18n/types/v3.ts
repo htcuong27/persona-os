@@ -105,9 +105,6 @@ export interface V3Translations {
         navFeatures: string;
         navPipeline: string;
         navStudio: string;
-        pauseMotion: string;
-        playMotion: string;
-        quickSignIn: string;
         scrollHint: string;
         stageLiveBadge: string;
         stagePersonaName: string;
