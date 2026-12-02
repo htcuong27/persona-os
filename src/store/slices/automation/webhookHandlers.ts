@@ -1,0 +1,237 @@
+import { getTranslations } from '../../../i18n/translations';
+import type { SocialPlatform } from '../../../types/models';
+import {
+  ackInboundWebhookEvents,
+  dispatchChannelWebhook,
+  pullInboundWebhookEvents,
+  scheduleCloudChannelWebhook,
+  testOutboundWebhookPing,
+} from '../../../utils/automation/webhookBridgeService';
+import { compileShotPrompt } from '../../../utils/compilers';
+import { getShotTakes, resolveEffectiveVaultItems } from '../../helpers';
+import type { AutomationHelpers } from './runtime';
+
+export async function syncInboundWebhookEvents(
+  ctx: AutomationHelpers,
+  options?: { silent?: boolean },
+): Promise<number> {
+  const { get, appendLog } = ctx;
+  const personaId = get().activePersonaId;
+  if (!personaId) return 0;
+  const events = await pullInboundWebhookEvents(personaId);
+  if (events.length === 0) return 0;
+  if (get().activePersonaId !== personaId) return 0;
+
+  let applied = 0;
+  const appliedEventIds: string[] = [];
+  for (const evt of events) {
+    if (get().activePersonaId !== personaId) break;
+
+    // 1. Contract v1.0 Media Render Callbacks (GPT Image / Meta AI Video + R2)
+    if (
+      evt.eventType === 'render_image_completed' ||
+      evt.eventType === 'render_video_completed' ||
+      evt.eventType === 'render_image_failed' ||
+      evt.eventType === 'render_video_failed'
+    ) {
+      const activity = get().activities.find(
+        (a) => a.id === evt.activityId && a.personaId === personaId,
+      );
+      const shot = evt.shotId ? activity?.shots.find((s) => s.id === evt.shotId) : undefined;
+      const persona = get().personas.find((p) => p.id === personaId);
+      const mode = evt.renderMode ?? (evt.eventType.includes('video') ? 'video' : 'image');
+
+      if (evt.renderStatus === 'failed' || evt.eventType.endsWith('_failed')) {
+        await appendLog(
+          personaId,
+          mode === 'video' ? 'render-shot-video' : 'render-shot-image',
+          'error',
+          `Webhook ${mode} failed (${evt.jobId ?? evt.id})`,
+          evt.errorMessage ?? 'Upstream webhook reported render failure.',
+          evt.jobId,
+        );
+        appliedEventIds.push(evt.id);
+        applied += 1;
+        continue;
+      }
+
+      if (activity && shot && persona && evt.mediaUrl) {
+        const existingTakes = getShotTakes(shot);
+        const duplicateJob =
+          evt.jobId && existingTakes.some((t) => t.webhookJobId === evt.jobId);
+        if (!duplicateJob) {
+          const target =
+            mode === 'video' ? persona.defaultVideoCompiler : persona.defaultImageCompiler;
+          const resolvedVaultItems = resolveEffectiveVaultItems(
+            persona,
+            activity,
+            shot,
+            get().vaultItems,
+          );
+          const compiled = compileShotPrompt(target, {
+            personaName: persona.name,
+            identity: persona.identity,
+            shot,
+            resolvedVaultItems,
+            aspectRatio: activity.aspectRatio,
+          });
+          const promptText = shot.promptOverrides[target] ?? compiled.prompt;
+          const negativePrompt = compiled.negativePrompt ?? shot.negativePrompt;
+
+          if (mode === 'image') {
+            await get().updateShot(activity.id, shot.id, {
+              remoteKeyframeUrl: evt.mediaUrl,
+            });
+          }
+
+          await get().saveTake(activity.id, shot.id, {
+            label: mode === 'video' ? 'Meta AI Video (R2)' : 'GPT Image (R2)',
+            markAsFinal: mode === 'video' || existingTakes.length === 0,
+            mode,
+            target,
+            promptText,
+            negativePrompt,
+            remoteMediaUrl: evt.mediaUrl,
+            remoteThumbnailUrl: evt.thumbnailUrl,
+            remoteMediaMimeType:
+              evt.mediaMimeType ?? (mode === 'video' ? 'video/mp4' : 'image/png'),
+            webhookJobId: evt.jobId,
+            notes: `${evt.renderProvider ?? (mode === 'video' ? 'meta-ai' : 'gpt')} · R2`,
+          });
+
+          await appendLog(
+            personaId,
+            mode === 'video' ? 'render-shot-video' : 'render-shot-image',
+            'success',
+            `Received ${mode} from ${evt.renderProvider ?? 'webhook'} (R2)`,
+            `Saved ${evt.mediaUrl} to ${activity.title} · Shot #${shot.order + 1}`,
+            evt.jobId,
+          );
+        }
+        applied += 1;
+      }
+      appliedEventIds.push(evt.id);
+      continue;
+    }
+
+    // 2. Social Publish Metrics / Status Callbacks
+    if (!evt.platform) {
+      appliedEventIds.push(evt.id);
+      continue;
+    }
+    const activity = get().activities.find(
+      (a) => a.id === evt.activityId && a.personaId === personaId,
+    );
+    if (!activity) continue;
+    const existingEntry = activity.publishing[evt.platform];
+    await get().updateChannelPublish(activity.id, evt.platform, {
+      status: evt.status ?? existingEntry.status,
+      postUrl: evt.postUrl ?? existingEntry.postUrl,
+      performance: evt.performance
+        ? { ...(existingEntry.performance ?? {}), ...evt.performance }
+        : existingEntry.performance,
+    });
+    applied += 1;
+    appliedEventIds.push(evt.id);
+  }
+
+  if (appliedEventIds.length > 0) {
+    await ackInboundWebhookEvents(appliedEventIds);
+  }
+
+  if (applied > 0) {
+    await appendLog(
+      personaId,
+      'dispatch-publish-webhook',
+      'success',
+      `Synced ${applied} Inbound Callback event(s)`,
+      'Updated published status & real performance metrics from external webhook.',
+    );
+    if (!options?.silent) {
+      get().addToast(
+        getTranslations(get().language).automation.toasts.syncedCallbacks(applied),
+        'success',
+      );
+    }
+  }
+  return applied;
+}
+
+export async function dispatchChannelPublish(
+  ctx: AutomationHelpers,
+  activityId: string,
+  platform: SocialPlatform,
+): Promise<boolean> {
+  const { get, appendLog } = ctx;
+  const persona = get().personas.find((p) => p.id === get().activePersonaId);
+  const activity = get().activities.find((a) => a.id === activityId);
+  const bridge = get().webhookBridge;
+  if (!persona || !activity || !bridge) return false;
+
+  if (!activity.outputVideo) {
+    get().addToast(getTranslations(get().language).studio.needsOutput, 'error');
+    return false;
+  }
+  const entry = activity.publishing[platform];
+  if (entry.scheduledAt && new Date(entry.scheduledAt).getTime() > Date.now() + 60_000) {
+    const schedRes = await scheduleCloudChannelWebhook({
+      persona,
+      activity,
+      platform,
+      scheduledAt: new Date(entry.scheduledAt).toISOString(),
+      webhookBridge: bridge,
+      secrets: get().automationSecrets,
+    });
+    await get().updateChannelPublish(activity.id, platform, { status: 'scheduled' });
+    await appendLog(
+      persona.id,
+      'dispatch-publish-webhook',
+      schedRes.ok ? 'success' : 'info',
+      `Scheduled ${platform} Webhook: ${activity.title}`,
+      schedRes.message,
+    );
+    get().addToast(schedRes.message, schedRes.ok ? 'success' : 'info');
+    return true;
+  }
+
+  const res = await dispatchChannelWebhook({
+    persona,
+    activity,
+    platform,
+    webhookBridge: bridge,
+    secrets: get().automationSecrets,
+  });
+
+  if (res.ok) {
+    await get().updateChannelPublish(activity.id, platform, { status: 'scheduled' });
+  }
+  await appendLog(
+    persona.id,
+    'dispatch-publish-webhook',
+    res.ok ? 'success' : 'error',
+    `Dispatch ${platform} Webhook: ${activity.title}`,
+    res.message,
+  );
+  get().addToast(res.message, res.ok ? 'success' : 'error');
+  return res.ok;
+}
+
+export async function testWebhookBridge(ctx: AutomationHelpers): Promise<boolean> {
+  const { get } = ctx;
+  const persona = get().personas.find((p) => p.id === get().activePersonaId);
+  const bridge = get().webhookBridge;
+  if (!persona || !bridge) return false;
+
+  const res = await testOutboundWebhookPing(
+    bridge.outboundPublishUrl,
+    get().automationSecrets.webhookSigningSecret,
+    persona.name,
+  );
+  await get().updateWebhookBridge({
+    lastTestedAt: Date.now(),
+    lastTestStatus: res.ok ? 'success' : 'error',
+    lastTestMessage: res.message,
+  });
+  get().addToast(res.message, res.ok ? 'success' : 'error');
+  return res.ok;
+}

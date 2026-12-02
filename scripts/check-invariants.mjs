@@ -129,6 +129,12 @@ for (const file of tsFiles) {
   if (content.includes('URL.createObjectURL') && !content.includes('URL.revokeObjectURL')) {
     fail(file, null, 'revoke-object-url', 'Dùng URL.createObjectURL nhưng thiếu URL.revokeObjectURL');
   }
+
+  // 8. Enforce max 500 lines per source file
+  const lineCount = content.endsWith('\n') ? lines.length - 1 : lines.length;
+  if (lineCount > 500) {
+    fail(file, null, 'max-file-lines', `File có ${lineCount} dòng (vượt giới hạn 500 dòng/file)`);
+  }
 }
 
 // 7. i18n domain file parity between src/i18n/vi/ and src/i18n/en/
@@ -160,4 +166,4 @@ if (violations.length > 0) {
   process.exit(1);
 }
 
-console.log(`PASS: 7 invariants checked across ${tsFiles.length} files (${elapsedMs}ms)`);
+console.log(`PASS: 8 invariants checked across ${tsFiles.length} files (${elapsedMs}ms)`);

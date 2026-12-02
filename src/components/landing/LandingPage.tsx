@@ -3,23 +3,21 @@ import {
   AlertTriangle,
   ArrowRight,
   BookOpen,
-  Check,
   Clapperboard,
   Cloud,
   Lock,
   Pause,
   Play,
-  Send,
   ShieldAlert,
   Sparkles,
   UserCheck,
-  Wand2,
 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import { startGoogleSignIn } from '../../utils/authService';
 import { Hero3DShowcase } from './Hero3DShowcase';
 import { Landing3DBackground } from './Landing3DBackground';
+import { LandingPipelineSection } from './LandingPipelineSection';
 import { Tilt3DCard } from './Tilt3DCard';
 
 function GoogleLogo() {
@@ -66,7 +64,6 @@ export function LandingPage() {
   const enterLocalDevMode = usePersonaStore((s) => s.enterLocalDevMode);
 
   const [motionPaused, setMotionPaused] = useState(false);
-  const [activeStageIndex, setActiveStageIndex] = useState<0 | 1 | 2>(0);
 
   const authErrorCode = useMemo(() => {
     if (typeof window === 'undefined') return null;
@@ -76,71 +73,40 @@ export function LandingPage() {
 
   const landing = t.v3.auth.landing;
 
-  const features = [
-    {
-      icon: UserCheck,
-      tag: 'DNA · v4',
-      accent: 'from-cyan-500/20 to-teal-500/5 border-cyan-500/30 text-cyan-300',
-      title: t.v3.auth.feature1Title,
-      desc: t.v3.auth.feature1Desc,
-    },
-    {
-      icon: Clapperboard,
-      tag: '9:16 · NLE',
-      accent: 'from-teal-500/20 to-cyan-500/5 border-teal-500/30 text-teal-300',
-      title: t.v3.auth.feature2Title,
-      desc: t.v3.auth.feature2Desc,
-    },
-    {
-      icon: BookOpen,
-      tag: 'MEMORY · AI',
-      accent: 'from-sky-500/20 to-cyan-500/5 border-sky-500/30 text-sky-300',
-      title: t.v3.auth.feature3Title,
-      desc: t.v3.auth.feature3Desc,
-    },
-    {
-      icon: Cloud,
-      tag: 'GZIP · SYNC',
-      accent: 'from-emerald-500/20 to-cyan-500/5 border-emerald-500/30 text-emerald-300',
-      title: t.v3.auth.feature4Title,
-      desc: t.v3.auth.feature4Desc,
-    },
-  ];
+  const features = useMemo(
+    () => [
+      {
+        icon: UserCheck,
+        tag: 'DNA · v4',
+        accent: 'from-cyan-500/20 to-teal-500/5 border-cyan-500/30 text-cyan-300',
+        title: t.v3.auth.feature1Title,
+        desc: t.v3.auth.feature1Desc,
+      },
+      {
+        icon: Clapperboard,
+        tag: '9:16 · NLE',
+        accent: 'from-teal-500/20 to-cyan-500/5 border-teal-500/30 text-teal-300',
+        title: t.v3.auth.feature2Title,
+        desc: t.v3.auth.feature2Desc,
+      },
+      {
+        icon: BookOpen,
+        tag: 'MEMORY · AI',
+        accent: 'from-sky-500/20 to-cyan-500/5 border-sky-500/30 text-sky-300',
+        title: t.v3.auth.feature3Title,
+        desc: t.v3.auth.feature3Desc,
+      },
+      {
+        icon: Cloud,
+        tag: 'GZIP · SYNC',
+        accent: 'from-emerald-500/20 to-cyan-500/5 border-emerald-500/30 text-emerald-300',
+        title: t.v3.auth.feature4Title,
+        desc: t.v3.auth.feature4Desc,
+      },
+    ],
+    [t],
+  );
 
-  const pipelineStages = [
-    {
-      index: 0 as const,
-      icon: BookOpen,
-      tag: landing.pipelineStep1Tag,
-      title: landing.pipelineStep1Title,
-      desc: landing.pipelineStep1Desc,
-      bullets: landing.pipelineStep1Bullets,
-      color: 'cyan',
-      metric: 'Story Arcs · 5 Views',
-    },
-    {
-      index: 1 as const,
-      icon: Wand2,
-      tag: landing.pipelineStep2Tag,
-      title: landing.pipelineStep2Title,
-      desc: landing.pipelineStep2Desc,
-      bullets: landing.pipelineStep2Bullets,
-      color: 'teal',
-      metric: 'Flux · Kling · Veo',
-    },
-    {
-      index: 2 as const,
-      icon: Send,
-      tag: landing.pipelineStep3Tag,
-      title: landing.pipelineStep3Title,
-      desc: landing.pipelineStep3Desc,
-      bullets: landing.pipelineStep3Bullets,
-      color: 'sky',
-      metric: 'TikTok · Reels · Shorts · FB',
-    },
-  ];
-
-  const activeStage = pipelineStages[activeStageIndex];
   const googleDisabled = authWorkerAvailable && !authOAuthConfigured;
 
   return (
@@ -402,117 +368,7 @@ export function LandingPage() {
         </section>
 
         {/* INTERACTIVE 3-STAGE STUDIO PIPELINE */}
-        <section id="pipeline" className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-6 sm:py-24">
-          <div className="landing-scroll-reveal mx-auto max-w-2xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-500/30 bg-teal-500/10 px-3 py-1 font-mono-code text-[10px] font-medium tracking-wider text-teal-300 uppercase">
-              {landing.pipelineEyebrow}
-            </span>
-            <h2 className="mt-4 text-2xl font-bold tracking-tight text-zinc-100 sm:text-4xl">
-              {landing.pipelineHeading}
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-zinc-400 sm:text-base">
-              {landing.pipelineSubheading}
-            </p>
-          </div>
-
-          <div className="landing-scroll-reveal mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {/* Stage Selector Column */}
-            <div className="flex flex-col gap-3 lg:col-span-5">
-              {pipelineStages.map((stage) => {
-                const Icon = stage.icon;
-                const isActive = activeStageIndex === stage.index;
-                return (
-                  <button
-                    key={stage.tag}
-                    type="button"
-                    onClick={() => setActiveStageIndex(stage.index)}
-                    className={`group flex w-full items-start gap-3.5 rounded-2xl border p-4 text-left transition-all duration-200 ${
-                      isActive
-                        ? 'border-cyan-400/60 bg-cyan-500/12 shadow-[0_12px_36px_-14px_rgba(6,182,212,0.45)]'
-                        : 'border-zinc-800/90 bg-zinc-900/55 hover:border-zinc-700 hover:bg-zinc-900/80'
-                    }`}
-                  >
-                    <div
-                      className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-                        isActive
-                          ? 'border-cyan-400/50 bg-cyan-500/20 text-cyan-200'
-                          : 'border-zinc-800 bg-zinc-950 text-zinc-400 group-hover:text-zinc-200'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono-code text-[10px] font-semibold tracking-wider text-cyan-300">
-                          {stage.tag}
-                        </span>
-                        <span className="font-mono-code text-[10px] text-zinc-500">
-                          {stage.metric}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-sm font-semibold text-zinc-100">{stage.title}</p>
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-zinc-400">
-                        {stage.desc}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Active Stage 3D Detail Panel */}
-            <div className="lg:col-span-7">
-              <Tilt3DCard
-                disabled={motionPaused}
-                maxTilt={5}
-                className="flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-zinc-800/90 bg-gradient-to-br from-zinc-900/90 via-zinc-900/75 to-cyan-950/35 p-6 shadow-2xl backdrop-blur-xl sm:p-8"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 font-mono-code text-[11px] font-semibold text-cyan-200">
-                      <activeStage.icon className="h-3.5 w-3.5" />
-                      {activeStage.tag}
-                    </span>
-                    <span className="font-mono-code text-[11px] text-zinc-400">
-                      {activeStage.metric}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-5 text-xl font-bold tracking-tight text-zinc-100 sm:text-2xl">
-                    {activeStage.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-zinc-300">
-                    {activeStage.desc}
-                  </p>
-
-                  <ul className="mt-6 space-y-3">
-                    {activeStage.bullets.map((bullet) => (
-                      <li
-                        key={bullet}
-                        className="flex items-start gap-2.5 rounded-xl border border-zinc-800/80 bg-zinc-950/60 px-3.5 py-2.5 text-xs text-zinc-200"
-                      >
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* Stage progress indicator bar */}
-                <div className="mt-6 flex items-center gap-2 pt-2">
-                  {[0, 1, 2].map((step) => (
-                    <div
-                      key={step}
-                      className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-                        step <= activeStageIndex ? 'bg-cyan-500' : 'bg-zinc-800'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </Tilt3DCard>
-            </div>
-          </div>
-        </section>
+        <LandingPipelineSection motionPaused={motionPaused} />
 
         {/* CLOSING 3D CTA BANNER */}
         <section className="mx-auto w-full max-w-6xl px-5 pt-8 pb-20 sm:px-6 sm:pb-28">
