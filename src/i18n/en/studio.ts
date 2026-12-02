@@ -2,6 +2,18 @@ import type { StudioTranslations } from '../types/studio';
 
 export const EN_STUDIO: StudioTranslations = {
   studio: {
+    board: 'Reference Board',
+    output: 'Output video',
+    noOutput: 'No completed video',
+    attachOutput: 'Attach completed video from folder',
+    draft: 'Draft',
+    preview: 'Sandbox preview',
+    render: 'Rendered file available',
+    needsOutput: 'Attach the output video before completing this step.',
+    needsDate: 'Choose a valid publishing date and time.',
+    needsUrl: 'Enter the post URL to record a manual publication.',
+    refs: 'References',
+    posts: 'Posts',
     noActivityTitle: 'No activity selected',
     noActivityDescription:
       'Create an activity in Life Planner and click "Open Studio" to build its 9:16 storyboard.',

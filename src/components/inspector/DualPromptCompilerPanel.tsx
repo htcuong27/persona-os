@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Check,
   Copy,
@@ -58,7 +58,7 @@ function renderHighlightedPrompt(promptText: string): ReactNode {
   });
 }
 
-export function DualPromptCompilerPanel({
+export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
   persona,
   activity,
   shot,
@@ -77,6 +77,16 @@ export function DualPromptCompilerPanel({
   const [copiedKey, setCopiedKey] = useState<'main' | 'negative' | null>(null);
   const [isRenderingShot, setIsRenderingShot] = useState(false);
   const [includeRefTags, setIncludeRefTags] = useState(true);
+  const copiedTimerRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const activeTarget: CompilerTarget =
     activeCompilerMode === 'image' ? persona.defaultImageCompiler : persona.defaultVideoCompiler;
@@ -115,6 +125,10 @@ export function DualPromptCompilerPanel({
   const overrideValue = shot.promptOverrides[activeTarget];
   const isOverridden = overrideValue !== undefined;
   const displayedPrompt = isOverridden ? overrideValue : compiled.prompt;
+  const highlightedPrompt = useMemo(
+    () => (isOverridden ? null : renderHighlightedPrompt(displayedPrompt)),
+    [isOverridden, displayedPrompt],
+  );
   const meta = COMPILER_METADATA[activeTarget];
 
   const handleCopy = async (text: string, key: 'main' | 'negative') => {
@@ -127,8 +141,12 @@ export function DualPromptCompilerPanel({
           : t.compiler.copiedNegativeToast(meta.label),
         'success',
       );
-      window.setTimeout(() => {
+      if (copiedTimerRef.current !== null) {
+        window.clearTimeout(copiedTimerRef.current);
+      }
+      copiedTimerRef.current = window.setTimeout(() => {
         setCopiedKey((current) => (current === key ? null : current));
+        copiedTimerRef.current = null;
       }, 1800);
     } catch {
       addToast(t.compiler.clipboardDenied, 'error');
@@ -223,11 +241,10 @@ export function DualPromptCompilerPanel({
                 key={mode}
                 type="button"
                 onClick={() => setActiveCompilerMode(mode)}
-                className={`flex items-center justify-between rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
-                  active
+                className={`flex items-center justify-between rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${active
                     ? 'border-cyan-500/60 bg-cyan-500/15 text-zinc-100'
                     : 'border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-                }`}
+                  }`}
               >
                 <span className="inline-flex items-center gap-1.5 font-medium">
                   <Icon className="h-3.5 w-3.5 text-cyan-400" />
@@ -276,11 +293,10 @@ export function DualPromptCompilerPanel({
               <button
                 type="button"
                 onClick={() => setIncludeRefTags((prev) => !prev)}
-                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${
-                  includeRefTags
+                className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${includeRefTags
                     ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
                     : 'border-zinc-800 bg-zinc-900 text-zinc-500 hover:text-zinc-300'
-                }`}
+                  }`}
               >
                 <Tag className="h-2.5 w-2.5" />
                 {t.compiler.includeRefTagsLabel}
@@ -321,7 +337,7 @@ export function DualPromptCompilerPanel({
           />
         ) : (
           <pre className="max-h-64 overflow-y-auto rounded-md border border-zinc-800 bg-zinc-900/70 p-3 font-mono-code text-[11px] leading-relaxed whitespace-pre-wrap text-zinc-200">
-            {renderHighlightedPrompt(displayedPrompt)}
+            {highlightedPrompt}
           </pre>
         )}
 
@@ -401,4 +417,4 @@ export function DualPromptCompilerPanel({
       </div>
     </section>
   );
-}
+});

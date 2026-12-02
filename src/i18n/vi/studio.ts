@@ -2,6 +2,18 @@ import type { StudioTranslations } from '../types/studio';
 
 export const VI_STUDIO: StudioTranslations = {
   studio: {
+    board: 'Reference Board',
+    output: 'Video đầu ra',
+    noOutput: 'Chưa có video hoàn chỉnh',
+    attachOutput: 'Gắn video hoàn chỉnh từ thư mục',
+    draft: 'Bản nháp',
+    preview: 'Preview Sandbox',
+    render: 'Có file render',
+    needsOutput: 'Cần video đầu ra trước khi hoàn tất bước này.',
+    needsDate: 'Chọn ngày giờ hẹn đăng hợp lệ.',
+    needsUrl: 'Nhập link bài để ghi nhận đã đăng thủ công.',
+    refs: 'Ảnh tham chiếu',
+    posts: 'Bài đăng',
     noActivityTitle: 'Chưa chọn hoạt động nào',
     noActivityDescription:
       'Hãy tạo một hoạt động trong Life Planner rồi bấm "Mở Studio" để dựng storyboard 9:16.',

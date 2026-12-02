@@ -16,7 +16,7 @@ export const EN_PUBLISHING: PublishingTranslations = {
       facebook: 'Facebook',
     },
     statuses: {
-      pending: 'Pending',
+      pending: 'Draft',
       scheduled: 'Scheduled',
       published: 'Published',
       skipped: 'Skipped',

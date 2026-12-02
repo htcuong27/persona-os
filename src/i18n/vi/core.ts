@@ -72,7 +72,7 @@ export const VI_CORE: CoreTranslations = {
   topBar: {
     vaultCount: (count) => `${count} tài nguyên`,
     activityCount: (count) => `${count} hoạt động`,
-    pendingChannels: (count) => `${count} kênh chờ đăng`,
+    pendingChannels: (count) => `${count} kênh còn bản nháp`,
     import: 'Nhập JSON',
     importTitle: 'Khôi phục bản sao lưu Persona (.json)',
     export: 'Sao lưu JSON',

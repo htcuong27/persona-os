@@ -144,6 +144,8 @@ export type ActivityPatch = Partial<
     | 'aspectRatio'
     | 'attachedVaultItemIds'
     | 'continuityNote'
+    | 'boardPositions'
+    | 'outputVideo'
   >
 >;
 

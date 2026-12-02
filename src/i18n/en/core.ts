@@ -72,7 +72,7 @@ export const EN_CORE: CoreTranslations = {
   topBar: {
     vaultCount: (count) => `${count} vault items`,
     activityCount: (count) => `${count} activities`,
-    pendingChannels: (count) => `${count} channels pending`,
+    pendingChannels: (count) => `${count} channels with drafts`,
     import: 'Import JSON',
     importTitle: 'Restore a Persona backup (.json)',
     export: 'Backup JSON',

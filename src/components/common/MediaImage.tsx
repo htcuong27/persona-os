@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Image as ImageIcon } from 'lucide-react';
 import { useMediaUrl } from '../../hooks/useMediaUrl';
 
@@ -9,7 +10,7 @@ interface MediaImageProps {
   iconClassName?: string;
 }
 
-export function MediaImage({
+export const MediaImage = memo(function MediaImage({
   mediaId,
   alt,
   className = 'h-full w-full object-contain',
@@ -30,5 +31,5 @@ export function MediaImage({
     return <div className={`animate-pulse bg-zinc-800/70 ${placeholderClassName}`} />;
   }
 
-  return <img src={url} alt={alt} className={className} loading="lazy" />;
-}
+  return <img src={url} alt={alt} className={className} loading="lazy" decoding="async" />;
+});

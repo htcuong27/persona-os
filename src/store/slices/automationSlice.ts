@@ -485,7 +485,14 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
 
         const platforms: SocialPlatform[] = ['tiktok', 'instagram', 'youtube', 'facebook'];
         for (const platform of platforms) {
-          await get().updateChannelPublish(activity.id, platform, adapted.packs[platform]);
+          const current = get().activities.find(a => a.id === activity.id)?.publishing[platform];
+          if (!current) continue;
+          const generated = adapted.packs[platform];
+          await get().updateChannelPublish(activity.id, platform, {
+            hook: current.hook || generated.hook,
+            caption: current.caption || generated.caption,
+            hashtags: current.hashtags || generated.hashtags,
+          });
         }
 
         await updateJobRecord(job.id, {
@@ -1408,6 +1415,10 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
       const bridge = get().webhookBridge;
       if (!persona || !activity || !bridge) return false;
 
+      if (!activity.outputVideo) {
+        get().addToast(getTranslations(get().language).studio.needsOutput, 'error');
+        return false;
+      }
       const entry = activity.publishing[platform];
       if (entry.scheduledAt && new Date(entry.scheduledAt).getTime() > Date.now() + 60_000) {
         const schedRes = await scheduleCloudChannelWebhook({

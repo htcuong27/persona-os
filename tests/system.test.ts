@@ -373,6 +373,7 @@ test('pipelineRuleEngine: future episode (2099-01-01) NOT dispatched, due episod
     date: '2099-01-01',
     timeSlot: '19:00',
     shots: baseShots,
+    outputVideo: { relativePath: 'episode.mp4', fileName: 'episode.mp4' },
     productionStatus: 'ready',
     workflowStage: 'publishing',
     publishing: makePublishingMap({ hook: 'Hook', caption: 'Cap' }),
@@ -397,6 +398,7 @@ test('pipelineRuleEngine: future episode (2099-01-01) NOT dispatched, due episod
     date: '2026-11-30',
     timeSlot: '08:00',
     shots: baseShots,
+    outputVideo: { relativePath: 'episode.mp4', fileName: 'episode.mp4' },
     productionStatus: 'ready',
     workflowStage: 'publishing',
     publishing: makePublishingMap({
@@ -422,10 +424,11 @@ test('pipelineRuleEngine: future episode (2099-01-01) NOT dispatched, due episod
   );
 });
 
-test('pipelineRuleEngine: all shots finalized moves activity to ready and hands off to publishing', () => {
+test('pipelineRuleEngine: completed episode video moves activity to ready and hands off to publishing', () => {
   const take = makeFinalTake();
   const act = makeActivity({
     shots: [makeShot('s1', { takes: [take] })],
+    outputVideo: { relativePath: 'episode.mp4', fileName: 'episode.mp4' },
     productionStatus: 'generating',
     workflowStage: 'gen-ai',
   });
@@ -441,6 +444,13 @@ test('pipelineRuleEngine: all shots finalized moves activity to ready and hands 
   });
   assert.equal(d.nextProductionStatus, 'ready');
   assert.equal(d.handoffToStage, 'publishing');
+});
+
+test('pipelineRuleEngine: final shot without episode video cannot complete production', () => {
+  const activity = makeActivity({ shots: [makeShot('s1', { takes: [makeFinalTake()] })], productionStatus: 'generating' });
+  const decision = evaluateActivityPipeline({ activity, config: makeConfig({ autonomyMode: 'full-autopilot' }), rules: createDefaultAutomationRules('p1'), teamMembers: [], existingGates: [], hasPendingJob: () => false, hasContinuityEntryForActivity: false, webhookPublishUrlConfigured: false });
+  assert.notEqual(decision.nextProductionStatus, 'ready');
+  assert.notEqual(decision.handoffToStage, 'publishing');
 });
 
 // 4. Feedback Analyzer

@@ -10,6 +10,18 @@ import type {
 
 export interface StudioTranslations {
   studio: {
+    board: string;
+    output: string;
+    noOutput: string;
+    attachOutput: string;
+    draft: string;
+    preview: string;
+    render: string;
+    needsOutput: string;
+    needsDate: string;
+    needsUrl: string;
+    refs: string;
+    posts: string;
     noActivityTitle: string;
     noActivityDescription: string;
     backToPlanner: string;

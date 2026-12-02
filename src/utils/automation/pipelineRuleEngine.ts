@@ -208,7 +208,7 @@ export function evaluateActivityPipeline(params: {
   }
 
   // Rule 3: All shots have Final Takes -> ready + memory distill + 4-channel adapt + handoff publishing
-  if (allShotsFinalized && isRuleEnabled(rules, 'all_shots_finalized')) {
+  if (allShotsFinalized && activity.outputVideo && isRuleEnabled(rules, 'all_shots_finalized')) {
     if (activity.productionStatus !== 'ready') {
       decision.nextProductionStatus = 'ready';
     }

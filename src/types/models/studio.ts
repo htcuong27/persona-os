@@ -136,6 +136,8 @@ export interface Activity {
   stageAssignees?: Partial<Record<WorkflowStage, string>>;
   /** V3: Lịch sử bàn giao công đoạn */
   handoffLogs?: StageHandoffLog[];
+  boardPositions?: Record<string, { x: number; y: number }>;
+  outputVideo?: { relativePath: string; fileName: string };
   productionStatus: ProductionStatus;
   aspectRatio: AspectRatio;
   /** Outfit, Location, Prop, Supporting Cast gắn ở cấp hoạt động */

@@ -16,7 +16,7 @@ export const VI_PUBLISHING: PublishingTranslations = {
       facebook: 'Facebook',
     },
     statuses: {
-      pending: 'Chờ đăng',
+      pending: 'Bản nháp',
       scheduled: 'Đã hẹn giờ',
       published: 'Đã đăng',
       skipped: 'Bỏ qua',

@@ -205,7 +205,7 @@ export function ChannelContentPackDrawer({
             </label>
             <input
               type="datetime-local"
-              value={entry.scheduledAt ?? ''}
+              value={entry.scheduledAt && Number.isFinite(Date.parse(entry.scheduledAt)) ? new Date(new Date(entry.scheduledAt).getTime() - new Date(entry.scheduledAt).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''}
               onChange={(e) =>
                 void updateChannelPublish(activity.id, platform, {
                   scheduledAt: e.target.value || undefined,

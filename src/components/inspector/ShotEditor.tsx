@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Image as ImageIcon, Layers, Plus, Sparkles } from 'lucide-react';
 import { SHOT_ROLES } from '../../constants/persona';
 import { saveMediaFile } from '../../db/mediaService';
@@ -14,47 +14,47 @@ const SHOT_QUICK_PRESETS: Array<{
   key: 'hook' | 'broll' | 'pov' | 'cta';
   patch: ShotPatch;
 }> = [
-  {
-    key: 'hook',
-    patch: {
-      role: 'hook',
-      durationSec: 3,
-      cameraAngle: 'close-up',
-      cameraMotion: 'handheld',
-      lighting: 'natural-daylight',
+    {
+      key: 'hook',
+      patch: {
+        role: 'hook',
+        durationSec: 3,
+        cameraAngle: 'close-up',
+        cameraMotion: 'handheld',
+        lighting: 'natural-daylight',
+      },
     },
-  },
-  {
-    key: 'broll',
-    patch: {
-      role: 'body',
-      durationSec: 4,
-      cameraAngle: 'medium-shot',
-      cameraMotion: 'dolly-in',
-      lighting: 'golden-hour',
+    {
+      key: 'broll',
+      patch: {
+        role: 'body',
+        durationSec: 4,
+        cameraAngle: 'medium-shot',
+        cameraMotion: 'dolly-in',
+        lighting: 'golden-hour',
+      },
     },
-  },
-  {
-    key: 'pov',
-    patch: {
-      role: 'body',
-      durationSec: 5,
-      cameraAngle: 'pov',
-      cameraMotion: 'tracking',
-      lighting: 'natural-daylight',
+    {
+      key: 'pov',
+      patch: {
+        role: 'body',
+        durationSec: 5,
+        cameraAngle: 'pov',
+        cameraMotion: 'tracking',
+        lighting: 'natural-daylight',
+      },
     },
-  },
-  {
-    key: 'cta',
-    patch: {
-      role: 'cta',
-      durationSec: 3,
-      cameraAngle: 'eye-level',
-      cameraMotion: 'static',
-      lighting: 'studio-three-point',
+    {
+      key: 'cta',
+      patch: {
+        role: 'cta',
+        durationSec: 3,
+        cameraAngle: 'eye-level',
+        cameraMotion: 'static',
+        lighting: 'studio-three-point',
+      },
     },
-  },
-];
+  ];
 
 interface ShotEditorProps {
   persona: Persona;
@@ -64,7 +64,7 @@ interface ShotEditorProps {
   onOpenPinPicker: () => void;
 }
 
-export function ShotEditor({
+export const ShotEditor = memo(function ShotEditor({
   persona,
   activity,
   shot,
@@ -100,17 +100,20 @@ export function ShotEditor({
     [activity.id, shot.id, updateShot],
   );
 
-  const handleSelectKeyframe = async (file: File) => {
-    setIsUploading(true);
-    try {
-      const saved = await saveMediaFile(persona.id, file);
-      await updateShot(activity.id, shot.id, { keyframeImageId: saved.id });
-    } catch (err) {
-      addToast(err instanceof Error ? err.message : t.inspector.uploadFailed, 'error');
-    } finally {
-      setIsUploading(false);
-    }
-  };
+  const handleSelectKeyframe = useCallback(
+    async (file: File) => {
+      setIsUploading(true);
+      try {
+        const saved = await saveMediaFile(persona.id, file);
+        await updateShot(activity.id, shot.id, { keyframeImageId: saved.id });
+      } catch (err) {
+        addToast(err instanceof Error ? err.message : t.inspector.uploadFailed, 'error');
+      } finally {
+        setIsUploading(false);
+      }
+    },
+    [persona.id, activity.id, shot.id, updateShot, addToast, t.inspector.uploadFailed],
+  );
 
   return (
     <div className="space-y-4 p-4">
@@ -194,11 +197,10 @@ export function ShotEditor({
                 key={role}
                 type="button"
                 onClick={() => handlePatch({ role })}
-                className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
-                  active
+                className={`rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${active
                     ? 'border-cyan-500 bg-cyan-500/20 text-cyan-200'
                     : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
-                }`}
+                  }`}
               >
                 {t.studio.shotRoles[role]}
               </button>
@@ -331,4 +333,4 @@ export function ShotEditor({
       </div>
     </div>
   );
-}
+});

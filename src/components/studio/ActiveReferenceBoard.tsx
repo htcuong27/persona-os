@@ -1,4 +1,4 @@
-import { useMemo, useState, type DragEvent } from 'react';
+import { memo, useMemo, useState, type DragEvent } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -54,7 +54,7 @@ const SOURCE_PILL_CLASSES: Record<ReferenceBoardSource, string> = {
   'shot-override': 'bg-cyan-500/20 text-cyan-200 ring-1 ring-cyan-500/35',
 };
 
-export function ActiveReferenceBoard({
+export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
   persona,
   activity,
   shot,
@@ -213,13 +213,16 @@ export function ActiveReferenceBoard({
         e.preventDefault();
         if (!isDragOverBoard) setIsDragOverBoard(true);
       }}
-      onDragLeave={() => setIsDragOverBoard(false)}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setIsDragOverBoard(false);
+        }
+      }}
       onDrop={(e) => void handleBoardDrop(e)}
-      className={`mx-4 mt-3 rounded-xl border px-3.5 py-2.5 shadow-sm transition-colors ${
-        isDragOverBoard
+      className={`mx-4 mt-3 rounded-xl border px-3.5 py-2.5 shadow-sm transition-colors ${isDragOverBoard
           ? 'border-cyan-400 bg-cyan-500/10 ring-1 ring-cyan-400/50'
           : 'border-cyan-500/25 bg-zinc-900/55'
-      }`}
+        }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
@@ -246,11 +249,10 @@ export function ActiveReferenceBoard({
             <button
               type="button"
               onClick={() => setQuickVaultOpen((prev) => !prev)}
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
-                quickVaultOpen
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${quickVaultOpen
                   ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
                   : 'border-zinc-700 bg-zinc-950 text-zinc-300 hover:border-cyan-500/50'
-              }`}
+                }`}
             >
               <GripVertical className="h-3 w-3 text-cyan-400" />
               {t.referenceBoard.quickVaultButton}
@@ -387,6 +389,8 @@ export function ActiveReferenceBoard({
                   <img
                     src={videoGate.sourceImageUrl}
                     alt={t.referenceBoard.r2StartFrameLabel}
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover"
                   />
                   <span className="absolute top-1.5 left-1.5 rounded bg-emerald-600 px-1.5 py-0.5 font-mono-code text-[9px] font-bold text-white shadow">
@@ -448,11 +452,10 @@ export function ActiveReferenceBoard({
                       }}
                       onClick={() => void pinVaultItemToShot(item)}
                       title={`${item.name} — ${t.referenceBoard.quickVaultHint}`}
-                      className={`flex w-28 shrink-0 cursor-grab items-center gap-1.5 rounded-md border px-2 py-1.5 text-left transition-colors active:cursor-grabbing ${
-                        alreadyPinned
+                      className={`flex w-28 shrink-0 cursor-grab items-center gap-1.5 rounded-md border px-2 py-1.5 text-left transition-colors active:cursor-grabbing ${alreadyPinned
                           ? 'border-cyan-500/50 bg-cyan-500/12 text-cyan-200'
                           : 'border-zinc-800 bg-zinc-900/80 text-zinc-200 hover:border-cyan-500/50'
-                      }`}
+                        }`}
                     >
                       <span className="h-6 w-6 shrink-0 overflow-hidden rounded bg-zinc-950">
                         {item.referenceImageId ? (
@@ -483,4 +486,4 @@ export function ActiveReferenceBoard({
       )}
     </section>
   );
-}
+});

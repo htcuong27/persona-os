@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { BookmarkCheck, Cloud, Eye, Film, Image as ImageIcon, Lock, Plus, Star, Trash2, Zap } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { SavedTake } from '../../types/models';
@@ -18,7 +18,7 @@ interface SavedTakeCardProps {
   onUseAsRemoteKeyframe?: (url: string) => void;
 }
 
-export function SavedTakeCard({
+export const SavedTakeCard = memo(function SavedTakeCard({
   takes,
   activeRemoteKeyframeUrl,
   onQuickSaveTake,
@@ -30,9 +30,10 @@ export function SavedTakeCard({
 }: SavedTakeCardProps) {
   const { t } = useTranslation();
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const reversedTakes = useMemo(() => [...takes].reverse(), [takes]);
 
   return (
-    <section className="border-t border-zinc-800/90 bg-zinc-900/50 p-4">
+    <section className="bg-zinc-900/30 p-4">
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <BookmarkCheck className="h-3.5 w-3.5 text-emerald-400" />
@@ -70,18 +71,17 @@ export function SavedTakeCard({
         </div>
       ) : (
         <div className="space-y-2.5">
-          {[...takes].reverse().map((take, idx) => {
+          {reversedTakes.map((take, idx) => {
             const takeName = take.label || `Take ${takes.length - idx}`;
             const isFinal = Boolean(take.isFinal);
 
             return (
               <div
                 key={take.id}
-                className={`space-y-2 rounded-md border p-3 transition-colors ${
-                  isFinal
+                className={`space-y-2 rounded-md border p-3 transition-colors ${isFinal
                     ? 'border-emerald-500/40 bg-emerald-950/15'
                     : 'border-zinc-800 bg-zinc-950/80'
-                }`}
+                  }`}
               >
                 <div className="flex gap-3">
                   {take.resultThumbnailMediaId ? (
@@ -97,6 +97,8 @@ export function SavedTakeCard({
                       <img
                         src={take.remoteThumbnailUrl ?? take.remoteMediaUrl}
                         alt={takeName}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover"
                       />
                     </div>
@@ -213,4 +215,4 @@ export function SavedTakeCard({
       />
     </section>
   );
-}
+});

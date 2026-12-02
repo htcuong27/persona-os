@@ -91,6 +91,10 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
     const existing = get().activities.find((a) => a.id === activityId);
     if (!existing) return;
 
+    if (patch.productionStatus === 'ready' && !(patch.outputVideo ?? existing.outputVideo)) {
+      get().addToast(getTranslations(get().language).studio.needsOutput, 'error');
+      return;
+    }
     const updated: Activity = {
       ...existing,
       ...patch,
@@ -148,6 +152,11 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
   },
 
   setProductionStatus: async (activityId, status) => {
+    const activity = get().activities.find(a => a.id === activityId);
+    if (status === 'ready' && !activity?.outputVideo) {
+      get().addToast(getTranslations(get().language).studio.needsOutput, 'error');
+      return;
+    }
     await get().updateActivity(activityId, { productionStatus: status });
   },
 
@@ -172,6 +181,20 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
     if (!existing) return;
 
     const currentEntry = existing.publishing[platform];
+    const merged = { ...currentEntry, ...patch };
+    const t = getTranslations(get().language);
+    if (patch.status === 'scheduled' && !existing.outputVideo) {
+      get().addToast(t.studio.needsOutput, 'error');
+      return;
+    }
+    if (patch.status === 'scheduled' && (!merged.scheduledAt || !Number.isFinite(Date.parse(merged.scheduledAt)))) {
+      get().addToast(t.studio.needsDate, 'error');
+      return;
+    }
+    if (patch.status === 'published' && !merged.postUrl?.match(/^https?:\/\//)) {
+      get().addToast(t.studio.needsUrl, 'error');
+      return;
+    }
     const updated: Activity = {
       ...existing,
       publishing: {

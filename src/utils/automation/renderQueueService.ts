@@ -501,8 +501,8 @@ export async function executeShotRender(
 
   return {
     takeInput: {
-      label: `Auto ${mode === 'image' ? 'Keyframe' : 'Take'} (Sandbox)`,
-      markAsFinal,
+      label: `Preview ${mode} (Sandbox)`,
+      markAsFinal: false,
       mode,
       target,
       promptText,
