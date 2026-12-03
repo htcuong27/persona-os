@@ -206,4 +206,11 @@ export interface CoreTranslations {
     markedTakeFinal: (label: string) => string;
     deletedTake: string;
   };
+  notFound: {
+    code: string;
+    title: string;
+    description: (path: string) => string;
+    backToPlanner: string;
+    openVault: string;
+  };
 }

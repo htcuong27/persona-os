@@ -262,4 +262,11 @@ export const EN_CORE: CoreTranslations = {
     markedTakeFinal: (label) => `Marked "${label}" as Final`,
     deletedTake: 'Removed Take from shot history',
   },
+  notFound: {
+    code: '404',
+    title: 'Page not found',
+    description: (path) => `The route "${path}" does not exist in Persona OS.`,
+    backToPlanner: 'Back to Daily Planner',
+    openVault: 'Open Media Vault',
+  },
 };

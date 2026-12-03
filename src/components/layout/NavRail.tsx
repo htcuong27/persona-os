@@ -7,6 +7,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
+import { RouteLink, getTabDefaultPath, navigateTo, useRouterLocation } from '../../router';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { WorkspaceTab } from '../../types/models';
 import { PersonaSwitcher } from './PersonaSwitcher';
@@ -26,6 +27,7 @@ export function NavRail() {
   const setActiveTab = usePersonaStore((s) => s.setActiveTab);
   const openSettingsModal = usePersonaStore((s) => s.openSettingsModal);
   const teamModeEnabled = usePersonaStore((s) => s.teamModeEnabled);
+  const location = useRouterLocation();
   const { t } = useTranslation();
 
   const navItems = teamModeEnabled
@@ -38,13 +40,24 @@ export function NavRail() {
 
       <nav className="flex-1 space-y-1 overflow-y-auto">
         {navItems.map(({ tab, icon: Icon }) => {
-          const isActive = activeTab === tab || (tab === 'vault' && activeTab === 'memory');
+          const to = getTabDefaultPath(tab);
+          const isCurrentPath =
+            location.pathname === to ||
+            location.pathname.startsWith(`${to}/`) ||
+            (tab === 'vault' && location.pathname === '/memory');
+          const isActive =
+            isCurrentPath &&
+            (activeTab === tab || (tab === 'vault' && activeTab === 'memory'));
           const meta = t.nav[tab];
           return (
-            <button
+            <RouteLink
               key={tab}
-              type="button"
-              onClick={() => void setActiveTab(tab)}
+              to={to}
+              aria-current={isActive ? 'page' : undefined}
+              onNavigate={() => {
+                navigateTo(to);
+                void setActiveTab(tab);
+              }}
               title={meta.description}
               className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors ${
                 isActive
@@ -58,7 +71,7 @@ export function NavRail() {
                 }`}
               />
               <span className="truncate text-xs font-medium">{meta.label}</span>
-            </button>
+            </RouteLink>
           );
         })}
       </nav>

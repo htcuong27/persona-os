@@ -263,4 +263,11 @@ export const VI_CORE: CoreTranslations = {
     markedTakeFinal: (label) => `Đã chốt "${label}" làm bản Final`,
     deletedTake: 'Đã xóa Take khỏi lịch sử shot',
   },
+  notFound: {
+    code: '404',
+    title: 'Không tìm thấy trang',
+    description: (path) => `Đường dẫn "${path}" không tồn tại trong workspace Persona OS.`,
+    backToPlanner: 'Về Daily Planner',
+    openVault: 'Mở Media Vault',
+  },
 };

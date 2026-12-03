@@ -2,8 +2,10 @@ import { Suspense, lazy, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ToastContainer } from './components/common/ToastContainer';
 import { NavRail } from './components/layout/NavRail';
+import { NotFoundView } from './components/layout/NotFoundView';
 import { TopBar } from './components/layout/TopBar';
 import { useTranslation } from './hooks/useTranslation';
+import { useAppRouterSync } from './router';
 import { selectActivePersona, usePersonaStore } from './store/usePersonaStore';
 
 const LandingPage = lazy(() =>
@@ -79,6 +81,7 @@ export default function App() {
   const pollLocalFolderWatcherNow = usePersonaStore((s) => s.pollLocalFolderWatcherNow);
   const syncInboundWebhookEventsNow = usePersonaStore((s) => s.syncInboundWebhookEventsNow);
   const { t } = useTranslation();
+  const router = useAppRouterSync();
 
   useEffect(() => {
     void checkAuthSession();
@@ -198,13 +201,19 @@ export default function App() {
         <NavRail />
 
         <Suspense fallback={<WorkspaceFallback />}>
-          {(activeTab === 'vault' || activeTab === 'memory') && <MediaVaultView />}
-          {activeTab === 'planner' && <DailyPlannerView />}
-          {activeTab === 'studio' && <StudioView />}
-          {activeTab === 'publishing' && <PublishingMatrixView />}
-          {activeTab === 'copilot' && <CopilotView />}
-          {activeTab === 'team' && <TeamWorkflowView />}
-          {activeTab === 'automation' && <AutomationHubView />}
+          {router.isNotFound ? (
+            <NotFoundView pathname={router.pathname} />
+          ) : (
+            <>
+              {(activeTab === 'vault' || activeTab === 'memory') && <MediaVaultView />}
+              {activeTab === 'planner' && <DailyPlannerView />}
+              {activeTab === 'studio' && <StudioView />}
+              {activeTab === 'publishing' && <PublishingMatrixView />}
+              {activeTab === 'copilot' && <CopilotView />}
+              {activeTab === 'team' && <TeamWorkflowView />}
+              {activeTab === 'automation' && <AutomationHubView />}
+            </>
+          )}
         </Suspense>
       </div>
 

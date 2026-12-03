@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Cloud, Loader2, LogOut, Pause, Play, Sparkles, Users, Zap } from 'lucide-react';
 import { SOCIAL_PLATFORMS, TEAM_ROLE_STYLES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
+import { RouteLink, navigateTo } from '../../router';
 import {
   selectActiveMember,
   selectActivePersona,
@@ -51,12 +52,19 @@ export function TopBar() {
   return (
     <header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-zinc-800/80 bg-zinc-900/90 px-4">
       <div className="flex min-w-0 items-center gap-3">
-        <div className="flex items-center gap-2">
+        <RouteLink
+          to="/planner"
+          onNavigate={() => {
+            navigateTo('/planner');
+            void setActiveTab('planner');
+          }}
+          className="flex items-center gap-2 rounded-md transition-opacity hover:opacity-85"
+        >
           <span className="flex h-6 w-6 items-center justify-center rounded-md bg-cyan-500 text-xs font-bold text-zinc-950">
             P
           </span>
           <span className="text-xs font-semibold tracking-tight text-zinc-100">Persona OS</span>
-        </div>
+        </RouteLink>
 
         {persona && (
           <>
@@ -98,7 +106,10 @@ export function TopBar() {
             <Button
               variant="ghost"
               size="xs"
-              onClick={() => void setActiveTab('automation')}
+              onClick={() => {
+                navigateTo('/automation');
+                void setActiveTab('automation');
+              }}
               className="rounded-none text-zinc-200 hover:bg-zinc-900"
             >
               {isAutomationRunning ? (
@@ -147,7 +158,10 @@ export function TopBar() {
           <Button
             variant="outline"
             size="xs"
-            onClick={() => void setActiveTab('team')}
+            onClick={() => {
+              navigateTo('/team');
+              void setActiveTab('team');
+            }}
             title={`${activeMember.name} · ${t.v3.roles[activeMember.role]}`}
             leftIcon={<Users className="h-3 w-3" />}
             className={`hidden md:inline-flex ${TEAM_ROLE_STYLES[activeMember.role]}`}
