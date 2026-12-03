@@ -35,7 +35,30 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
   }, [controlled, settings]);
 
   const activeSettings = controlled ? settings : draft;
-  const isGemini = activeSettings.provider === 'gemini';
+  const providerMeta =
+    activeSettings.provider === 'gemini'
+      ? {
+          steps: guide.geminiSteps,
+          keysUrl: 'https://aistudio.google.com/apikey',
+          openKeysLabel: guide.openGeminiKeys,
+          modelPlaceholder: 'gemini-2.5-flash',
+          keyPlaceholder: 'AIza...',
+        }
+      : activeSettings.provider === 'groq'
+        ? {
+            steps: guide.groqSteps,
+            keysUrl: 'https://console.groq.com/keys',
+            openKeysLabel: guide.openGroqKeys,
+            modelPlaceholder: 'llama-3.3-70b-versatile',
+            keyPlaceholder: 'gsk_...',
+          }
+        : {
+            steps: guide.openAiSteps,
+            keysUrl: 'https://platform.openai.com/api-keys',
+            openKeysLabel: guide.openOpenAiKeys,
+            modelPlaceholder: 'gpt-4o-mini',
+            keyPlaceholder: 'sk-...',
+          };
 
   const isDirty = useMemo(
     () => (!controlled ? !areCopilotSettingsEqual(draft, settings) : false),
@@ -78,7 +101,7 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
       </div>
       <p className="text-xs leading-relaxed text-zinc-400">{guide.intro}</p>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {COPILOT_PROVIDERS.map((prov) => (
           <button
             key={prov}
@@ -101,18 +124,14 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
         <div className="space-y-3">
           <FormField label={t.v3.copilot.apiKeyLabel} htmlFor={`${fieldId}-key`} compact>
             <div id={`${fieldId}-key-help`} className="mb-2 space-y-1 text-xs text-zinc-400">
-              <p className="leading-relaxed">{isGemini ? guide.geminiSteps : guide.openAiSteps}</p>
+              <p className="leading-relaxed">{providerMeta.steps}</p>
               <a
-                href={
-                  isGemini
-                    ? 'https://aistudio.google.com/apikey'
-                    : 'https://platform.openai.com/api-keys'
-                }
+                href={providerMeta.keysUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 text-cyan-300 hover:underline"
               >
-                {isGemini ? guide.openGeminiKeys : guide.openOpenAiKeys}
+                {providerMeta.openKeysLabel}
                 <ExternalLink aria-hidden="true" className="h-3 w-3" />
               </a>
             </div>
@@ -125,6 +144,7 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
               autoComplete="off"
               size="sm"
               mono
+              placeholder={providerMeta.keyPlaceholder}
               value={activeSettings.apiKey}
               onChange={(e) => handleFieldChange({ apiKey: e.target.value })}
             />
@@ -139,9 +159,7 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
                 mono
                 value={activeSettings.model}
                 onChange={(e) => handleFieldChange({ model: e.target.value })}
-                placeholder={
-                  activeSettings.provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini'
-                }
+                placeholder={providerMeta.modelPlaceholder}
               />
             </FormField>
             {activeSettings.provider === 'openai-compatible' && (

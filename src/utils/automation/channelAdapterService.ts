@@ -10,7 +10,7 @@ import type {
   StoryArc,
   VaultItem,
 } from '../../types/models';
-import { callGeminiApi, callOpenAICompatibleApi } from '../copilot/providers';
+import { callGeminiApi, callGroqApi, callOpenAICompatibleApi } from '../copilot/providers';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -187,7 +187,9 @@ export async function generateAdaptedChannelPacks(params: {
   const rawText =
     copilotSettings.provider === 'gemini'
       ? await callGeminiApi(copilotSettings, prompt)
-      : await callOpenAICompatibleApi(copilotSettings, prompt);
+      : copilotSettings.provider === 'groq'
+        ? await callGroqApi(copilotSettings, prompt)
+        : await callOpenAICompatibleApi(copilotSettings, prompt);
 
   let parsed: unknown;
   try {

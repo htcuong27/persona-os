@@ -6,6 +6,7 @@ import type { Plugin } from 'vite';
 
 interface LocalEnv {
   GEMINI_API_KEY?: string;
+  GROQ_API_KEY?: string;
   OPENAI_API_KEY?: string;
   OPENAI_BASE_URL?: string;
   FAL_API_KEY?: string;
@@ -57,6 +58,7 @@ function loadLocalEnv(): LocalEnv {
   };
   return {
     GEMINI_API_KEY: pick('GEMINI_API_KEY'),
+    GROQ_API_KEY: pick('GROQ_API_KEY'),
     OPENAI_API_KEY: pick('OPENAI_API_KEY'),
     OPENAI_BASE_URL: pick('OPENAI_BASE_URL'),
     FAL_API_KEY: pick('FAL_API_KEY'),
@@ -205,10 +207,13 @@ async function handleLocalCopilot(body: Record<string, unknown>, env: LocalEnv, 
     return sendJson(res, 200, { ok: true, text: part.text });
   }
 
-  if (provider === 'openai-compatible') {
-    let baseUrl = (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-    let apiKey = clientApiKey || env.OPENAI_API_KEY || '';
-    if (clientBaseUrl) {
+  if (provider === 'groq' || provider === 'openai-compatible') {
+    const isGroq = provider === 'groq';
+    let baseUrl = isGroq
+      ? 'https://api.groq.com/openai/v1'
+      : (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    let apiKey = clientApiKey || (isGroq ? env.GROQ_API_KEY : env.OPENAI_API_KEY) || '';
+    if (!isGroq && clientBaseUrl) {
       const valid = validateLocalDevUrl(clientBaseUrl);
       if (!valid.ok) return sendJson(res, 400, { ok: false, error: `Invalid baseUrl: ${valid.error}` });
       baseUrl = valid.url.toString().replace(/\/+$/, '');
@@ -217,10 +222,12 @@ async function handleLocalCopilot(body: Record<string, unknown>, env: LocalEnv, 
     if (!apiKey) {
       return sendJson(res, 400, {
         ok: false,
-        error: 'Missing OpenAI-compatible API key. Enter your key in Settings -> AI & Keys or .dev.vars.',
+        error: isGroq
+          ? 'Missing Groq API key. Enter your key in Settings -> AI & Keys or .dev.vars.'
+          : 'Missing OpenAI-compatible API key. Enter your key in Settings -> AI & Keys or .dev.vars.',
       });
     }
-    const targetModel = model || 'gpt-4o-mini';
+    const targetModel = model || (isGroq ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini');
     const upstream = await fetchWithTimeout(
       `${baseUrl}/chat/completions`,
       {
@@ -281,24 +288,37 @@ async function handleLocalVision(body: Record<string, unknown>, env: LocalEnv, r
     .filter(Boolean)
     .join('\n');
 
-  if (provider === 'openai-compatible') {
-    let baseUrl = (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-    let apiKey = clientApiKey || env.OPENAI_API_KEY || '';
-    if (clientBaseUrl) {
+  if (provider === 'groq' || provider === 'openai-compatible') {
+    const isGroq = provider === 'groq';
+    let baseUrl = isGroq
+      ? 'https://api.groq.com/openai/v1'
+      : (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
+    const apiKey = clientApiKey || (isGroq ? env.GROQ_API_KEY : env.OPENAI_API_KEY) || '';
+    if (!isGroq && clientBaseUrl) {
       const valid = validateLocalDevUrl(clientBaseUrl);
       if (!valid.ok) return sendJson(res, 400, { ok: false, error: `Invalid baseUrl: ${valid.error}` });
       baseUrl = valid.url.toString().replace(/\/+$/, '');
     }
     if (!apiKey) {
-      return sendJson(res, 400, { ok: false, error: 'Missing OpenAI-compatible API key for Vision.' });
+      return sendJson(res, 400, {
+        ok: false,
+        error: isGroq
+          ? 'Missing Groq API key for Vision.'
+          : 'Missing OpenAI-compatible API key for Vision.',
+      });
     }
+    const targetModel = isGroq
+      ? clientModel && clientModel !== 'llama-3.3-70b-versatile'
+        ? clientModel
+        : 'meta-llama/llama-4-scout-17b-16e-instruct'
+      : clientModel || 'gpt-4o-mini';
     const upstream = await fetchWithTimeout(
       `${baseUrl}/chat/completions`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
         body: JSON.stringify({
-          model: clientModel || 'gpt-4o-mini',
+          model: targetModel,
           temperature: 0.3,
           messages: [
             {
@@ -696,6 +716,7 @@ export function personaLocalApiPlugin(): Plugin {
               supabaseStorageConfigured: false,
               copilotSecrets: {
                 gemini: Boolean(env.GEMINI_API_KEY),
+                groq: Boolean(env.GROQ_API_KEY),
                 openai: Boolean(env.OPENAI_API_KEY),
               },
               automationSecrets: {

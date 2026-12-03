@@ -65,11 +65,14 @@ export async function handleVision(request: Request, env: Env): Promise<Response
     .filter(Boolean)
     .join('\n');
 
-  if (provider === 'openai-compatible') {
-    let baseUrl = (env.OPENAI_BASE_URL?.trim() || 'https://api.openai.com/v1').replace(/\/+$/, '');
+  if (provider === 'groq' || provider === 'openai-compatible') {
+    const isGroq = provider === 'groq';
+    let baseUrl = isGroq
+      ? 'https://api.groq.com/openai/v1'
+      : (env.OPENAI_BASE_URL?.trim() || 'https://api.openai.com/v1').replace(/\/+$/, '');
     let apiKey: string;
 
-    if (clientBaseUrl) {
+    if (!isGroq && clientBaseUrl) {
       const validUrl = validateOutboundUrl(clientBaseUrl);
       if (!validUrl.ok) {
         return jsonResponse({ ok: false, error: `Invalid baseUrl: ${validUrl.error}` }, 400);
@@ -83,14 +86,26 @@ export async function handleVision(request: Request, env: Env): Promise<Response
       baseUrl = validUrl.url.toString().replace(/\/+$/, '');
       apiKey = clientApiKey;
     } else {
-      apiKey = clientApiKey || env.OPENAI_API_KEY?.trim() || '';
+      apiKey = clientApiKey || (isGroq ? env.GROQ_API_KEY?.trim() : env.OPENAI_API_KEY?.trim()) || '';
     }
 
     if (!apiKey) {
-      return jsonResponse({ ok: false, error: 'Missing OpenAI-compatible API key for Vision.' }, 400);
+      return jsonResponse(
+        {
+          ok: false,
+          error: isGroq
+            ? 'Missing Groq API key for Vision.'
+            : 'Missing OpenAI-compatible API key for Vision.',
+        },
+        400,
+      );
     }
 
-    const model = clientModel || 'gpt-4o-mini';
+    const model = isGroq
+      ? clientModel && clientModel !== 'llama-3.3-70b-versatile'
+        ? clientModel
+        : 'meta-llama/llama-4-scout-17b-16e-instruct'
+      : clientModel || 'gpt-4o-mini';
 
     const upstream = await fetchWithTimeout(
       `${baseUrl}/chat/completions`,

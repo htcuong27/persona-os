@@ -6,7 +6,10 @@ import { VI_PLANNER } from './planner';
 import { VI_STUDIO } from './studio';
 import { VI_PUBLISHING } from './publishing';
 import { automationVi } from './automation';
-import { VI_V3 } from './v3';
+import { VI_AUTH } from './auth';
+import { VI_CLOUD_SYNC } from './cloudSync';
+import { VI_COPILOT } from './copilot';
+import { VI_TEAM_WORKFLOW } from './teamWorkflow';
 
 export const VI_TRANSLATIONS: Translations = {
   ...VI_CORE,
@@ -15,6 +18,11 @@ export const VI_TRANSLATIONS: Translations = {
   ...VI_PLANNER,
   ...VI_STUDIO,
   ...VI_PUBLISHING,
-  ...VI_V3,
+  v3: {
+    ...VI_TEAM_WORKFLOW,
+    ...VI_COPILOT,
+    ...VI_AUTH,
+    ...VI_CLOUD_SYNC,
+  },
   ...automationVi,
 };

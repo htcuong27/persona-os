@@ -143,6 +143,8 @@ export const VI_CORE: CoreTranslations = {
       intro: 'Chọn một dịch vụ cho Copilot. Bạn có thể thử chế độ Ngoại tuyến ngay mà không cần tạo khóa.',
       geminiSteps: 'Tạo hoặc sao chép khóa trong Google AI Studio rồi dán vào ô Khóa API. Giữ model mặc định để bắt đầu.',
       openGeminiKeys: 'Mở Google AI Studio',
+      groqSteps: 'Tạo hoặc sao chép khóa API (gsk_...) trong Groq Console rồi dán vào ô Khóa API. Giữ model mặc định (llama-3.3-70b-versatile) để chạy siêu nhanh.',
+      openGroqKeys: 'Mở trang khóa Groq Console',
       openAiSteps: 'Với OpenAI, tạo khóa trên OpenAI Platform rồi dán vào ô Khóa API. Với dịch vụ tương thích khác, điền khóa, Base URL và tên model do dịch vụ đó cung cấp.',
       openOpenAiKeys: 'Mở trang khóa OpenAI',
       renderHint: 'Chỉ nhập khóa của dịch vụ bạn chọn cho ảnh hoặc video trong Tự động hóa → Autopilot. Sao chép toàn bộ khóa hoặc token từ trang của dịch vụ.',

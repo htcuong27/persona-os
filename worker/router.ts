@@ -35,6 +35,7 @@ export async function handleApiRequest(
         supabaseStorageBucket: env.SUPABASE_STORAGE_BUCKET?.trim() || 'persona-os-media',
         copilotSecrets: {
           gemini: Boolean(env.GEMINI_API_KEY),
+          groq: Boolean(env.GROQ_API_KEY),
           openai: Boolean(env.OPENAI_API_KEY),
         },
         automationSecrets: {

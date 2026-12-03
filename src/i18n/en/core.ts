@@ -142,6 +142,8 @@ export const EN_CORE: CoreTranslations = {
       intro: 'Choose one service for Copilot. You can try Offline mode right away without an API key.',
       geminiSteps: 'Create or copy a key in Google AI Studio and paste it into API Key. Keep the default model to get started.',
       openGeminiKeys: 'Open Google AI Studio',
+      groqSteps: 'Create or copy an API key (gsk_...) in Groq Console and paste it into API Key. Keep the default model (llama-3.3-70b-versatile) for ultra-fast inference.',
+      openGroqKeys: 'Open Groq Console API keys',
       openAiSteps: 'For OpenAI, create a key in the OpenAI Platform and paste it into API Key. For another compatible service, enter its key, Base URL and model name.',
       openOpenAiKeys: 'Open OpenAI API keys',
       renderHint: 'Enter a key only for the service you choose for images or videos in Automation → Autopilot. Copy the full key or token from the provider.',

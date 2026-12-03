@@ -1,7 +1,7 @@
 import type { CopilotSettings, CopilotSuggestionKind } from '../types/models';
 import { buildOfflineHeuristicSuggestions } from './copilot/heuristic';
 import { buildSystemPrompt, parseCopilotJsonResponse } from './copilot/promptAndParser';
-import { callGeminiApi, callOpenAICompatibleApi } from './copilot/providers';
+import { callGeminiApi, callGroqApi, callOpenAICompatibleApi } from './copilot/providers';
 import type { CopilotContextInput, CopilotGenerateResult } from './copilot/types';
 
 export type { CopilotContextInput, CopilotGenerateResult } from './copilot/types';
@@ -20,7 +20,9 @@ export async function generateCopilotSuggestions(
   const rawText =
     settings.provider === 'gemini'
       ? await callGeminiApi(settings, fullPrompt)
-      : await callOpenAICompatibleApi(settings, fullPrompt);
+      : settings.provider === 'groq'
+        ? await callGroqApi(settings, fullPrompt)
+        : await callOpenAICompatibleApi(settings, fullPrompt);
 
   return parseCopilotJsonResponse(rawText, ctx);
 }

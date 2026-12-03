@@ -1,4 +1,5 @@
-import type { CopilotSettings } from '../../types/models';
+import type { CopilotRemoteProvider, CopilotSettings } from '../../types/models';
+import { DEFAULT_GROQ_BASE_URL, DEFAULT_GROQ_MODEL } from './settings';
 import { isRecord } from './types';
 
 interface ProxyResult {
@@ -7,7 +8,7 @@ interface ProxyResult {
 }
 
 async function tryWorkerCopilotProxy(
-  provider: 'gemini' | 'openai-compatible',
+  provider: CopilotRemoteProvider,
   settings: CopilotSettings,
   prompt: string,
 ): Promise<ProxyResult> {
@@ -106,6 +107,56 @@ export async function callGeminiApi(
     throw new Error('Gemini API response missing text part.');
   }
   return firstPart.text;
+}
+
+export async function callGroqApi(
+  settings: CopilotSettings,
+  prompt: string,
+): Promise<string> {
+  const proxyResult = await tryWorkerCopilotProxy('groq', settings, prompt);
+  if (proxyResult.handled && typeof proxyResult.text === 'string') {
+    return proxyResult.text;
+  }
+
+  const apiKey = settings.apiKey.trim();
+  if (!apiKey) {
+    throw new Error('Missing Groq API key.');
+  }
+  const model = settings.model.trim() || DEFAULT_GROQ_MODEL;
+
+  const response = await fetch(`${DEFAULT_GROQ_BASE_URL}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.7,
+      messages: [
+        {
+          role: 'system',
+          content: 'You are Persona OS AI Copilot. Always reply with strictly valid JSON.',
+        },
+        { role: 'user', content: prompt },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => '');
+    throw new Error(`Groq API error (${response.status}): ${errText.slice(0, 180)}`);
+  }
+
+  const data: unknown = await response.json();
+  if (!isRecord(data) || !Array.isArray(data.choices) || data.choices.length === 0) {
+    throw new Error('Groq API returned empty choices.');
+  }
+  const first = data.choices[0];
+  if (!isRecord(first) || !isRecord(first.message) || typeof first.message.content !== 'string') {
+    throw new Error('Unexpected Groq API response shape.');
+  }
+  return first.message.content;
 }
 
 export async function callOpenAICompatibleApi(

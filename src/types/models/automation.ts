@@ -16,7 +16,7 @@ import type {
   Weekday,
 } from './enums';
 import type { IdentityDNA } from './persona';
-import type { TeamRole, WorkflowStage } from './v3';
+import type { TeamRole, WorkflowStage } from './teamWorkflow';
 
 /** V4: Cấu hình tự hành theo từng Persona */
 export interface PersonaAutomationConfig {

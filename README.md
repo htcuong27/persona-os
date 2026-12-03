@@ -26,13 +26,24 @@
 | `src/store/` | Zustand store (`usePersonaStore.ts`) with 8 slices (`persona`, `vault`, `memory`, `planner`, `studio`, `ui`, `v3`, `automation`) |
 | `src/db/` | Dexie database (`PersonaOSDB`), per-user DB isolation, reference-safe Media GC, Local MP4 folder service |
 | `src/utils/` | Dual Prompt Compilers, Copilot engine, Autonomous Engine services, JSON backup export/import, auth, cloud sync, permissions |
-| `src/i18n/` | Bilingual Vietnamese (`vi`) and English (`en`) translation domains |
-| `src/types/` | Strict TypeScript domain models and enums |
+| `src/i18n/` | Bilingual Vietnamese (`vi`) and English (`en`) translation domains with matching files under `types/`, `vi/`, and `en/` |
+| `src/types/models/` | Strict TypeScript models and enums grouped by feature |
 | `functions/` | Cloudflare Pages Functions catch-all (`api/[[path]].ts`) delegating to `worker/router.ts` |
 | `worker/` | Backend API handlers (`router.ts`, `auth.ts`, `sync.ts`, `copilot.ts`, `vision.ts`, `render.ts`, `webhooks.ts`, `media.ts`, `security.ts`) |
 | `migrations/` | Cloudflare D1 SQL migrations |
-| `tests/` & `scripts/` | System test suite (`tests/system.test.ts`), test runner, and architectural invariant checks (`scripts/check-invariants.mjs`) |
+| `tests/` & `scripts/` | System tests grouped by feature (`tests/*.test.ts`), test runner, and architectural invariant checks (`scripts/check-invariants.mjs`) |
 | `docs/guides/` | Architecture and domain guides for contributors and AI agents |
+
+For authentication and landing copy, Cloud Sync, Copilot, or team workflow, open
+`auth.ts`, `cloudSync.ts`, `copilot.ts`, or `teamWorkflow.ts` in
+[models](src/types/models/) or the matching [i18n](src/i18n/) directory.
+The translation indexes combine these files under the existing `t.v3` key.
+JSON backup types live in [backup.ts](src/types/models/backup.ts), with supported
+schema versions 1–4.
+
+When editing a feature, read the corresponding `tests/*.test.ts` file and any
+suite that covers behavior affected by the change. `npm test` discovers and runs
+all suites.
 
 ## Getting Started
 
@@ -103,7 +114,7 @@ npm run dev               # Vite frontend dev server
 npm run preview           # Preview production build locally
 npm run cf:dev            # Build + Cloudflare Pages Functions local dev (.dev.vars)
 
-npm test                  # Run system tests (tests/system.test.ts)
+npm test                  # Run all feature test suites in tests/
 npm run typecheck         # Frontend TypeScript check
 npm run typecheck:worker  # Worker/Functions TypeScript check
 npm run check             # Codebase invariant checks (scripts/check-invariants.mjs)

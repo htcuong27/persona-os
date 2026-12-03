@@ -5,6 +5,7 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   SESSION_SECRET?: string;
   GEMINI_API_KEY?: string;
+  GROQ_API_KEY?: string;
   OPENAI_API_KEY?: string;
   OPENAI_BASE_URL?: string;
   SUPABASE_URL?: string;

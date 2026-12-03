@@ -6,13 +6,15 @@ import type {
 } from '../../types/models';
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile';
+export const DEFAULT_GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
 export const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
 export const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com/v1';
 
 export function isRemoteCopilotProvider(
   provider: CopilotProvider,
 ): provider is CopilotRemoteProvider {
-  return provider === 'gemini' || provider === 'openai-compatible';
+  return provider === 'gemini' || provider === 'groq' || provider === 'openai-compatible';
 }
 
 export function getDefaultProviderCredentials(
@@ -22,6 +24,12 @@ export function getDefaultProviderCredentials(
     return {
       apiKey: '',
       model: DEFAULT_GEMINI_MODEL,
+    };
+  }
+  if (provider === 'groq') {
+    return {
+      apiKey: '',
+      model: DEFAULT_GROQ_MODEL,
     };
   }
   return {
@@ -74,11 +82,16 @@ export function normalizeCopilotSettings(
   const clean = (value: string) => (shouldTrim ? value.trim() : value);
 
   const geminiRaw = getProviderCredentials(settings, 'gemini');
+  const groqRaw = getProviderCredentials(settings, 'groq');
   const openaiRaw = getProviderCredentials(settings, 'openai-compatible');
 
   const gemini: CopilotProviderCredentials = {
     apiKey: clean(geminiRaw.apiKey),
     model: clean(geminiRaw.model) || (shouldTrim ? DEFAULT_GEMINI_MODEL : geminiRaw.model),
+  };
+  const groq: CopilotProviderCredentials = {
+    apiKey: clean(groqRaw.apiKey),
+    model: clean(groqRaw.model) || (shouldTrim ? DEFAULT_GROQ_MODEL : groqRaw.model),
   };
   const openai: CopilotProviderCredentials = {
     apiKey: clean(openaiRaw.apiKey),
@@ -90,6 +103,7 @@ export function normalizeCopilotSettings(
 
   const providerConfigs: Record<CopilotRemoteProvider, CopilotProviderCredentials> = {
     gemini,
+    groq,
     'openai-compatible': openai,
   };
 
@@ -98,6 +112,15 @@ export function normalizeCopilotSettings(
       provider: 'gemini',
       apiKey: gemini.apiKey,
       model: gemini.model,
+      providerConfigs,
+    };
+  }
+
+  if (settings.provider === 'groq') {
+    return {
+      provider: 'groq',
+      apiKey: groq.apiKey,
+      model: groq.model,
       providerConfigs,
     };
   }
@@ -127,6 +150,7 @@ export function switchCopilotProvider(
   const normalizedCurrent = normalizeCopilotSettings(current);
   const providerConfigs = {
     gemini: getProviderCredentials(normalizedCurrent, 'gemini'),
+    groq: getProviderCredentials(normalizedCurrent, 'groq'),
     'openai-compatible': getProviderCredentials(normalizedCurrent, 'openai-compatible'),
   };
 
@@ -135,6 +159,15 @@ export function switchCopilotProvider(
       provider: 'gemini',
       apiKey: providerConfigs.gemini.apiKey,
       model: providerConfigs.gemini.model,
+      providerConfigs,
+    };
+  }
+
+  if (nextProvider === 'groq') {
+    return {
+      provider: 'groq',
+      apiKey: providerConfigs.groq.apiKey,
+      model: providerConfigs.groq.model,
       providerConfigs,
     };
   }
@@ -169,6 +202,10 @@ export function mergeCopilotSettingsPatch(
     gemini: {
       ...getProviderCredentials(base, 'gemini'),
       ...(patch.providerConfigs?.gemini ?? {}),
+    },
+    groq: {
+      ...getProviderCredentials(base, 'groq'),
+      ...(patch.providerConfigs?.groq ?? {}),
     },
     'openai-compatible': {
       ...getProviderCredentials(base, 'openai-compatible'),
@@ -214,6 +251,9 @@ export function areCopilotSettingsEqual(a: CopilotSettings, b: CopilotSettings):
   const ga = getProviderCredentials(na, 'gemini');
   const gb = getProviderCredentials(nb, 'gemini');
   if (ga.apiKey !== gb.apiKey || ga.model !== gb.model) return false;
+  const gra = getProviderCredentials(na, 'groq');
+  const grb = getProviderCredentials(nb, 'groq');
+  if (gra.apiKey !== grb.apiKey || gra.model !== grb.model) return false;
   const oa = getProviderCredentials(na, 'openai-compatible');
   const ob = getProviderCredentials(nb, 'openai-compatible');
   return oa.apiKey === ob.apiKey && oa.model === ob.model && (oa.baseUrl ?? '') === (ob.baseUrl ?? '');

@@ -13,7 +13,7 @@ import type {
   VaultItemType,
 } from './enums';
 import type { IdentityDNA } from './persona';
-import type { StageHandoffLog, WorkflowStage } from './v3';
+import type { StageHandoffLog, WorkflowStage } from './teamWorkflow';
 
 /** Bản chụp bất biến của 1 tài nguyên tại thời điểm lưu Take */
 export interface VaultItemSnapshot {

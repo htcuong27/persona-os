@@ -14,7 +14,7 @@ import type {
 export interface RuntimeHealthSnapshot {
   ok: boolean;
   runtime?: string;
-  copilotSecrets?: { gemini?: boolean; openai?: boolean };
+  copilotSecrets?: { gemini?: boolean; groq?: boolean; openai?: boolean };
   automationSecrets?: { fal?: boolean; replicate?: boolean; webhookSigning?: boolean };
 }
 
@@ -66,7 +66,11 @@ export function parseRuntimeHealthPayload(raw: unknown): RuntimeHealthSnapshot |
     ok: true,
     runtime: typeof raw.runtime === 'string' ? raw.runtime : undefined,
     copilotSecrets: copilot
-      ? { gemini: Boolean(copilot.gemini), openai: Boolean(copilot.openai) }
+      ? {
+          gemini: Boolean(copilot.gemini),
+          groq: Boolean(copilot.groq),
+          openai: Boolean(copilot.openai),
+        }
       : undefined,
     automationSecrets: auto
       ? {
@@ -187,7 +191,9 @@ export function evaluateRuntimeChecks(params: {
     const hasServerKey =
       copilotSettings.provider === 'gemini'
         ? Boolean(health?.copilotSecrets?.gemini)
-        : Boolean(health?.copilotSecrets?.openai);
+        : copilotSettings.provider === 'groq'
+          ? Boolean(health?.copilotSecrets?.groq)
+          : Boolean(health?.copilotSecrets?.openai);
     if (hasClientKey || hasServerKey) {
       copilot = {
         id: 'copilot',

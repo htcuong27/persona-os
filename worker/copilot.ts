@@ -100,11 +100,14 @@ export async function handleCopilot(request: Request, env: Env): Promise<Respons
     return jsonResponse({ ok: true, text: firstPart.text });
   }
 
-  if (provider === 'openai-compatible') {
-    let baseUrl = (env.OPENAI_BASE_URL?.trim() || 'https://api.openai.com/v1').replace(/\/+$/, '');
+  if (provider === 'groq' || provider === 'openai-compatible') {
+    const isGroq = provider === 'groq';
+    let baseUrl = isGroq
+      ? 'https://api.groq.com/openai/v1'
+      : (env.OPENAI_BASE_URL?.trim() || 'https://api.openai.com/v1').replace(/\/+$/, '');
     let apiKey: string;
 
-    if (clientBaseUrl) {
+    if (!isGroq && clientBaseUrl) {
       const validUrl = validateOutboundUrl(clientBaseUrl);
       if (!validUrl.ok) {
         return jsonResponse({ ok: false, error: `Invalid baseUrl: ${validUrl.error}` }, 400);
@@ -118,21 +121,22 @@ export async function handleCopilot(request: Request, env: Env): Promise<Respons
       baseUrl = validUrl.url.toString().replace(/\/+$/, '');
       apiKey = clientApiKey;
     } else {
-      apiKey = clientApiKey || env.OPENAI_API_KEY?.trim() || '';
+      apiKey = clientApiKey || (isGroq ? env.GROQ_API_KEY?.trim() : env.OPENAI_API_KEY?.trim()) || '';
     }
 
     if (!apiKey) {
       return jsonResponse(
         {
           ok: false,
-          error:
-            'Missing OpenAI-compatible API key (provide BYOK key or configure OPENAI_API_KEY secret).',
+          error: isGroq
+            ? 'Missing Groq API key (provide BYOK key or configure GROQ_API_KEY secret).'
+            : 'Missing OpenAI-compatible API key (provide BYOK key or configure OPENAI_API_KEY secret).',
         },
         400,
       );
     }
 
-    const targetModel = model || 'gpt-4o-mini';
+    const targetModel = model || (isGroq ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini');
 
     const upstream = await fetchWithTimeout(
       `${baseUrl}/chat/completions`,

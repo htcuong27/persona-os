@@ -9,6 +9,7 @@ SESSION_SECRET=
 
 # Optional server-side AI Copilot keys (if set, clients don't need BYOK keys)
 GEMINI_API_KEY=
+GROQ_API_KEY=
 OPENAI_API_KEY=
 OPENAI_BASE_URL=https://api.openai.com/v1
 

@@ -6,7 +6,7 @@ import type {
   VaultItemType,
   Weekday,
 } from '../../types/models';
-import { callGeminiApi, callOpenAICompatibleApi } from '../copilot/providers';
+import { callGeminiApi, callGroqApi, callOpenAICompatibleApi } from '../copilot/providers';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -263,7 +263,9 @@ export async function generatePersonaGenesisBlueprint(
   const rawText =
     settings.provider === 'gemini'
       ? await callGeminiApi(settings, prompt)
-      : await callOpenAICompatibleApi(settings, prompt);
+      : settings.provider === 'groq'
+        ? await callGroqApi(settings, prompt)
+        : await callOpenAICompatibleApi(settings, prompt);
 
   return {
     blueprint: parseGenesisPayload(rawText, fallback),

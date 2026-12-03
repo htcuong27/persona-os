@@ -29,6 +29,7 @@ import {
 } from '../../../utils/automation/defaults';
 import {
   DEFAULT_GEMINI_MODEL,
+  DEFAULT_GROQ_MODEL,
   DEFAULT_OPENAI_BASE_URL,
   DEFAULT_OPENAI_MODEL,
   normalizeCopilotSettings,
@@ -44,6 +45,7 @@ export function parseCopilotSettings(raw?: string): CopilotSettings {
     if (!isRecord(parsed)) return normalizeCopilotSettings(DEFAULT_COPILOT_SETTINGS);
     const provider =
       parsed.provider === 'gemini' ||
+      parsed.provider === 'groq' ||
       parsed.provider === 'openai-compatible' ||
       parsed.provider === 'offline-heuristic'
         ? parsed.provider
@@ -51,6 +53,7 @@ export function parseCopilotSettings(raw?: string): CopilotSettings {
 
     const rawConfigs = isRecord(parsed.providerConfigs) ? parsed.providerConfigs : undefined;
     const rawGemini = rawConfigs && isRecord(rawConfigs.gemini) ? rawConfigs.gemini : undefined;
+    const rawGroq = rawConfigs && isRecord(rawConfigs.groq) ? rawConfigs.groq : undefined;
     const rawOpenai =
       rawConfigs && isRecord(rawConfigs['openai-compatible'])
         ? rawConfigs['openai-compatible']
@@ -83,6 +86,23 @@ export function parseCopilotSettings(raw?: string): CopilotSettings {
               : {
                   apiKey: '',
                   model: DEFAULT_GEMINI_MODEL,
+                },
+          groq: rawGroq
+            ? {
+                apiKey: typeof rawGroq.apiKey === 'string' ? rawGroq.apiKey : '',
+                model:
+                  typeof rawGroq.model === 'string' && rawGroq.model.trim()
+                    ? rawGroq.model
+                    : DEFAULT_GROQ_MODEL,
+              }
+            : provider === 'groq'
+              ? {
+                  apiKey: legacyApiKey,
+                  model: legacyModel || DEFAULT_GROQ_MODEL,
+                }
+              : {
+                  apiKey: '',
+                  model: DEFAULT_GROQ_MODEL,
                 },
           'openai-compatible': rawOpenai
             ? {

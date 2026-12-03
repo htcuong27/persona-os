@@ -87,6 +87,8 @@ export interface CoreTranslations {
       intro: string;
       geminiSteps: string;
       openGeminiKeys: string;
+      groqSteps: string;
+      openGroqKeys: string;
       openAiSteps: string;
       openOpenAiKeys: string;
       renderHint: string;
