@@ -50,8 +50,8 @@ export function SegmentedControl<T extends string = string>({
         const active = opt.value === value;
         const activeClasses =
           variant === 'solid'
-            ? 'bg-cyan-500 font-semibold text-zinc-950'
-            : 'bg-cyan-500/20 font-semibold text-cyan-200 ring-1 ring-cyan-500/40';
+            ? 'bg-cyan-500 font-semibold text-zinc-950 shadow-xs'
+            : 'bg-cyan-500/20 font-semibold text-cyan-200 ring-1 ring-cyan-500/40 shadow-xs';
 
         return (
           <button
@@ -64,7 +64,7 @@ export function SegmentedControl<T extends string = string>({
             disabled={opt.disabled}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 disabled:pointer-events-none disabled:opacity-45',
+              'inline-flex cursor-pointer select-none items-center justify-center gap-1.5 rounded transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 disabled:pointer-events-none disabled:opacity-45',
               SIZE_CLASSES[size],
               fullWidth && 'flex-1',
               active ? activeClasses : 'font-medium text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200',

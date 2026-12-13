@@ -45,7 +45,8 @@ export function PersonaSwitcher() {
         onClick={() => setMenuOpen((prev) => !prev)}
         aria-label={`${t.multiPersona.switcherLabel} · ${activePersona.name}`}
         aria-expanded={menuOpen}
-        className="flex w-full items-center gap-2 rounded-lg p-1 text-left transition-colors hover:bg-zinc-800"
+        aria-haspopup="menu"
+        className="flex w-full items-center gap-2 rounded-lg border border-transparent px-1.5 py-1 text-left transition-colors duration-150 hover:border-zinc-800 hover:bg-zinc-800/70"
       >
         <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900 text-[11px] font-bold text-cyan-300">
           {activePersona.avatarMediaId ? (
@@ -70,7 +71,10 @@ export function PersonaSwitcher() {
       </button>
 
       {menuOpen && (
-        <div className="absolute left-0 z-50 mt-2 w-60 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900 shadow-2xl">
+        <div
+          role="menu"
+          className="absolute left-0 z-50 mt-2 w-64 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 shadow-2xl"
+        >
           <div className="max-h-56 overflow-y-auto p-1">
             {personas.map((persona) => {
               const isCurrent = persona.id === activePersona.id;
@@ -78,11 +82,13 @@ export function PersonaSwitcher() {
                 <button
                   key={persona.id}
                   type="button"
+                  role="menuitemradio"
+                  aria-checked={isCurrent}
                   onClick={() => {
                     setMenuOpen(false);
                     void setActivePersona(persona.id);
                   }}
-                  className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors ${
+                  className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 ${
                     isCurrent
                       ? 'bg-cyan-500/15 text-zinc-100'
                       : 'text-zinc-300 hover:bg-zinc-800/80'
@@ -102,7 +108,7 @@ export function PersonaSwitcher() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[11px] font-medium">{persona.name}</p>
                     {persona.niche && (
-                      <p className="truncate text-[9px] text-zinc-500">{persona.niche}</p>
+                      <p className="truncate text-[11px] text-zinc-400">{persona.niche}</p>
                     )}
                   </div>
                   {isCurrent && <Check className="h-3.5 w-3.5 shrink-0 text-cyan-400" />}

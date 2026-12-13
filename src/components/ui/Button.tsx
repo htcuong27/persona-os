@@ -25,15 +25,15 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-cyan-500 text-zinc-950 font-semibold hover:bg-cyan-400 active:bg-cyan-300',
+    'bg-cyan-500 text-zinc-950 font-semibold shadow-xs hover:bg-cyan-400 active:bg-cyan-300',
   secondary:
-    'border border-zinc-700 bg-zinc-800/70 text-zinc-200 font-medium hover:bg-zinc-800 hover:text-zinc-100',
+    'border border-zinc-700 bg-zinc-800/75 text-zinc-200 font-medium hover:border-zinc-600 hover:bg-zinc-800 hover:text-zinc-100',
   outline:
-    'border border-zinc-800 bg-zinc-950 text-zinc-300 font-medium hover:border-zinc-700 hover:text-zinc-100',
+    'border border-zinc-800 bg-zinc-950 text-zinc-300 font-medium hover:border-zinc-700 hover:bg-zinc-900/80 hover:text-zinc-100',
   ghost:
-    'text-zinc-400 font-medium hover:bg-zinc-800 hover:text-zinc-200',
+    'text-zinc-400 font-medium hover:bg-zinc-800/80 hover:text-zinc-100',
   danger:
-    'bg-red-600 text-white font-medium hover:bg-red-500 active:bg-red-700',
+    'bg-red-600 text-white font-medium shadow-xs hover:bg-red-500 active:bg-red-700',
   'danger-outline':
     'border border-red-500/40 bg-red-500/10 text-red-300 font-medium hover:bg-red-500/20',
   'accent-subtle':
@@ -68,7 +68,7 @@ export function Button({
       type={type}
       disabled={isDisabled}
       className={cn(
-        'inline-flex shrink-0 cursor-pointer items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex shrink-0 cursor-pointer select-none items-center justify-center transition-all duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 focus-visible:ring-offset-1 focus-visible:ring-offset-zinc-950 disabled:pointer-events-none disabled:opacity-50',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
         fullWidth && 'w-full',
@@ -95,9 +95,9 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
 }
 
 const ICON_SIZE_CLASSES: Record<ButtonSize, string> = {
-  xs: 'h-6 w-6 rounded',
-  sm: 'h-7 w-7 rounded-md',
-  md: 'h-8 w-8 rounded-md',
+  xs: 'h-7 w-7 rounded-md',
+  sm: 'h-8 w-8 rounded-md',
+  md: 'h-9 w-9 rounded-md',
 };
 
 export function IconButton({
@@ -119,7 +119,7 @@ export function IconButton({
       type={type}
       disabled={isDisabled}
       className={cn(
-        'inline-flex shrink-0 cursor-pointer items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 disabled:pointer-events-none disabled:opacity-50',
+        'inline-flex shrink-0 cursor-pointer select-none items-center justify-center transition-all duration-150 active:scale-[0.96] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/70 focus-visible:ring-offset-1 focus-visible:ring-offset-zinc-950 disabled:pointer-events-none disabled:opacity-50',
         VARIANT_CLASSES[variant],
         ICON_SIZE_CLASSES[size],
         className,

@@ -3,7 +3,6 @@ import { deleteMediaIfUnreferenced } from '../../../db/mediaService';
 import type {
   Activity,
   AutomationJob,
-  PersonaAutomationConfig,
   SocialPlatform,
 } from '../../../types/models';
 import { autoScriptActivityShots } from '../../../utils/automation/autopilotPlanner';
@@ -202,14 +201,11 @@ export async function executeSingleJob(
         throw saveErr;
       }
 
-      const nextConfig: PersonaAutomationConfig = {
-        ...freshConfig,
-        generationsToday: freshConfig.generationsToday + 1,
-        updatedAt: Date.now(),
-      };
-      await db.automationConfigs.put(nextConfig);
-      if (get().activePersonaId === persona.id) {
-        set({ automationConfig: nextConfig });
+      const quota = { generationsToday: freshConfig.generationsToday + 1, updatedAt: Date.now() };
+      await db.automationConfigs.update(persona.id, quota);
+      const current = get().automationConfig;
+      if (current?.personaId === persona.id) {
+        set({ automationConfig: { ...current, ...quota } });
       }
 
       await updateJobRecord(job.id, {

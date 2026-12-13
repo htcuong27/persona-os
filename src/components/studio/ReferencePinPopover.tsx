@@ -210,7 +210,7 @@ export function ReferencePinPopover({
                         {activeSlot.slot}
                       </span>
                     ) : (
-                      <span className="absolute top-1.5 left-1.5 rounded bg-zinc-950/85 px-1.5 py-0.5 text-[9px] font-medium text-zinc-300 ring-1 ring-zinc-700">
+                      <span className="absolute top-1.5 left-1.5 rounded bg-zinc-950/85 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300 ring-1 ring-zinc-700">
                         {t.vault.typeShortLabels[item.type]}
                       </span>
                     )}

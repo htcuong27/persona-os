@@ -39,7 +39,12 @@ export function AutomationJobQueuePanel({ jobs }: AutomationJobQueuePanelProps) 
   const clearCompletedAutomationJobs = usePersonaStore((s) => s.clearCompletedAutomationJobs);
   const pollLocalFolderWatcherNow = usePersonaStore((s) => s.pollLocalFolderWatcherNow);
   const addToast = usePersonaStore((s) => s.addToast);
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
+  const time = new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-GB', {
+    dateStyle: 'short',
+    timeStyle: 'medium',
+    hour12: false,
+  });
 
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
@@ -113,6 +118,15 @@ export function AutomationJobQueuePanel({ jobs }: AutomationJobQueuePanelProps) 
                     </span>
                     <span className="font-mono-code text-[10px] text-zinc-500">{job.kind}</span>
                     <span className="truncate text-xs font-medium text-zinc-100">{job.title}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-[11px] tabular-nums text-zinc-400">
+                    <span>{t.automation.queue.createdAt} {time.format(job.createdAt)}</span>
+                    {job.startedAt != null && job.status !== 'queued' && (
+                      <span className="text-cyan-300">{t.automation.queue.startedAt} {time.format(job.startedAt)}</span>
+                    )}
+                    {job.completedAt != null && ['succeeded', 'failed', 'cancelled'].includes(job.status) && (
+                      <span>{t.automation.queue.endedAt} {time.format(job.completedAt)}</span>
+                    )}
                   </div>
                   {job.resultSummary && (
                     <p className="text-[11px] text-emerald-400/90">{job.resultSummary}</p>

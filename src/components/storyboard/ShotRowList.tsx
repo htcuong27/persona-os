@@ -75,7 +75,7 @@ export const ShotRowList = memo(function ShotRowList({
         });
       }}
       onClick={() => onSelect(shot.id)}
-      className={`grid grid-cols-[auto_auto_minmax(0,1fr)_auto] cursor-pointer items-center gap-x-2 gap-y-1 rounded-lg border p-2.5 transition-colors ${isDragOver
+      className={`grid grid-cols-[auto_auto_minmax(0,1fr)_auto] cursor-pointer items-center gap-x-2 gap-y-1 rounded-lg border p-2.5 transition-colors focus-within:ring-2 focus-within:ring-cyan-500/60 ${isDragOver
           ? 'border-cyan-400 bg-cyan-500/10 ring-2 ring-cyan-400/50'
           : isSelected
             ? 'border-cyan-500 bg-cyan-500/10'
@@ -114,7 +114,15 @@ export const ShotRowList = memo(function ShotRowList({
             {t.studio.shotRoles[shot.role]}
           </span>
           <h3 className="w-full truncate text-sm font-semibold text-zinc-100">
-            <button type="button" aria-pressed={isSelected} className="max-w-full truncate text-left hover:text-cyan-200">
+            <button
+              type="button"
+              aria-pressed={isSelected}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelect(shot.id);
+              }}
+              className="max-w-full truncate text-left hover:text-cyan-200"
+            >
               {shot.title}
             </button>
           </h3>

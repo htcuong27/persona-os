@@ -6,15 +6,27 @@ const key = 'persona-os-theme';
 
 function applyTheme(dark: boolean) {
   document.documentElement.classList.toggle('dark', dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#141414' : '#f8f6f2');
+  const surface = getComputedStyle(document.documentElement)
+    .getPropertyValue('--color-zinc-950')
+    .trim();
+  if (surface) {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surface);
+  }
+}
+
+function getInitialDark(): boolean {
+  try {
+    const stored = localStorage.getItem(key);
+    if (stored === 'dark') return true;
+    if (stored === 'light') return false;
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+  } catch {
+    return false;
+  }
 }
 
 export function initializeTheme() {
-  try {
-    applyTheme(localStorage.getItem(key) === 'dark');
-  } catch {
-    applyTheme(false);
-  }
+  applyTheme(getInitialDark());
 }
 
 export function ThemeToggle() {
@@ -27,19 +39,21 @@ export function ThemeToggle() {
     <button
       type="button"
       aria-label={label}
+      aria-pressed={dark}
       title={label}
-      className="flex size-9 shrink-0 items-center justify-center rounded-full text-cyan-400 hover:bg-cyan-500/10"
+      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950/70 text-cyan-400 transition-all duration-150 hover:border-zinc-700 hover:bg-zinc-800/80 hover:text-cyan-300 active:scale-[0.96]"
       onClick={() => {
-        applyTheme(!dark);
-        setDark(!dark);
+        const next = !dark;
+        applyTheme(next);
+        setDark(next);
         try {
-          localStorage.setItem(key, dark ? 'light' : 'dark');
+          localStorage.setItem(key, next ? 'dark' : 'light');
         } catch {
           // The theme still works for this page when storage is disabled.
         }
       }}
     >
-      <Icon className="size-[18px]" />
+      <Icon className="size-4" aria-hidden="true" />
     </button>
   );
 }

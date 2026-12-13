@@ -277,7 +277,7 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                   )}
 
                   <span
-                    className={`absolute top-1.5 left-1.5 rounded px-1.5 py-0.5 font-mono-code text-[9px] font-bold shadow ${SLOT_BADGE_CLASSES[item.type]}`}
+                    className={`absolute top-1.5 left-1.5 rounded px-1.5 py-0.5 font-mono-code text-[10px] font-bold shadow ${SLOT_BADGE_CLASSES[item.type]}`}
                   >
                     {slot}
                   </span>
@@ -303,7 +303,7 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                     {item.name}
                   </p>
                   <span
-                    className={`inline-block max-w-full truncate rounded px-1.5 py-0.5 text-[9px] font-medium ${SOURCE_PILL_CLASSES[source]}`}
+                    className={`inline-block max-w-full truncate rounded px-1.5 py-0.5 text-[10px] font-medium ${SOURCE_PILL_CLASSES[source]}`}
                   >
                     {t.vault.typeShortLabels[item.type]} · {t.referenceBoard.sources[source]}
                   </span>
@@ -319,7 +319,7 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                     alt={t.referenceBoard.keyframeCardLabel}
                     className="h-full w-full object-cover"
                   />
-                  <span className="absolute top-1.5 left-1.5 rounded bg-zinc-950/90 px-1.5 py-0.5 font-mono-code text-[9px] font-bold text-amber-300 ring-1 ring-amber-500/40">
+                  <span className="absolute top-1.5 left-1.5 rounded bg-zinc-950/90 px-1.5 py-0.5 font-mono-code text-[10px] font-bold text-amber-300 ring-1 ring-amber-500/40">
                     {t.referenceBoard.keyframeCardLabel}
                   </span>
                 </div>
@@ -327,7 +327,7 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                   <p className="truncate text-[10px] font-medium text-amber-200">
                     {t.referenceBoard.startFrameSubtitle}
                   </p>
-                  <p className="truncate text-[9px] text-zinc-500">{shotCode}</p>
+                  <p className="truncate text-[10px] text-zinc-400">{shotCode}</p>
                 </div>
               </div>
             )}
@@ -342,7 +342,7 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                     decoding="async"
                     className="h-full w-full object-cover"
                   />
-                  <span className="absolute top-1.5 left-1.5 rounded bg-emerald-600 px-1.5 py-0.5 font-mono-code text-[9px] font-bold text-white shadow">
+                  <span className="absolute top-1.5 left-1.5 rounded bg-emerald-600 px-1.5 py-0.5 font-mono-code text-[10px] font-bold text-white shadow">
                     R2 FRAME
                   </span>
                 </div>
@@ -350,7 +350,7 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                   <p className="truncate text-[10px] font-medium text-emerald-200">
                     {t.referenceBoard.r2StartFrameLabel}
                   </p>
-                  <p className="truncate text-[9px] text-emerald-400/80">
+                  <p className="truncate text-[10px] text-emerald-400/90">
                     {t.referenceBoard.r2ReadySubtitle}
                   </p>
                 </div>
@@ -474,7 +474,7 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[10px] font-medium">{item.name}</span>
-                        <span className="block truncate text-[9px] text-zinc-500">
+                        <span className="block truncate text-[10px] text-zinc-400">
                           {t.vault.typeShortLabels[item.type]}
                         </span>
                       </span>

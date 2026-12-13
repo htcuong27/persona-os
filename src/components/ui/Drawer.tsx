@@ -161,7 +161,7 @@ export function Drawer({
               <IconButton
                 aria-label={t.common.close}
                 variant="ghost"
-                size="xs"
+                size="sm"
                 icon={<X className="h-4 w-4" />}
                 onClick={onClose}
               />

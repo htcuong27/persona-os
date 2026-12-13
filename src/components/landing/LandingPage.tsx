@@ -45,7 +45,7 @@ export function LandingPage() {
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-7xl flex-col px-6 sm:px-12">
-      <header className="flex items-center justify-between py-6">
+      <header className="sticky top-0 z-20 -mx-6 flex items-center justify-between bg-zinc-950 px-6 py-6 sm:-mx-12 sm:px-12">
         <div className="flex items-center gap-2 font-semibold tracking-tight">
           <img src="/favicon.svg" alt="" className="size-9" /> Persona OS
         </div>
@@ -63,10 +63,10 @@ export function LandingPage() {
       </header>
       <main className="grid flex-1 items-center gap-10 py-8 lg:grid-cols-2 lg:gap-16 lg:pb-20">
         <section>
-          <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[.18em] text-cyan-300">
-            <Clapperboard className="size-5" /> {auth.badge}
+          <p className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[.18em] text-cyan-300">
+            <Clapperboard className="size-4 shrink-0" aria-hidden="true" /> {auth.badge}
           </p>
-          <h1 className="mt-6 text-balance text-[clamp(2.45rem,5vw,4.4rem)] font-semibold leading-[1.12] tracking-[-.05em]">
+          <h1 className="font-display mt-6 text-balance text-[clamp(2.45rem,5vw,4.4rem)] font-semibold leading-[1.12] tracking-[-.04em]">
             {auth.heroTitle} <span className="block text-cyan-300">{auth.heroHighlight}</span>
           </h1>
           <p className="mt-5 max-w-md text-pretty leading-relaxed text-zinc-400 sm:text-lg">{auth.heroSubtitle}</p>
@@ -80,11 +80,11 @@ export function LandingPage() {
             <button
               type="button"
               onClick={authWorkerAvailable ? startGoogleSignIn : () => void enterLocalDevMode()}
-              className="mt-8 inline-flex items-center gap-3 rounded-xl bg-cyan-300 px-6 py-3.5 text-sm font-semibold text-zinc-950 hover:bg-cyan-200"
+              className="mt-8 inline-flex items-center gap-3 rounded-xl bg-cyan-300 px-6 py-3.5 text-sm font-semibold text-zinc-950 shadow-sm transition-all duration-150 hover:bg-cyan-200 active:scale-[0.98]"
             >
               {authWorkerAvailable && <GoogleLogo />}
               {authWorkerAvailable ? auth.ctaGoogle : auth.ctaLocalDev}
-              <ArrowRight className="size-4" />
+              <ArrowRight className="size-4" aria-hidden="true" />
             </button>
           )}
           <p className="mt-4 text-xs leading-relaxed text-zinc-400">
@@ -92,20 +92,33 @@ export function LandingPage() {
           </p>
         </section>
 
-        <figure className="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-zinc-900">
-          <img src={`/samples/${frames[selected]}.jpg`} alt={auth.frames[selected]}
-            className="h-[min(68dvh,660px)] min-h-96 w-full object-cover object-[50%_32%]" />
-          <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/55 to-transparent px-5 pb-5 pt-20 sm:px-8 sm:pb-8">
+        <figure className="relative isolate overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900 shadow-xl">
+          <img
+            src={`/samples/${frames[selected]}.jpg`}
+            alt={auth.frames[selected]}
+            className="h-[min(68dvh,660px)] min-h-96 w-full object-cover object-[50%_32%] transition-opacity duration-200"
+          />
+          <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/60 to-transparent px-5 pb-5 pt-20 text-white sm:px-8 sm:pb-8">
             <div className="mb-4 flex items-center justify-between gap-2">
-              <span className="font-medium">{auth.frames[selected]}</span>
-              <span className="font-mono-code text-xs">0{selected + 1} / 0{frames.length}</span>
+              <span className="font-medium text-white">{auth.frames[selected]}</span>
+              <span className="font-mono-code text-xs text-white/75">0{selected + 1} / 0{frames.length}</span>
             </div>
             <div className="grid grid-cols-4 gap-2">
               {frames.map((frame, index) => (
-                <button key={frame} type="button" aria-pressed={selected === index}
-                  aria-label={auth.frames[index]} onClick={() => setSelected(index)}
-                  className="overflow-hidden rounded-lg opacity-65 hover:opacity-100 aria-pressed:opacity-100 aria-pressed:ring-2 aria-pressed:ring-cyan-300">
-                  <img src={`/samples/${frame}.jpg`} alt="" className="aspect-video w-full object-cover object-[50%_32%]" />
+                <button
+                  key={frame}
+                  type="button"
+                  aria-pressed={selected === index}
+                  aria-label={auth.frames[index]}
+                  onClick={() => setSelected(index)}
+                  className="overflow-hidden rounded-lg opacity-65 transition-all duration-150 hover:opacity-100 aria-pressed:opacity-100 aria-pressed:ring-2 aria-pressed:ring-cyan-300"
+                >
+                  <img
+                    src={`/samples/${frame}.jpg`}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-video w-full object-cover object-[50%_32%]"
+                  />
                 </button>
               ))}
             </div>

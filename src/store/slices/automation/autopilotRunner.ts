@@ -8,6 +8,7 @@ import type {
   AutopilotCycleSummary,
   SocialPlatform,
 } from '../../../types/models';
+import { recordCycle } from '../../../utils/automation/schedule';
 import { planRollingHorizon } from '../../../utils/automation/autopilotPlanner';
 import { pollLocalFolderForNewTakes } from '../../../utils/automation/folderWatcherService';
 import { evaluateActivityPipeline } from '../../../utils/automation/pipelineRuleEngine';
@@ -21,10 +22,8 @@ import {
   resolvePerformanceFeedback,
   type AutomationHelpers,
 } from './runtime';
-
 let isPollingFolder = false;
 let isPlanningHorizon = false;
-
 export async function runAutoPlanHorizon(
   ctx: AutomationHelpers,
   options?: { silent?: boolean },
@@ -35,7 +34,6 @@ export async function runAutoPlanHorizon(
   const persona = state.personas.find((p) => p.id === state.activePersonaId);
   const config = state.automationConfig;
   if (!persona || !config) return 0;
-
   isPlanningHorizon = true;
   try {
     const feedback = resolvePerformanceFeedback(state, config.usePerformanceFeedback);
@@ -214,7 +212,8 @@ export async function runAutopilotCycle(
   if (get().isAutomationRunning) return;
   const personaId = get().activePersonaId;
   const config = get().automationConfig;
-  if (!personaId || !config || !config.enabled) return;
+  if (!personaId || !config?.enabled || config.personaId !== personaId) return;
+  const userId = get().authUser?.id;
 
   const controller = createTrackedController();
   const { signal } = controller;
@@ -411,6 +410,7 @@ export async function runAutopilotCycle(
                     : 'idle';
 
       const summary: AutopilotCycleSummary = {
+        personaId,
         ranAt: now,
         plannedEpisodes,
         ingestedLocalFiles,
@@ -425,6 +425,7 @@ export async function runAutopilotCycle(
         webhookDispatchCount,
         destinationHint,
       };
+      if (userId && userId === get().authUser?.id) recordCycle(userId, personaId, now);
       set({ lastAutopilotCycleAt: now, lastAutopilotSummary: summary });
 
       if (!options?.silent) {

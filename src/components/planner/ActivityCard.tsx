@@ -53,7 +53,13 @@ export function ActivityCard({
             {coverId ? (
               <MediaImage mediaId={coverId} alt="" className="size-full object-cover" />
             ) : (
-              <img src={preview?.remotePreviewUrl} alt="" className="size-full object-cover" />
+              <img
+                src={preview?.remotePreviewUrl}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="size-full object-cover"
+              />
             )}
           </div>
         )}
@@ -83,7 +89,7 @@ export function ActivityCard({
               )}
             </div>
             {activity.summary && (
-              <p className="mt-0.5 text-xs text-zinc-400">{activity.summary}</p>
+              <p className="mt-0.5 break-words text-xs text-zinc-400">{activity.summary}</p>
             )}
             <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono-code text-[11px] text-zinc-400">
               <span>{t.planner.shotSummary(activity.shots.length, totalDuration)}</span>

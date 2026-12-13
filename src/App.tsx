@@ -1,9 +1,11 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { ToastContainer } from './components/common/ToastContainer';
+import { WorkspaceErrorBoundary } from './components/common/WorkspaceErrorBoundary';
 import { NavRail } from './components/layout/NavRail';
 import { NotFoundView } from './components/layout/NotFoundView';
 import { TopBar } from './components/layout/TopBar';
+import { useAutopilotTimer } from './hooks/useAutopilotSchedule';
 import { usePublishReminders } from './hooks/usePublishReminders';
 import { useTranslation } from './hooks/useTranslation';
 import { useAppRouterSync } from './router';
@@ -84,6 +86,7 @@ export default function App() {
   const { t } = useTranslation();
   const router = useAppRouterSync();
   usePublishReminders();
+  useAutopilotTimer(isHydrated && !!activePersona && !!automationConfig?.enabled);
 
   useEffect(() => {
     void checkAuthSession();
@@ -201,27 +204,34 @@ export default function App() {
   }
 
   return (
-    <div className="workspace-shell flex h-dvh w-full flex-col overflow-hidden bg-zinc-950 text-zinc-100">
+    <div className="workspace-shell fixed inset-0 flex h-dvh w-full flex-col overflow-clip bg-zinc-950 text-zinc-100 print:static">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-md focus:bg-cyan-500 focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-zinc-950 focus:shadow-lg"
+      >
+        Skip to content
+      </a>
       <TopBar />
       <NavRail />
 
-      <div className="flex min-h-0 flex-1 overflow-hidden xl:col-span-full">
-
-        <Suspense fallback={<WorkspaceFallback />}>
-          {router.isNotFound ? (
-            <NotFoundView pathname={router.pathname} />
-          ) : (
-            <>
-              {(activeTab === 'vault' || activeTab === 'memory') && <MediaVaultView />}
-              {activeTab === 'planner' && <DailyPlannerView />}
-              {activeTab === 'studio' && <StudioView />}
-              {activeTab === 'publishing' && <PublishingMatrixView />}
-              {activeTab === 'copilot' && <CopilotView />}
-              {activeTab === 'team' && <TeamWorkflowView />}
-              {activeTab === 'automation' && <AutomationHubView />}
-            </>
-          )}
-        </Suspense>
+      <div id="main-content" className="flex min-h-0 flex-1 overflow-hidden xl:col-span-full">
+        <WorkspaceErrorBoundary resetKey={`${activeTab}:${router.pathname}`}>
+          <Suspense fallback={<WorkspaceFallback />}>
+            {router.isNotFound ? (
+              <NotFoundView pathname={router.pathname} />
+            ) : (
+              <>
+                {(activeTab === 'vault' || activeTab === 'memory') && <MediaVaultView />}
+                {activeTab === 'planner' && <DailyPlannerView />}
+                {activeTab === 'studio' && <StudioView />}
+                {activeTab === 'publishing' && <PublishingMatrixView />}
+                {activeTab === 'copilot' && <CopilotView />}
+                {activeTab === 'team' && <TeamWorkflowView />}
+                {activeTab === 'automation' && <AutomationHubView />}
+              </>
+            )}
+          </Suspense>
+        </WorkspaceErrorBoundary>
       </div>
 
       {copilotDrawerOpen && (

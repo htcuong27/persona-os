@@ -6,7 +6,6 @@ import { Badge, Button, SegmentedControl } from '../ui';
 import { ApprovalGateInbox } from './ApprovalGateInbox';
 import { AutomationJobQueuePanel } from './AutomationJobQueuePanel';
 import { AutopilotControlPanel } from './AutopilotControlPanel';
-import { WebhookAndRulesPanel } from './WebhookAndRulesPanel';
 
 export function AutomationHubView() {
   const automationConfig = usePersonaStore((s) => s.automationConfig);
@@ -34,10 +33,10 @@ export function AutomationHubView() {
   return (
     <main className="flex min-w-0 flex-1 flex-col overflow-y-auto md:overflow-hidden bg-zinc-950">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 bg-zinc-900/50 px-3 py-3 md:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 bg-zinc-900/50 px-3 py-3.5 md:px-6">
         <div>
-          <h1 className="flex items-center gap-2 text-base font-semibold text-zinc-100">
-            <Zap className="h-4 w-4 text-cyan-400" />
+          <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-zinc-100">
+            <Zap className="h-4 w-4 text-cyan-400" aria-hidden="true" />
             {t.automation.heading}
           </h1>
           <p className="mt-0.5 text-xs text-zinc-400">{t.automation.subtitle}</p>
@@ -91,7 +90,6 @@ export function AutomationHubView() {
             { value: 'control', label: t.automation.tabs.control },
             { value: 'approvals', label: t.automation.tabs.approvals(pendingGateCount) },
             { value: 'queue', label: t.automation.tabs.queue(activeJobCount) },
-            { value: 'webhooks', label: t.automation.tabs.webhooks },
           ]}
         />
 
@@ -123,7 +121,6 @@ export function AutomationHubView() {
           )}
           {subTab === 'approvals' && <ApprovalGateInbox gates={approvalGates} />}
           {subTab === 'queue' && <AutomationJobQueuePanel jobs={automationJobs} />}
-          {subTab === 'webhooks' && <WebhookAndRulesPanel />}
         </div>
       </div>
     </main>

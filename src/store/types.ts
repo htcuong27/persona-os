@@ -315,7 +315,7 @@ export type VaultSubTab = 'assets' | 'memory';
 
 export type StudioSurfaceMode = 'storyboard' | 'board';
 
-export type AutomationSubTab = 'control' | 'approvals' | 'queue' | 'webhooks';
+export type AutomationSubTab = 'control' | 'approvals' | 'queue';
 
 export interface UiSlice {
   activeTab: WorkspaceTab;

@@ -49,15 +49,25 @@ export function ImageLightbox({
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const dragStartRef = useRef<{ x: number; y: number; originX: number; originY: number } | null>(
-    null,
-  );
+  const dragStartRef = useRef<{
+    pointerId: number;
+    x: number;
+    y: number;
+    originX: number;
+    originY: number;
+  } | null>(null);
   const didDragRef = useRef(false);
 
+  const clearDrag = useCallback(() => {
+    dragStartRef.current = null;
+    setIsDragging(false);
+  }, []);
+
   const resetView = useCallback(() => {
+    clearDrag();
     setZoom(1);
     setOffset({ x: 0, y: 0 });
-  }, []);
+  }, [clearDrag]);
 
   const adjustZoom = useCallback((delta: number) => {
     setZoom((prev) => {
@@ -114,8 +124,12 @@ export function ImageLightbox({
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isVisible, adjustZoom, resetView, onPrev, onNext]);
+    window.addEventListener('blur', clearDrag);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('blur', clearDrag);
+    };
+  }, [isVisible, adjustZoom, resetView, clearDrag, onPrev, onNext]);
 
   if (!isVisible || !resolvedSrc) return null;
 
@@ -125,12 +139,17 @@ export function ImageLightbox({
   };
 
   const handlePointerDown = (e: PointerEvent<HTMLImageElement>) => {
-    if (zoom <= 1) return;
+    if (zoom <= 1 || dragStartRef.current !== null) return;
     e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore capture errors on synthetic or unsupported pointer events.
+    }
     setIsDragging(true);
     didDragRef.current = false;
     dragStartRef.current = {
+      pointerId: e.pointerId,
       x: e.clientX,
       y: e.clientY,
       originX: offset.x,
@@ -140,7 +159,7 @@ export function ImageLightbox({
 
   const handlePointerMove = (e: PointerEvent<HTMLImageElement>) => {
     const start = dragStartRef.current;
-    if (!start) return;
+    if (!start || start.pointerId !== e.pointerId) return;
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
@@ -149,9 +168,17 @@ export function ImageLightbox({
     setOffset({ x: start.originX + dx, y: start.originY + dy });
   };
 
-  const handlePointerUp = () => {
-    dragStartRef.current = null;
-    setIsDragging(false);
+  const handlePointerEnd = (e: PointerEvent<HTMLImageElement>) => {
+    const start = dragStartRef.current;
+    if (!start || start.pointerId !== e.pointerId) return;
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch {
+        // Ignore release errors when capture is already lost.
+      }
+    }
+    clearDrag();
   };
 
   const handleImageClick = () => {
@@ -263,16 +290,17 @@ export function ImageLightbox({
           }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
+          onLostPointerCapture={clearDrag}
           style={{
             transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})`,
           }}
           className={`max-h-full max-w-full select-none object-contain ${
             isDragging
-              ? 'cursor-grabbing'
+              ? 'cursor-grabbing touch-none'
               : zoom > 1
-                ? 'cursor-grab transition-transform duration-100'
+                ? 'cursor-grab touch-none transition-transform duration-100'
                 : 'cursor-zoom-in transition-transform duration-150'
           }`}
         />

@@ -63,6 +63,7 @@ test('Client router: parseLocation, buildPath, and buildWorkspacePathFromState h
   });
 
   // Automation sub-tabs & unknown routes -> 404
+  assert.deepEqual(parseLocation('/automation/webhooks').route, parseLocation('/automation').route);
   assert.deepEqual(parseLocation('/automation').route, { kind: 'automation', subTab: 'control' });
   assert.deepEqual(parseLocation('/automation/approvals').route, {
     kind: 'automation',

@@ -264,10 +264,7 @@ export async function testWebhookBridge(ctx: AutomationHelpers): Promise<boolean
       ? undefined
       : {
           label: tr.actions.openWebhooks,
-          onClick: () => {
-            get().setAutomationSubTab('webhooks');
-            void get().setActiveTab('automation');
-          },
+          onClick: () => get().openSettingsModal('webhooks'),
         },
   );
   return res.ok;

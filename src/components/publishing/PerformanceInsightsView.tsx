@@ -283,7 +283,7 @@ export function PerformanceInsightsView({
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       {row.sublabel && (
-                        <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[9px] text-zinc-400">
+                        <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[11px] text-zinc-300">
                           {row.sublabel}
                         </span>
                       )}

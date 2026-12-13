@@ -35,31 +35,36 @@ export function TopBar() {
 
   return (
     <header className="flex h-14 shrink-0 items-center justify-between gap-1 border-b border-zinc-800 bg-zinc-900 px-2 sm:px-4">
-      <div className="flex min-w-0 items-center gap-4">
-        <RouteLink to="/planner" className="hidden items-center gap-2 text-base font-semibold md:flex">
-          <img src="/favicon.svg" alt="" className="size-8" /> Persona OS
+      <div className="flex min-w-0 items-center gap-3">
+        <RouteLink
+          to="/planner"
+          className="hidden items-center gap-2 rounded-md py-1 text-sm font-semibold tracking-tight text-zinc-100 transition-opacity hover:opacity-90 md:flex"
+        >
+          <img src="/favicon.svg" alt="" className="size-7 shrink-0" />
+          <span>Persona OS</span>
         </RouteLink>
         <PersonaSwitcher />
       </div>
-      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <ThemeToggle />
         {automationConfig && (
-          <div className="inline-flex items-center overflow-hidden rounded-md border border-zinc-800 bg-zinc-950">
+          <div className="inline-flex h-8 items-center overflow-hidden rounded-md border border-zinc-800 bg-zinc-950/70">
             <Button
               variant="ghost"
-              size="xs"
+              size="sm"
               onClick={() => {
                 navigateTo('/automation');
               }}
               title={t.nav.automation.label}
               aria-label={t.nav.automation.label}
-              className="rounded-none text-zinc-200 hover:bg-zinc-900"
+              className="h-full rounded-none px-2.5 text-zinc-200 hover:bg-zinc-800/70 active:scale-100"
             >
               {isAutomationRunning ? (
-                <Loader2 className="h-3 w-3 animate-spin text-cyan-400" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-400" aria-hidden="true" />
               ) : (
                 <Zap
-                  className={`h-3 w-3 ${
+                  aria-hidden="true"
+                  className={`h-3.5 w-3.5 ${
                     automationConfig.enabled ? 'text-emerald-400' : 'text-zinc-500'
                   }`}
                 />
@@ -83,16 +88,16 @@ export function TopBar() {
                   : t.automation.resumeAutopilot
               }
               variant="ghost"
-              size="xs"
+              size="sm"
               onClick={() => void toggleAutonomyPause()}
               icon={
                 automationConfig.enabled ? (
-                  <Pause className="h-3 w-3 text-amber-400" />
+                  <Pause className="h-3.5 w-3.5 text-amber-400" />
                 ) : (
-                  <Play className="h-3 w-3 text-emerald-400" />
+                  <Play className="h-3.5 w-3.5 text-emerald-400" />
                 )
               }
-              className="max-sm:hidden h-7 w-7 rounded-none border-l border-zinc-800 hover:bg-zinc-900"
+              className="max-sm:hidden h-full w-8 rounded-none border-l border-zinc-800 hover:bg-zinc-800/70 active:scale-100"
             />
           </div>
         )}
@@ -100,12 +105,12 @@ export function TopBar() {
         {teamModeEnabled && activeMember && (
           <Button
             variant="outline"
-            size="xs"
+            size="sm"
             onClick={() => {
               navigateTo('/team');
             }}
             title={`${activeMember.name} · ${t.v3.roles[activeMember.role]}`}
-            leftIcon={<Users className="h-3 w-3" />}
+            leftIcon={<Users className="h-3.5 w-3.5" />}
             className={`max-md:hidden ${TEAM_ROLE_STYLES[activeMember.role]}`}
           >
             <span className="max-w-[110px] truncate">{activeMember.name}</span>
@@ -114,24 +119,27 @@ export function TopBar() {
 
         <Button
           variant={copilotDrawerOpen ? 'accent-subtle' : 'outline'}
-          size="xs"
+          size="sm"
+          aria-pressed={copilotDrawerOpen}
           onClick={() => setCopilotDrawerOpen(!copilotDrawerOpen)}
           aria-label={t.topBar.copilotButton}
           title={t.nav.copilot.description}
           leftIcon={<Sparkles className="h-3.5 w-3.5 text-cyan-400" />}
+          className="px-2.5"
         >
           <span className="hidden sm:inline">{t.topBar.copilotButton}</span>
         </Button>
 
         <Button
           variant="outline"
-          size="xs"
+          size="sm"
           onClick={() => setCloudSyncModalOpen(true)}
           aria-label={t.v3.sync.modalTitle}
           title={t.v3.sync.modalTitle}
           leftIcon={<Cloud className="h-3.5 w-3.5 text-cyan-400" />}
           rightIcon={
             <span
+              aria-hidden="true"
               className={`h-1.5 w-1.5 rounded-full ${
                 cloudSyncStatus === 'syncing'
                   ? 'animate-pulse bg-amber-400'
@@ -143,7 +151,7 @@ export function TopBar() {
               }`}
             />
           }
-          className="bg-zinc-950/70 hover:border-cyan-500/40"
+          className="bg-zinc-950/70 px-2.5 hover:border-cyan-500/40"
         >
           <span className="hidden sm:inline">
             {cloudSyncConfig.mode === 'local'
@@ -161,17 +169,17 @@ export function TopBar() {
               aria-label={t.settings.navButtonLabel}
               onClick={() => openSettingsModal('general')}
               title={`${authUser.name} (${authUser.email})`}
-              className="rounded-full transition-opacity hover:opacity-85"
+              className="flex h-8 w-8 items-center justify-center rounded-full transition-all duration-150 hover:bg-zinc-800/80 active:scale-[0.96]"
             >
               {authUser.avatarUrl ? (
                 <img
                   src={authUser.avatarUrl}
                   alt={authUser.name}
                   referrerPolicy="no-referrer"
-                  className="h-6 w-6 rounded-full border border-zinc-700 object-cover"
+                  className="h-7 w-7 rounded-full border border-zinc-700 object-cover"
                 />
               ) : (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full border border-zinc-700 bg-zinc-800 text-[10px] font-semibold text-zinc-200">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full border border-zinc-700 bg-zinc-800 text-[11px] font-semibold text-zinc-200">
                   {authUser.name.slice(0, 1).toUpperCase()}
                 </span>
               )}

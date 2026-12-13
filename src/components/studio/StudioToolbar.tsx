@@ -163,10 +163,10 @@ export const StudioToolbar = memo(function StudioToolbar({
         />
 
         <details className="group">
-          <summary className="flex min-h-7 cursor-pointer list-none items-center gap-1.5 rounded-md border border-zinc-700 px-2 text-xs text-zinc-300 hover:border-cyan-500">
-            <Ellipsis className="h-4 w-4" /> {t.studio.tools}
+          <summary className="flex min-h-7 cursor-pointer select-none list-none items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-950 px-2.5 text-xs font-medium text-zinc-300 transition-colors duration-150 hover:border-zinc-700 hover:bg-zinc-900 hover:text-zinc-100">
+            <Ellipsis className="h-3.5 w-3.5" aria-hidden="true" /> {t.studio.tools}
           </summary>
-          <div className="absolute inset-x-3 z-30 mt-1 flex flex-col items-start gap-2 rounded-lg border border-zinc-700 bg-zinc-900 p-2 shadow-xl sm:inset-x-auto sm:right-4">
+          <div className="absolute inset-x-3 z-30 mt-1.5 flex flex-col items-start gap-2 rounded-xl border border-zinc-800 bg-zinc-900 p-2.5 shadow-2xl sm:inset-x-auto sm:right-4">
             <Select
               size="xs"
               fullWidth={false}

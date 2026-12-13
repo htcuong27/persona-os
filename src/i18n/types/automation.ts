@@ -21,13 +21,25 @@ export interface AutomationTranslations {
       control: string;
       approvals: (count: number) => string;
       queue: (count: number) => string;
-      webhooks: string;
     };
     modes: Record<AutomationAutonomyMode, { label: string; shortLabel: string; desc: string }>;
     providers: Record<RenderProviderKind, string>;
     gates: Record<ApprovalGateKind, string>;
     jobStatuses: Record<AutomationJobStatus, string>;
     control: {
+      statusHeading: string;
+      lastCycle: string;
+      nextCycle: string;
+      never: string;
+      queued: string;
+      scheduleHeading: string;
+      off: string;
+      daily: string;
+      interval: string;
+      minutes: string;
+      scheduleHint: string;
+      scheduleError: string;
+      advanced: string;
       autonomyHeading: string;
       lookaheadLabel: string;
       dailyQuotaLabel: string;
@@ -66,6 +78,9 @@ export interface AutomationTranslations {
       exportManifest: string;
       retryButton: string;
       cancelButton: string;
+      createdAt: string;
+      startedAt: string;
+      endedAt: string;
       pollFolderNow: string;
     };
     webhooks: {

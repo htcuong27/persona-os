@@ -112,7 +112,7 @@ export function PublishingMatrixView() {
                   size="xs"
                   variant={!pendingOnly ? 'secondary' : 'ghost'}
                   onClick={() => setPendingOnly(false)}
-                  className={!pendingOnly ? 'bg-zinc-800 text-zinc-100 border-transparent' : ''}
+                  className={!pendingOnly ? 'bg-zinc-800 text-zinc-100 border-transparent tabular-nums' : 'tabular-nums'}
                 >
                   {t.publishing.filterAll} ({activities.length})
                 </Button>
@@ -149,7 +149,7 @@ export function PublishingMatrixView() {
                 className="py-16"
               />
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-zinc-800/90 bg-zinc-900/40">
+              <div className="overflow-x-auto rounded-xl border border-zinc-800/90 bg-zinc-900/40 shadow-xs">
                 <table className="w-full max-xl:block xl:table-fixed border-collapse text-left">
                   <thead className="max-xl:hidden">
                     <tr className="border-b border-zinc-800 bg-zinc-900/80 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
@@ -179,7 +179,13 @@ export function PublishingMatrixView() {
                                   {cover.previewMediaId ? (
                                     <MediaImage mediaId={cover.previewMediaId} alt="" className="size-full object-cover" />
                                   ) : (
-                                    <img src={cover.remotePreviewUrl} alt="" className="size-full object-cover" />
+                                    <img
+                                      src={cover.remotePreviewUrl}
+                                      alt=""
+                                      loading="lazy"
+                                      decoding="async"
+                                      className="size-full object-cover"
+                                    />
                                   )}
                                 </div>
                               )}
@@ -195,7 +201,7 @@ export function PublishingMatrixView() {
                                 </p>
                                 {arc && arcStyle && (
                                   <span
-                                    className={`mt-1 inline-block max-w-full truncate rounded border px-1.5 py-0.5 text-[9px] font-medium ${arcStyle.badge}`}
+                                    className={`mt-1 inline-block max-w-full truncate rounded border px-1.5 py-0.5 text-[10px] font-medium ${arcStyle.badge}`}
                                   >
                                     {arc.title}
                                   </span>

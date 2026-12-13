@@ -49,19 +49,20 @@ export function MonthCalendarView({
   }, [activities]);
 
   return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-7 gap-1.5 text-center">
-        {WEEKDAYS_ORDERED.map((weekday) => (
-          <div
-            key={weekday}
-            className="py-1 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase"
-          >
-            {t.planner.weekdaysShort[weekday]}
-          </div>
-        ))}
-      </div>
+    <div className="overflow-x-auto pb-1">
+      <div className="min-w-[640px] space-y-2">
+        <div className="grid grid-cols-7 gap-1.5 text-center">
+          {WEEKDAYS_ORDERED.map((weekday) => (
+            <div
+              key={weekday}
+              className="py-1 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase"
+            >
+              {t.planner.weekdaysShort[weekday]}
+            </div>
+          ))}
+        </div>
 
-      <div className="grid grid-cols-7 gap-1.5">
+        <div className="grid grid-cols-7 gap-1.5">
         {cells.map(({ date, inCurrentMonth }) => {
           const dayItems = activitiesByDate.get(date) ?? [];
           const isToday = date === today;
@@ -113,7 +114,7 @@ export function MonthCalendarView({
                   size="xs"
                   variant="ghost"
                   onClick={() => onAddForDate(date)}
-                  className="p-0.5 opacity-0 transition-opacity group-hover:opacity-100"
+                  className="p-0.5 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
                   icon={<Plus className="h-3 w-3" />}
                 />
               </div>
@@ -135,7 +136,7 @@ export function MonthCalendarView({
                       className="flex w-full items-center gap-1 truncate rounded border border-zinc-800 bg-zinc-950/90 px-1.5 py-0.5 text-left text-[10px] text-zinc-200 hover:border-cyan-500/50"
                     >
                       <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotClass}`} />
-                      <span className="shrink-0 font-mono-code text-[9px] text-zinc-500">
+                      <span className="shrink-0 font-mono-code text-[10px] text-zinc-400">
                         {act.timeSlot}
                       </span>
                       <span className="truncate">{act.title}</span>
@@ -146,7 +147,7 @@ export function MonthCalendarView({
                   <button
                     type="button"
                     onClick={() => onSelectDay(date)}
-                    className="w-full text-left font-mono-code text-[9px] text-cyan-400 hover:underline"
+                    className="w-full text-left font-mono-code text-[10px] text-cyan-400 hover:underline"
                   >
                     +{dayItems.length - 3}
                   </button>
@@ -155,6 +156,7 @@ export function MonthCalendarView({
             </div>
           );
         })}
+        </div>
       </div>
     </div>
   );

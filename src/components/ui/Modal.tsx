@@ -138,7 +138,7 @@ export function Modal({
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       className={cn(
-        'ui-dialog m-auto max-h-[90vh] w-[calc(100%-2rem)] flex-col rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-100 shadow-2xl',
+        'ui-dialog m-auto max-h-[90vh] w-[calc(100%-2rem)] flex-col rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-100 shadow-2xl',
         SIZE_CLASSES[size],
         className,
       )}
@@ -162,7 +162,7 @@ export function Modal({
             <IconButton
               aria-label={t.common.close}
               variant="ghost"
-              size="xs"
+              size="sm"
               icon={<X className="h-4 w-4" />}
               onClick={onClose}
             />

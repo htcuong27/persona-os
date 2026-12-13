@@ -107,7 +107,7 @@ export const SceneFlowNode = memo(function SceneFlowNode({ data }: NodeProps<Sce
                 >
                   <X className="h-2.5 w-2.5" />
                 </button>
-                <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-black/75 px-1 py-0.5 text-[9px] text-white">
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-black/75 px-1 py-0.5 text-[10px] text-white">
                   {item.name}
                 </span>
               </div>
@@ -140,7 +140,7 @@ export const SceneFlowNode = memo(function SceneFlowNode({ data }: NodeProps<Sce
                         className="h-full w-full object-cover"
                       />
                     </div>
-                    <p className="truncate bg-zinc-950/90 px-1 py-0.5 text-[9px] text-white">
+                    <p className="truncate bg-black/80 px-1 py-0.5 text-[10px] text-white">
                       {item.name}
                     </p>
                   </button>

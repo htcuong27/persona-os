@@ -38,6 +38,7 @@ export function CreatePersonaScreen() {
   const [faceAndHair, setFaceAndHair] = useState('');
   const [filmingStyle, setFilmingStyle] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const langOptions = useMemo<SegmentedOption<'vi' | 'en'>[]>(
     () => [
@@ -65,22 +66,28 @@ export function CreatePersonaScreen() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!name.trim()) {
       setError(t.onboarding.validationNameRequired);
       return;
     }
     setError(null);
-    await createPersona({
-      name,
-      niche,
-      bio,
-      identity: {
-        ...EMPTY_IDENTITY_DNA,
-        ageRange: ageRange.trim(),
-        faceAndHair: faceAndHair.trim(),
-        filmingStyle: filmingStyle.trim(),
-      },
-    });
+    setIsSubmitting(true);
+    try {
+      await createPersona({
+        name,
+        niche,
+        bio,
+        identity: {
+          ...EMPTY_IDENTITY_DNA,
+          ageRange: ageRange.trim(),
+          faceAndHair: faceAndHair.trim(),
+          filmingStyle: filmingStyle.trim(),
+        },
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -112,17 +119,17 @@ export function CreatePersonaScreen() {
 
   return (
     <div className="flex h-dvh overflow-y-auto w-full flex-col bg-zinc-950 text-zinc-100">
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-zinc-800/80 px-3 sm:px-6">
-        <div className="flex items-center gap-1 sm:gap-2">
-          <img src="/favicon.svg" alt="" className="size-8" />
+      <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between border-b border-zinc-800/80 bg-zinc-900 px-3 sm:px-6">
+        <div className="flex items-center gap-2">
+          <img src="/favicon.svg" alt="" className="size-7" />
           <span className="hidden min-[460px]:inline text-sm font-semibold tracking-tight text-zinc-100">Persona OS</span>
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <ThemeToggle />
           <Button
             variant="outline"
-            size="xs"
+            size="sm"
             onClick={() => openSettingsModal('ai-keys')}
             leftIcon={<KeyRound className="h-3.5 w-3.5 text-cyan-400" />}
             className="border-zinc-800 bg-zinc-900/80 text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-200"
@@ -139,13 +146,13 @@ export function CreatePersonaScreen() {
         </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center p-3 sm:p-6">
-        <div className="w-full min-w-0 max-w-xl rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-4 sm:p-7">
+      <main className="flex flex-1 items-center justify-center p-4 sm:p-6">
+        <div className="w-full min-w-0 max-w-xl rounded-2xl border border-zinc-800/90 bg-zinc-900/80 p-5 shadow-sm sm:p-7">
           <div className="mb-6">
             <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
               {t.onboarding.title}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-400">{t.onboarding.subtitle}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-zinc-400">{t.onboarding.subtitle}</p>
           </div>
 
           <div className="mb-5">
@@ -229,8 +236,10 @@ export function CreatePersonaScreen() {
                   placeholder={t.onboarding.namePlaceholder}
                 />
               </FormField>
-              <details className="rounded-lg border border-zinc-800 p-3">
-                <summary className="cursor-pointer text-sm text-cyan-200">{t.onboarding.optionalDetails}</summary>
+              <details className="rounded-xl border border-zinc-800 bg-zinc-950/40 p-3.5 transition-colors open:border-zinc-700">
+                <summary className="cursor-pointer select-none text-xs font-medium text-cyan-300 hover:text-cyan-200">
+                  {t.onboarding.optionalDetails}
+                </summary>
                 <div className="mt-4 space-y-4">
                   <FormField label={t.onboarding.nicheLabel}>
                     <Input
@@ -290,6 +299,7 @@ export function CreatePersonaScreen() {
                   type="submit"
                   variant="primary"
                   size="md"
+                  loading={isSubmitting}
                   leftIcon={<UserPlus className="h-3.5 w-3.5" />}
                 >
                   {t.onboarding.createButton}

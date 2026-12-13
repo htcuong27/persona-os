@@ -77,7 +77,7 @@ export const ShotCardGrid = memo(function ShotCardGrid({
         });
       }}
       onClick={() => onSelect(shot.id)}
-      className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border transition-all ${isDragOver
+      className={`group flex cursor-pointer flex-col overflow-hidden rounded-xl border transition-all focus-within:ring-2 focus-within:ring-cyan-500/60 ${isDragOver
           ? 'border-cyan-400 bg-cyan-500/10 ring-2 ring-cyan-400/50'
           : isSelected
             ? 'border-cyan-500 bg-zinc-900 ring-1 ring-cyan-500/45 shadow-lg shadow-cyan-950/30'
@@ -125,7 +125,7 @@ export const ShotCardGrid = memo(function ShotCardGrid({
         </span>
 
         {remotePreviewUrl && !previewMediaId && (
-          <span className="absolute bottom-2 left-2 rounded bg-emerald-600/90 px-1.5 py-0.5 font-mono-code text-[9px] font-bold text-white shadow">
+          <span className="absolute bottom-2 left-2 rounded bg-emerald-600/90 px-1.5 py-0.5 font-mono-code text-[10px] font-bold text-white shadow">
             R2
           </span>
         )}
@@ -140,11 +140,19 @@ export const ShotCardGrid = memo(function ShotCardGrid({
 
       <div className="flex flex-1 flex-col p-2.5">
         <h3 className="truncate text-xs font-semibold text-zinc-100">
-          <button type="button" aria-pressed={isSelected} className="max-w-full truncate text-left hover:text-cyan-200">
+          <button
+            type="button"
+            aria-pressed={isSelected}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect(shot.id);
+            }}
+            className="max-w-full truncate text-left hover:text-cyan-200"
+          >
             {shot.title}
           </button>
         </h3>
-        <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-400">
+        <p className="mt-1 line-clamp-2 break-words text-[11px] leading-relaxed text-zinc-400">
           {shot.action.trim() || t.studio.noActionYet}
         </p>
 

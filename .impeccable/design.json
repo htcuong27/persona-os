@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T05:50:00.000Z",
+  "title": "Design System: Persona OS",
+  "extensions": {
+    "colorMeta": {
+      "terracotta-primary": {
+        "role": "primary",
+        "displayName": "Terracotta Primary (Light)",
+        "canonical": "#b6532b",
+        "tonalRamp": ["#4a1e0d", "#742e14", "#803414", "#933e1b", "#9c431c", "#b6532b", "#d98b6c", "#f8e6dc"]
+      },
+      "champagne-gold-dark": {
+        "role": "primary",
+        "displayName": "Champagne Gold (Dark)",
+        "canonical": "#d4b483",
+        "tonalRamp": ["#392e20", "#6e593d", "#967a52", "#b79768", "#d4b483", "#e3c391", "#edcf9e", "#fff1d9"]
+      },
+      "warm-paper": {
+        "role": "neutral",
+        "displayName": "Warm Paper (Light Canvas)",
+        "canonical": "#f8f6f2",
+        "tonalRamp": ["#211c17", "#292524", "#403832", "#53493f", "#726154", "#c9bfb2", "#e5ded5", "#f8f6f2"]
+      },
+      "obsidian-canvas": {
+        "role": "neutral",
+        "displayName": "Obsidian Canvas (Dark)",
+        "canonical": "#141414",
+        "tonalRamp": ["#090909", "#141414", "#202020", "#393734", "#57534e", "#938c81", "#d4cec4", "#f5f2eb"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Editorial Display", "purpose": "Landing page hero headline only (.font-display)." },
+      "headline": { "displayName": "Workspace Headline", "purpose": "Top-level view headings." },
+      "title": { "displayName": "Section Title", "purpose": "Card, modal, and drawer headers." },
+      "body": { "displayName": "Body", "purpose": "Primary workspace copy and form inputs." },
+      "label": { "displayName": "UI Label", "purpose": "Buttons, tabs, badges, and table headers." },
+      "mono": { "displayName": "Data Mono", "purpose": "Tabular shot codes, durations, dates, and quotas." }
+    },
+    "shadows": [
+      { "name": "control-xs", "value": "0 1px 2px rgba(0, 0, 0, 0.08)", "purpose": "Subtle lift on primary buttons and active segmented tabs." },
+      { "name": "overlay-2xl", "value": "0 25px 50px -12px rgba(0, 0, 0, 0.35)", "purpose": "Top-layer modals, drawers, and dropdown menus." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Modal and drawer entrance (180ms)." },
+      { "name": "control-transition", "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Button hover, press scale, and focus ring transitions." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary workspace action button using adaptive accent token.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Add Shot</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--color-cyan-500, #b6532b); color: var(--color-zinc-950, #f8f6f2); font-family: Inter, sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: background-color 150ms ease, transform 150ms ease; } .ds-btn-primary:hover { background: var(--color-cyan-400, #a74720); } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-cyan-400, #a74720); outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary toolbar and form action button.",
+      "html": "<button type=\"button\" class=\"ds-btn-outline\">Cloud Sync</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border: 1px solid var(--color-zinc-800, #e5ded5); border-radius: 6px; background: var(--color-zinc-950, #f8f6f2); color: var(--color-zinc-300, #53493f); font-family: Inter, sans-serif; font-size: 12px; font-weight: 500; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease; } .ds-btn-outline:hover { border-color: var(--color-zinc-700, #c9bfb2); background: var(--color-zinc-900, #ffffff); color: var(--color-zinc-100, #292524); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input-default",
+      "description": "Form input with soft accent focus ring and 16px mobile floor.",
+      "html": "<input type=\"text\" class=\"ds-input\" placeholder=\"Shot title...\" />",
+      "css": ".ds-input { width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--color-zinc-800, #e5ded5); border-radius: 6px; background: var(--color-zinc-950, #f8f6f2); color: var(--color-zinc-100, #292524); font-family: Inter, sans-serif; font-size: 12px; transition: border-color 150ms ease, box-shadow 150ms ease; } .ds-input:focus { outline: none; border-color: var(--color-cyan-500, #b6532b); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-cyan-500, #b6532b) 20%, transparent); }"
+    },
+    {
+      "name": "Workspace Card",
+      "kind": "card",
+      "description": "Flat-at-rest 1px bordered container for activities, vault items, and shots.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Morning Espresso Routine</div><div class=\"ds-card-meta\">09:00 · 9:16 · 4 shots</div></div>",
+      "css": ".ds-card { padding: 14px; border-radius: 12px; border: 1px solid var(--color-zinc-800, #e5ded5); background: var(--color-zinc-900, #ffffff); color: var(--color-zinc-100, #292524); font-family: Inter, sans-serif; } .ds-card-title { font-size: 14px; font-weight: 600; } .ds-card-meta { margin-top: 4px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--color-zinc-400, #71675e); }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "description": "Compact tabular metadata badge.",
+      "html": "<span class=\"ds-badge\">00:24</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; background: color-mix(in srgb, var(--color-cyan-500, #b6532b) 15%, transparent); color: var(--color-cyan-300, #933e1b); border: 1px solid color-mix(in srgb, var(--color-cyan-500, #b6532b) 35%, transparent); font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Editorial Production Desk",
+    "overview": "Persona OS pairs the calm precision of a film production control room with the tactile warmth of an editorial contact sheet. Rather than cold neon-on-black SaaS tropes, the workspace uses warm stone paper in light mode and obsidian charcoal in dark mode, accented by kiln terracotta (light) and champagne gold (dark) so creator photography and 9:16 video previews remain the unmistakable visual focal point.",
+    "keyCharacteristics": [
+      "Dual-theme warm neutral canvas (warm paper light / obsidian dark) that never competes with user media.",
+      "Single accent voice (terracotta in light mode, champagne gold in dark mode) reserved for active states, primary CTAs, and focus indicators.",
+      "Native browser top-layer primitives (<dialog>, Popover API) with crisp 1px structural borders and zero decorative blur.",
+      "Tabular monospace data numerals for shot codes, durations, schedules, and quotas."
+    ],
+    "rules": [
+      { "name": "The Inverted-Scale Guard Rule", "body": "Because light mode remaps --color-zinc-950..50 inversely to paper/ink values, never pair bg-zinc-950 with literal text-white. Always use adaptive text-zinc-100 on bg-zinc-950, or pair literal text-white exclusively with an explicit dark scrim.", "section": "colors" },
+      { "name": "The Single-Accent Discipline Rule", "body": "Reserve --color-cyan-* (terracotta/gold) for primary CTAs, active navigation, and focus indicators. Semantic status colors are used strictly for state meaning and always paired with a label or icon.", "section": "colors" },
+      { "name": "The 10px Floor Rule", "body": "Never author text-[9px] anywhere in the interface. Keep readable UI labels at text-[11px]-text-xs and reserve text-[10px] strictly for compact image overlay tags.", "section": "typography" },
+      { "name": "The Mobile Input 16px Rule", "body": "All input and textarea primitives enforce max-sm:text-base (16px below 640px) so iOS Safari never auto-zooms the viewport on focus.", "section": "typography" },
+      { "name": "The Flat-at-Rest Rule", "body": "Workspace cards, panels, and toolbars establish separation through 1px borders and surface stepping. Only top-layer overlays cast shadow-xl or shadow-2xl.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use adaptive text-zinc-100..400 and bg-zinc-900/950 tokens so every component works cleanly in both light and dark modes.",
+      "Do pair drag-and-drop surfaces (draggable) with explicit single-tap/keyboard move controls.",
+      "Do preserve functional loading feedback (animate-spin slowed to 2.4s) inside prefers-reduced-motion: reduce rather than globally killing all animations.",
+      "Do add loading=\"lazy\" decoding=\"async\" to all non-hero preview images."
+    ],
+    "donts": [
+      "Don't pair bg-zinc-950 with literal text-white (breaks light mode contrast).",
+      "Don't use text-[9px] micro-labels or bypass src/components/ui/ primitives with one-off button/input markup.",
+      "Don't use a global animation-duration: 0.01ms !important rule that freezes loading spinners.",
+      "Don't render wide 7-column grids on mobile without an overflow-x-auto wrapper and minimum column width."
+    ]
+  }
+}

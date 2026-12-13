@@ -194,7 +194,7 @@ export function WeekCalendarView({
                           >
                             {act.title}
                           </button>
-                          <p className="mt-1 text-[9px] text-zinc-500">
+                          <p className="mt-1 text-[11px] text-zinc-400">
                             {t.planner.productionStatuses[act.productionStatus]}
                           </p>
                         </div>
@@ -213,7 +213,13 @@ export function WeekCalendarView({
                 {coverId ? (
                   <MediaImage mediaId={coverId} alt={selectedActivity.title} className="size-full object-cover" />
                 ) : (
-                  <img src={preview?.remotePreviewUrl} alt={selectedActivity.title} className="size-full object-cover" />
+                  <img
+                    src={preview?.remotePreviewUrl}
+                    alt={selectedActivity.title}
+                    loading="lazy"
+                    decoding="async"
+                    className="size-full object-cover"
+                  />
                 )}
               </div>
             )}

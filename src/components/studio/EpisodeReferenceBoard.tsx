@@ -136,7 +136,7 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
                     <Layers className="h-3 w-3 shrink-0 text-cyan-400" />
                     <span className="truncate">{item.name}</span>
                   </span>
-                  <span className="shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">
+                  <span className="shrink-0 rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
                     {t.vault.typeShortLabels[item.type]}
                   </span>
                 </div>
@@ -194,7 +194,13 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
                       className="h-24 w-full rounded-md border border-zinc-800 object-cover"
                     />
                   ) : remotePreviewUrl ? (
-                    <img src={remotePreviewUrl} alt={shot.title} className="h-24 w-full rounded-md object-cover" />
+                    <img
+                      src={remotePreviewUrl}
+                      alt={shot.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-24 w-full rounded-md object-cover"
+                    />
                   ) : null}
                   <p className="line-clamp-2 text-[11px] leading-relaxed text-zinc-400">
                     {shot.action.trim() || t.studio.noActionYet}

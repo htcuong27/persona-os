@@ -61,8 +61,7 @@ export function isAutomationSubTab(value: string): value is AutomationSubTab {
   return (
     value === 'control' ||
     value === 'approvals' ||
-    value === 'queue' ||
-    value === 'webhooks'
+    value === 'queue'
   );
 }
 
@@ -184,7 +183,7 @@ export function parseLocation(rawPathname: string, rawSearch = ''): ParsedLocati
   }
 
   if (first === 'automation') {
-    if (!second) {
+    if (!second || (second === 'webhooks' && !third)) {
       return { route: { kind: 'automation', subTab: 'control' }, settingsSection, authError };
     }
     if (isAutomationSubTab(second) && !third) {

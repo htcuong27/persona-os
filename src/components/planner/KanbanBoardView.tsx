@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Clapperboard, GripVertical, Pencil, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clapperboard, GripVertical, Pencil, Plus } from 'lucide-react';
 import { PRODUCTION_STATUSES, STORY_ARC_COLOR_STYLES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Activity, ProductionStatus, StoryArc } from '../../types/models';
@@ -164,18 +164,48 @@ export function KanbanBoardView({
                         </div>
                       </div>
 
-                      <h4 className="mt-1.5 text-xs font-semibold text-zinc-100">{act.title}</h4>
+                      <h4 className="mt-1.5 break-words text-xs font-semibold text-zinc-100">{act.title}</h4>
 
                       {arc && arcStyle && (
                         <span
-                          className={`mt-1.5 inline-block rounded border px-1.5 py-0.5 text-[9px] font-medium ${arcStyle.badge}`}
+                          className={`mt-1.5 inline-block rounded border px-1.5 py-0.5 text-[11px] font-medium ${arcStyle.badge}`}
                         >
                           {arc.title}
                         </span>
                       )}
 
-                      <div className="mt-2 flex items-center justify-between font-mono-code text-[10px] text-zinc-500">
-                        <span>{t.planner.shotSummary(act.shots.length, formatDuration(getActivityDurationSec(act)))}</span>
+                      <div className="mt-2 flex items-center justify-between gap-2 font-mono-code text-[11px] text-zinc-400">
+                        <span className="truncate">
+                          {t.planner.shotSummary(act.shots.length, formatDuration(getActivityDurationSec(act)))}
+                        </span>
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <IconButton
+                            aria-label={t.planner.productionStatuses[PRODUCTION_STATUSES[Math.max(0, PRODUCTION_STATUSES.indexOf(status) - 1)]]}
+                            title={t.planner.productionStatuses[PRODUCTION_STATUSES[Math.max(0, PRODUCTION_STATUSES.indexOf(status) - 1)]]}
+                            variant="ghost"
+                            size="xs"
+                            disabled={PRODUCTION_STATUSES.indexOf(status) === 0}
+                            onClick={() => {
+                              const idx = PRODUCTION_STATUSES.indexOf(status);
+                              if (idx > 0) onChangeStatus(act.id, PRODUCTION_STATUSES[idx - 1]);
+                            }}
+                            icon={<ChevronLeft className="h-3 w-3" />}
+                          />
+                          <IconButton
+                            aria-label={t.planner.productionStatuses[PRODUCTION_STATUSES[Math.min(PRODUCTION_STATUSES.length - 1, PRODUCTION_STATUSES.indexOf(status) + 1)]]}
+                            title={t.planner.productionStatuses[PRODUCTION_STATUSES[Math.min(PRODUCTION_STATUSES.length - 1, PRODUCTION_STATUSES.indexOf(status) + 1)]]}
+                            variant="ghost"
+                            size="xs"
+                            disabled={PRODUCTION_STATUSES.indexOf(status) === PRODUCTION_STATUSES.length - 1}
+                            onClick={() => {
+                              const idx = PRODUCTION_STATUSES.indexOf(status);
+                              if (idx < PRODUCTION_STATUSES.length - 1) {
+                                onChangeStatus(act.id, PRODUCTION_STATUSES[idx + 1]);
+                              }
+                            }}
+                            icon={<ChevronRight className="h-3 w-3" />}
+                          />
+                        </div>
                       </div>
                     </article>
                   );

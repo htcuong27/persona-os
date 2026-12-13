@@ -32,7 +32,9 @@ export function RuntimeDiagnosticsPanel({ config }: RuntimeDiagnosticsPanelProps
   const activities = usePersonaStore((s) => s.activities);
   const approvalGates = usePersonaStore((s) => s.approvalGates);
   const automationJobs = usePersonaStore((s) => s.automationJobs);
-  const lastAutopilotSummary = usePersonaStore((s) => s.lastAutopilotSummary);
+  const lastAutopilotSummary = usePersonaStore((s) =>
+    s.lastAutopilotSummary?.personaId === config.personaId ? s.lastAutopilotSummary : null,
+  );
   const openSettingsModal = usePersonaStore((s) => s.openSettingsModal);
   const setAutomationSubTab = usePersonaStore((s) => s.setAutomationSubTab);
   const setActiveTab = usePersonaStore((s) => s.setActiveTab);

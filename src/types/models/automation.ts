@@ -194,6 +194,7 @@ export interface VisionDescribeResult {
 
 /** Tóm tắt kết quả thực tế sau mỗi lần chạy Autopilot Cycle */
 export interface AutopilotCycleSummary {
+  personaId: string;
   ranAt: number;
   plannedEpisodes: number;
   ingestedLocalFiles: number;

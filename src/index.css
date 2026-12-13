@@ -7,7 +7,7 @@
   --color-zinc-900: #fff;
   --color-zinc-800: #e5ded5;
   --color-zinc-700: #c9bfb2;
-  --color-zinc-600: #806f61;
+  --color-zinc-600: #726154;
   --color-zinc-500: #75695e;
   --color-zinc-400: #71675e;
   --color-zinc-300: #53493f;
@@ -75,10 +75,15 @@
 }
 
 @layer base {
-  h1 { font-family: Georgia, "Times New Roman", serif; }
-}
+  html {
+    scroll-padding-top: 4.5rem;
+  }
 
-@layer base {
+  html:has(.workspace-shell) {
+    overflow: hidden;
+    overscroll-behavior-y: none;
+  }
+
   html,
   body,
   #root {
@@ -88,6 +93,7 @@
     background-color: var(--color-zinc-950);
     color: var(--color-zinc-100);
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
   * {
@@ -114,13 +120,36 @@
   }
 }
 
+.font-display {
+  font-family: Georgia, "Times New Roman", serif;
+}
+
 .font-mono-code {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 @layer base {
-  button:enabled, summary { cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--color-cyan-400); outline-offset: 2px; }
+  button:enabled,
+  a[href],
+  summary {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  a[href] {
+    text-underline-offset: 3px;
+  }
+
+  input,
+  textarea {
+    caret-color: var(--color-cyan-400);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cyan-400);
+    outline-offset: 2px;
+  }
 }
 
 /* ==========================================================================
@@ -142,6 +171,23 @@
   dialog.ui-dialog[open],
   dialog.ui-drawer[open] {
     display: flex;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @starting-style {
+    dialog.ui-dialog[open] {
+      opacity: 0;
+      transform: translateY(6px) scale(0.985);
+    }
+
+    dialog.ui-drawer[open] {
+      opacity: 0;
+      transform: translateX(16px);
+    }
   }
 
   dialog.ui-dialog:modal,
@@ -150,17 +196,19 @@
   }
 
   dialog.ui-dialog::backdrop {
-    background: rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(2px);
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(3px);
     overflow: hidden;
     overscroll-behavior: contain;
+    transition: opacity 180ms ease-out;
   }
 
   dialog.ui-drawer::backdrop {
-    background: rgba(0, 0, 0, 0.65);
-    backdrop-filter: blur(1px);
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(2px);
     overflow: hidden;
     overscroll-behavior: contain;
+    transition: opacity 180ms ease-out;
   }
 
   .ui-popover-reset[popover] {
@@ -206,7 +254,7 @@
   .workspace-shell {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-rows: 66px minmax(0, 1fr);
+    grid-template-rows: 58px minmax(0, 1fr);
   }
   .workspace-shell > header { display: contents; }
   .workspace-shell > header > div {
@@ -215,6 +263,34 @@
     border-bottom: 1px solid var(--color-zinc-800);
   }
   .workspace-shell > header > div:last-child { grid-column: 3; grid-row: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  dialog.ui-dialog[open],
+  dialog.ui-drawer[open],
+  dialog.ui-dialog::backdrop,
+  dialog.ui-drawer::backdrop {
+    transition: none;
+    transform: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+
+  .animate-pulse {
+    animation: none !important;
+  }
+
+  .animate-spin {
+    animation-duration: 2.4s !important;
+  }
 }
 
 @media print {

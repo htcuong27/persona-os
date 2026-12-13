@@ -8,10 +8,15 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom'],
-          'vendor-state-db': ['zustand', 'dexie'],
-          'vendor-icons': ['lucide-react'],
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('/lucide-react/')) return 'vendor-icons';
+            if (id.includes('/@xyflow/')) return 'vendor-xyflow';
+            if (id.includes('/dexie/')) return 'vendor-dexie';
+            return 'vendor-react';
+          }
+          if (id.includes('/src/i18n/')) return 'app-i18n';
+          return undefined;
         },
       },
     },
