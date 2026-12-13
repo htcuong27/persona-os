@@ -5,11 +5,30 @@ import type {
   CopilotSettings,
 } from '../../types/models';
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
-export const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
 export const DEFAULT_GROQ_BASE_URL = 'https://api.groq.com/openai/v1';
 export const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
 export const DEFAULT_OPENAI_BASE_URL = 'https://api.openai.com/v1';
+
+const LEGACY_MODEL_MIGRATIONS: Record<CopilotRemoteProvider, Readonly<Record<string, string>>> = {
+  gemini: {
+    'gemini-2.5-flash': DEFAULT_GEMINI_MODEL,
+  },
+  groq: {
+    'llama-3.3-70b-versatile': DEFAULT_GROQ_MODEL,
+  },
+  'openai-compatible': {},
+};
+
+export function migrateLegacyCopilotModel(
+  provider: CopilotRemoteProvider,
+  model: string,
+): string {
+  const trimmed = model.trim();
+  if (!trimmed) return model;
+  return LEGACY_MODEL_MIGRATIONS[provider][trimmed] ?? model;
+}
 
 export function isRemoteCopilotProvider(
   provider: CopilotProvider,
@@ -85,17 +104,21 @@ export function normalizeCopilotSettings(
   const groqRaw = getProviderCredentials(settings, 'groq');
   const openaiRaw = getProviderCredentials(settings, 'openai-compatible');
 
+  const geminiModelRaw = migrateLegacyCopilotModel('gemini', geminiRaw.model);
+  const groqModelRaw = migrateLegacyCopilotModel('groq', groqRaw.model);
+  const openaiModelRaw = migrateLegacyCopilotModel('openai-compatible', openaiRaw.model);
+
   const gemini: CopilotProviderCredentials = {
     apiKey: clean(geminiRaw.apiKey),
-    model: clean(geminiRaw.model) || (shouldTrim ? DEFAULT_GEMINI_MODEL : geminiRaw.model),
+    model: clean(geminiModelRaw) || (shouldTrim ? DEFAULT_GEMINI_MODEL : geminiModelRaw),
   };
   const groq: CopilotProviderCredentials = {
     apiKey: clean(groqRaw.apiKey),
-    model: clean(groqRaw.model) || (shouldTrim ? DEFAULT_GROQ_MODEL : groqRaw.model),
+    model: clean(groqModelRaw) || (shouldTrim ? DEFAULT_GROQ_MODEL : groqModelRaw),
   };
   const openai: CopilotProviderCredentials = {
     apiKey: clean(openaiRaw.apiKey),
-    model: clean(openaiRaw.model) || (shouldTrim ? DEFAULT_OPENAI_MODEL : openaiRaw.model),
+    model: clean(openaiModelRaw) || (shouldTrim ? DEFAULT_OPENAI_MODEL : openaiModelRaw),
     baseUrl:
       clean(openaiRaw.baseUrl ?? '') ||
       (shouldTrim ? DEFAULT_OPENAI_BASE_URL : (openaiRaw.baseUrl ?? '')),
@@ -133,6 +156,14 @@ export function normalizeCopilotSettings(
       baseUrl: openai.baseUrl,
       providerConfigs,
     };
+  }
+
+  if (settings.provider === 'qwen35-local') {
+    return { provider: 'qwen35-local', apiKey: '', model: 'qwen3.5:4b', providerConfigs };
+  }
+
+  if (settings.provider === 'qwen4-local') {
+    return { provider: 'qwen4-local', apiKey: '', model: 'qwen4:35b-a3b', providerConfigs };
   }
 
   return {
@@ -180,6 +211,14 @@ export function switchCopilotProvider(
       baseUrl: providerConfigs['openai-compatible'].baseUrl,
       providerConfigs,
     };
+  }
+
+  if (nextProvider === 'qwen35-local') {
+    return { provider: 'qwen35-local', apiKey: '', model: 'qwen3.5:4b', providerConfigs };
+  }
+
+  if (nextProvider === 'qwen4-local') {
+    return { provider: 'qwen4-local', apiKey: '', model: 'qwen4:35b-a3b', providerConfigs };
   }
 
   return {

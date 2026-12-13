@@ -1,9 +1,12 @@
+import { useActivityFocus } from '../../hooks/useActivityFocus';
+import { channelIssue, localSchedule } from '../../utils/publishing';
 import { useMemo, useState } from 'react';
 import {
   BarChart3,
   Clapperboard,
   ExternalLink,
   FileText,
+  RefreshCw,
   Share2,
   Sparkles,
   Table2,
@@ -13,6 +16,8 @@ import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { ChannelPublishStatus, SocialPlatform } from '../../types/models';
 import { formatCompactNumber } from '../../utils/format';
+import { MediaImage } from '../common/MediaImage';
+import { resolveShotPreview } from '../storyboard/shotDisplay';
 import { Button, EmptyState, IconButton, SegmentedControl } from '../ui';
 import { ChannelContentPackDrawer } from './ChannelContentPackDrawer';
 import { PerformanceInsightsView } from './PerformanceInsightsView';
@@ -45,6 +50,7 @@ export function PublishingMatrixView() {
   const openActivityInStudio = usePersonaStore((s) => s.openActivityInStudio);
   const updateChannelPublish = usePersonaStore((s) => s.updateChannelPublish);
   const autoAdaptActivityChannels = usePersonaStore((s) => s.autoAdaptActivityChannels);
+  useActivityFocus();
   const { t } = useTranslation();
 
   const [subTab, setSubTab] = useState<'matrix' | 'insights'>('matrix');
@@ -68,36 +74,17 @@ export function PublishingMatrixView() {
     );
   }, [activities, pendingOnly]);
 
-  const pendingByPlatform = useMemo(() => {
-    const counts: Record<SocialPlatform, number> = {
-      tiktok: 0,
-      instagram: 0,
-      youtube: 0,
-      facebook: 0,
-    };
-    for (const act of activities) {
-      for (const platform of SOCIAL_PLATFORMS) {
-        if (act.publishing[platform].status === 'pending') {
-          counts[platform] += 1;
-        }
-      }
-    }
-    return counts;
-  }, [activities]);
-
   const activeDrawerActivity = selectedCell
     ? activities.find((a) => a.id === selectedCell.activityId)
     : undefined;
-
   return (
-    <main className="flex-1 overflow-y-auto bg-zinc-950 p-5">
+    <main className="min-w-0 flex-1 overflow-y-auto bg-zinc-950 p-4 sm:p-6">
       <div className="mx-auto max-w-6xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-4">
           <div>
-            <h1 className="text-sm font-semibold tracking-tight text-zinc-100">
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-100">
               {t.publishing.heading}
             </h1>
-            <p className="mt-0.5 text-xs text-zinc-500">{t.publishing.subtitle}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -135,7 +122,7 @@ export function PublishingMatrixView() {
                   onClick={() => setPendingOnly(true)}
                   className={
                     pendingOnly
-                      ? 'bg-amber-600 text-white hover:bg-amber-500 hover:text-white'
+                      ? 'bg-amber-600 text-white hover:bg-amber-700 hover:text-white'
                       : ''
                   }
                 >
@@ -154,28 +141,6 @@ export function PublishingMatrixView() {
           />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {SOCIAL_PLATFORMS.map((platform) => (
-                <div
-                  key={platform}
-                  className="flex items-center justify-between rounded-lg border border-zinc-800/90 bg-zinc-900/50 px-3.5 py-2.5"
-                >
-                  <span className="text-xs font-medium text-zinc-200">
-                    {t.publishing.platforms[platform]}
-                  </span>
-                  <span
-                    className={`rounded px-2 py-0.5 font-mono-code text-[11px] font-semibold ${
-                      pendingByPlatform[platform] > 0
-                        ? 'bg-amber-500/15 text-amber-300'
-                        : 'bg-emerald-500/15 text-emerald-300'
-                    }`}
-                  >
-                    {pendingByPlatform[platform]} {t.publishing.statuses.pending}
-                  </span>
-                </div>
-              ))}
-            </div>
-
             {sortedActivities.length === 0 ? (
               <EmptyState
                 icon={<Share2 className="h-7 w-7 text-zinc-600" />}
@@ -185,39 +150,52 @@ export function PublishingMatrixView() {
               />
             ) : (
               <div className="overflow-x-auto rounded-lg border border-zinc-800/90 bg-zinc-900/40">
-                <table className="w-full min-w-[820px] border-collapse text-left">
-                  <thead>
+                <table className="w-full max-xl:block xl:table-fixed border-collapse text-left">
+                  <thead className="max-xl:hidden">
                     <tr className="border-b border-zinc-800 bg-zinc-900/80 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
                       <th className="px-4 py-3">{t.publishing.columnActivity}</th>
-                      <th className="w-36 px-3 py-3">{t.publishing.columnStatus}</th>
+                      <th className="w-24 px-3 py-3">{t.publishing.columnStatus}</th>
                       {SOCIAL_PLATFORMS.map((platform) => (
-                        <th key={platform} className="w-40 px-3 py-3">
+                        <th key={platform} className="w-36 px-3 py-3">
                           {t.publishing.platforms[platform]}
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-zinc-800/70">
+                  <tbody className="max-xl:block divide-y divide-zinc-800/70">
                     {sortedActivities.map((activity) => {
+                      const cover = activity.shots[0] && resolveShotPreview(activity.shots[0]);
                       const arc = activity.storyArcId
                         ? arcMap.get(activity.storyArcId)
                         : undefined;
                       const arcStyle = arc ? STORY_ARC_COLOR_STYLES[arc.color] : null;
 
                       return (
-                        <tr key={activity.id} className="hover:bg-zinc-900/60">
-                          <td className="px-4 py-3">
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
+                        <tr id={'activity-' + activity.id} key={activity.id} className="hover:bg-zinc-900/60 max-xl:grid max-xl:grid-cols-2 max-xl:gap-2 max-xl:p-3 sm:max-xl:grid-cols-4">
+                          <td className="max-xl:col-span-full xl:px-4 xl:py-3">
+                            <div className="flex items-start gap-2">
+                              {(cover?.previewMediaId || cover?.remotePreviewUrl) && (
+                                <div className="h-16 w-12 shrink-0 overflow-hidden rounded-md">
+                                  {cover.previewMediaId ? (
+                                    <MediaImage mediaId={cover.previewMediaId} alt="" className="size-full object-cover" />
+                                  ) : (
+                                    <img src={cover.remotePreviewUrl} alt="" className="size-full object-cover" />
+                                  )}
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
                                 <p className="font-mono-code text-[10px] text-zinc-500">
                                   {activity.date} · {activity.timeSlot}
                                 </p>
-                                <p className="mt-0.5 truncate text-xs font-semibold text-zinc-100">
+                                <p className="mt-0.5 break-words text-sm font-semibold text-zinc-100">
                                   {activity.title}
+                                </p>
+                                <p className="mt-1 max-w-44 truncate text-[10px] text-zinc-400" title={activity.outputVideo?.fileName}>
+                                  {activity.outputVideo?.fileName ?? t.studio.noOutput}
                                 </p>
                                 {arc && arcStyle && (
                                   <span
-                                    className={`mt-1 inline-block rounded border px-1.5 py-0.5 text-[9px] font-medium ${arcStyle.badge}`}
+                                    className={`mt-1 inline-block max-w-full truncate rounded border px-1.5 py-0.5 text-[9px] font-medium ${arcStyle.badge}`}
                                   >
                                     {arc.title}
                                   </span>
@@ -254,7 +232,7 @@ export function PublishingMatrixView() {
                             </div>
                           </td>
 
-                          <td className="px-3 py-3">
+                          <td className="max-xl:col-span-full xl:px-3 xl:py-3">
                             <span
                               className={`inline-block rounded px-2 py-0.5 text-[10px] font-medium ${
                                 activity.productionStatus === 'ready'
@@ -277,61 +255,59 @@ export function PublishingMatrixView() {
                             );
 
                             return (
-                              <td key={platform} className="px-2.5 py-2.5">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setSelectedCell({ activityId: activity.id, platform })
-                                  }
-                                  className={`flex w-full flex-col items-start rounded-md border px-2.5 py-1.5 text-left transition-colors ${CELL_STATUS_STYLES[entry.status]}`}
-                                >
-                                  <div className="flex w-full items-center justify-between gap-1">
-                                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium">
-                                      <span
-                                        role="button"
-                                        tabIndex={0}
-                                        title={t.publishing.cycleStatusTooltip}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          void updateChannelPublish(activity.id, platform, {
-                                            status: NEXT_CYCLE_STATUS[entry.status],
-                                          });
-                                        }}
-                                        onKeyDown={(e) => {
-                                          if (e.key === 'Enter' || e.key === ' ') {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            void updateChannelPublish(activity.id, platform, {
-                                              status: NEXT_CYCLE_STATUS[entry.status],
-                                            });
-                                          }
-                                        }}
-                                        className={`h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-zinc-950/60 transition-transform hover:scale-125 ${STATUS_DOT_CLASSES[entry.status]}`}
-                                      />
-                                      {t.publishing.statuses[entry.status]}
+                              <td key={platform} className="min-w-0 xl:px-1 xl:py-3">
+                                <div className="flex items-center gap-0.5">
+                                  <button
+                                    type="button"
+                                    aria-label={`${t.publishing.platforms[platform]} · ${activity.title} · ${entry.delivery ? t.publishing[entry.delivery] : t.publishing.statuses[entry.status]}`}
+                                    onClick={() =>
+                                      setSelectedCell({ activityId: activity.id, platform })
+                                    }
+                                    className={`flex min-w-0 flex-1 flex-col items-start rounded-md border px-2 py-1.5 text-left transition-colors ${CELL_STATUS_STYLES[entry.status]}`}
+                                  >
+                                    <span className="text-xs font-semibold text-zinc-100 xl:hidden">
+                                      {t.publishing.platforms[platform]}
                                     </span>
-                                    <div className="flex items-center gap-1 opacity-75">
-                                      {hasPack && <FileText className="h-3 w-3" />}
-                                      {entry.postUrl && <ExternalLink className="h-3 w-3" />}
+                                    <div className="flex w-full flex-wrap items-center justify-between gap-1">
+                                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium">
+                                        <span className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT_CLASSES[entry.status]}`} />
+                                        {entry.delivery ? t.publishing[entry.delivery] : t.publishing.statuses[entry.status]}
+                                      </span>
+                                      <div className="flex items-center gap-1 opacity-75">
+                                        {hasPack && <FileText className="h-3 w-3" />}
+                                        {entry.postUrl && <ExternalLink className="h-3 w-3" />}
+                                      </div>
                                     </div>
-                                  </div>
 
-                                  {hasMetrics && perf && (
-                                    <span className="mt-0.5 truncate font-mono-code text-[9px] opacity-90">
-                                      {perf.views ? `${formatCompactNumber(perf.views)} views` : ''}
-                                      {perf.views && perf.affiliateOrders ? ' · ' : ''}
-                                      {perf.affiliateOrders ? `${perf.affiliateOrders} ord` : ''}
-                                    </span>
-                                  )}
-
-                                  {!hasMetrics &&
-                                    entry.scheduledAt &&
-                                    entry.status === 'scheduled' && (
-                                      <span className="mt-0.5 truncate font-mono-code text-[9px] opacity-80">
-                                        {entry.scheduledAt.replace('T', ' ')}
+                                    {hasMetrics && perf && (
+                                      <span className="mt-0.5 max-w-full break-words font-mono-code text-[10px] opacity-90">
+                                        {perf.views ? `${formatCompactNumber(perf.views)} ${t.publishing.perfViews}` : ''}
+                                        {perf.views && perf.affiliateOrders ? ' · ' : ''}
+                                        {perf.affiliateOrders ? `${perf.affiliateOrders} ${t.publishing.perfOrders}` : ''}
                                       </span>
                                     )}
-                                </button>
+
+                                    {(channelIssue(entry, activity.outputVideo) || (activity.productionStatus === 'ready' && !activity.outputVideo)) &&
+                                      <span className="text-xs text-amber-300">{t.publishing.invalidData}</span>}
+                                    {!hasMetrics &&
+                                      entry.scheduledAt &&
+                                      entry.status === 'scheduled' && (
+                                        <span className="mt-0.5 max-w-full break-words font-mono-code text-[10px] opacity-80">
+                                          {localSchedule(entry.scheduledAt).replace('T', ' ')}
+                                        </span>
+                                      )}
+                                  </button>
+                                  <IconButton
+                                    variant="ghost"
+                                    size="xs"
+                                    aria-label={t.publishing.cycleStatusTooltip}
+                                    title={t.publishing.cycleStatusTooltip}
+                                    onClick={() => void updateChannelPublish(activity.id, platform, {
+                                      status: NEXT_CYCLE_STATUS[entry.status],
+                                    })}
+                                    icon={<RefreshCw className="h-3 w-3" />}
+                                  />
+                                </div>
                               </td>
                             );
                           })}

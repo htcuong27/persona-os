@@ -2,7 +2,7 @@ import type { PlannerTranslations } from '../types/planner';
 
 export const EN_PLANNER: PlannerTranslations = {
   planner: {
-    heading: 'Life Planner',
+    heading: 'Content planner',
     subtitle:
       'Plan across Day, Week, and Month calendars, drag-and-drop Kanban production status, and apply weekly Routine Templates.',
     viewModes: {
@@ -24,10 +24,9 @@ export const EN_PLANNER: PlannerTranslations = {
     prevDay: 'Previous',
     nextDay: 'Next',
     addActivity: 'Add Activity',
-    emptyDayTitle: 'No activities scheduled for this day',
-    emptyDayDescription:
-      'Add an activity by time slot (e.g. 07:30, 12:30, 19:00), attach Outfit/Location/Prop, then open Studio.',
-    continuityRecallHeading: 'Recent Continuity Notes (carry into next episode)',
+    emptyDayTitle: 'What would you like to film on this day?',
+    emptyDayDescription: 'Type an idea or edit an example. Studio uses this idea for the first scene. You can edit it before viewing the prompt.',
+    continuityRecallHeading: 'Recent notes',
     continuityRecallEmpty: 'No continuity notes recorded from previous activities yet.',
     fromDateLabel: (date, title) => `${date} · ${title}`,
     productionStatusLabel: 'Production Status',
@@ -40,7 +39,7 @@ export const EN_PLANNER: PlannerTranslations = {
     },
     attachedVaultLabel: 'Attached References',
     noAttachedVault: 'No Outfit / Location / Prop attached',
-    continuityNoteLabel: 'Continuity Note for Next Episode',
+    continuityNoteLabel: 'Note for next episode',
     continuityNotePlaceholder:
       'e.g. Bought a new matte espresso maker on Day 12. Next episode tests brewing at home...',
     openStudio: 'Open Studio',
@@ -81,7 +80,13 @@ export const EN_PLANNER: PlannerTranslations = {
     deleteRoutineTitle: 'Delete Routine Template?',
     deleteRoutineDescription: (title) =>
       `Delete routine template "${title}"? Previously generated activities will remain.`,
-    quickAddPlaceholder: '+ Quick-add activity for this day (type title & press Enter)...',
+    qwenScript: 'Qwen · Draft 4 shots',
+    qwenFailed: 'Qwen could not draft four shots. Check Ollama, retry or save and open Studio.',
+    quickAddPlaceholder: 'New activity title',
+    saveOpen: 'Save and open Studio',
+    saveOnly: 'Save to calendar',
+    ideaLabel: 'Video idea',
+    ideas: ['Morning coffee routine', 'A day at work', 'Unboxing a new product'],
     quickAddButton: 'Quick Add',
     kanbanQuickAddPlaceholder: '+ Quick add (Enter)...',
   },

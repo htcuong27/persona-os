@@ -142,6 +142,8 @@ export const WORKFLOW_STAGES: readonly WorkflowStage[] = ['script', 'gen-ai', 'p
 
 export const COPILOT_PROVIDERS: readonly CopilotProvider[] = [
   'offline-heuristic',
+  'qwen35-local',
+  'qwen4-local',
   'gemini',
   'groq',
   'openai-compatible',
@@ -186,15 +188,15 @@ export const WORKFLOW_STAGE_STYLES: Record<
 export const DEFAULT_COPILOT_SETTINGS: CopilotSettings = {
   provider: 'offline-heuristic',
   apiKey: '',
-  model: 'gemini-2.5-flash',
+  model: 'gemini-3.5-flash-lite',
   providerConfigs: {
     gemini: {
       apiKey: '',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.5-flash-lite',
     },
     groq: {
       apiKey: '',
-      model: 'llama-3.3-70b-versatile',
+      model: 'openai/gpt-oss-120b',
     },
     'openai-compatible': {
       apiKey: '',

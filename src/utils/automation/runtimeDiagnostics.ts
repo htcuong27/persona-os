@@ -14,11 +14,13 @@ import type {
 export interface RuntimeHealthSnapshot {
   ok: boolean;
   runtime?: string;
+  qwen35?: RuntimeHealthSnapshot['qwen4'];
+  qwen4?: 'available' | 'memory' | 'offline' | 'missing';
   copilotSecrets?: { gemini?: boolean; groq?: boolean; openai?: boolean };
   automationSecrets?: { fal?: boolean; replicate?: boolean; webhookSigning?: boolean };
 }
 
-export type DiagnosticCheckStatus = 'ready' | 'simulated' | 'blocked';
+export type DiagnosticCheckStatus = 'manual' | 'ready' | 'simulated' | 'blocked';
 
 export type DiagnosticActionTarget = 'ai-keys' | 'webhooks' | 'approvals' | 'queue' | 'studio-board';
 
@@ -29,6 +31,7 @@ export interface RuntimeCheckResult {
     | 'backendLocalDev'
     | 'backendCloudflare'
     | 'backendOffline'
+    | 'qwen4'
     | 'copilotHeuristic'
     | 'copilotMissingKey'
     | 'copilotReady'
@@ -64,6 +67,10 @@ export function parseRuntimeHealthPayload(raw: unknown): RuntimeHealthSnapshot |
   const auto = isRecord(raw.automationSecrets) ? raw.automationSecrets : undefined;
   return {
     ok: true,
+    qwen35: raw.qwen35 === 'available' || raw.qwen35 === 'memory' || raw.qwen35 === 'missing' ||
+      raw.qwen35 === 'offline' ? raw.qwen35 : undefined,
+    qwen4: raw.qwen4 === 'available' || raw.qwen4 === 'memory' || raw.qwen4 === 'missing' ||
+      raw.qwen4 === 'offline' ? raw.qwen4 : undefined,
     runtime: typeof raw.runtime === 'string' ? raw.runtime : undefined,
     copilotSecrets: copilot
       ? {
@@ -100,7 +107,7 @@ function evaluateRenderCheck(
   webhookBridge: WebhookBridgeConfig | null,
 ): RuntimeCheckResult {
   if (provider === 'mock-render') {
-    return { id, status: 'simulated', detailKey: 'renderMock', provider };
+    return { id, status: 'manual', detailKey: 'renderMock', provider };
   }
   if (provider === 'local-folder-watch') {
     return { id, status: 'simulated', detailKey: 'renderLocalWatch', provider };
@@ -179,7 +186,14 @@ export function evaluateRuntimeChecks(params: {
     : { id: 'backend', status: 'blocked', detailKey: 'backendOffline' };
 
   let copilot: RuntimeCheckResult;
-  if (copilotSettings.provider === 'offline-heuristic') {
+  if (copilotSettings.provider === 'qwen4-local' || copilotSettings.provider === 'qwen35-local') {
+    const key = copilotSettings.provider === 'qwen35-local' ? 'qwen35' : 'qwen4';
+    copilot = {
+      id: 'copilot', detailKey: 'qwen4',
+      status: health?.[key] === 'available' ? 'ready' : 'blocked',
+      actionTarget: 'ai-keys',
+    };
+  } else if (copilotSettings.provider === 'offline-heuristic') {
     copilot = {
       id: 'copilot',
       status: 'simulated',
@@ -223,9 +237,9 @@ export function evaluateRuntimeChecks(params: {
       }
     : {
         id: 'publish',
-        status: 'blocked',
+        status: config.autoDispatchWebhooks ? 'blocked' : 'manual',
         detailKey: 'publishNotConfigured',
-        actionTarget: 'webhooks',
+        actionTarget: config.autoDispatchWebhooks ? 'webhooks' : undefined,
       };
 
   return [

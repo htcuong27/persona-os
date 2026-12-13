@@ -101,7 +101,7 @@ export function MonthCalendarView({
                   className={`rounded px-1 font-mono-code text-[11px] font-semibold ${
                     isToday
                       ? 'bg-cyan-500 font-semibold text-zinc-950'
-                      : 'text-zinc-300 hover:bg-zinc-800 hover:text-white'
+                      : 'text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100'
                   }`}
                 >
                   {Number(date.slice(8))}

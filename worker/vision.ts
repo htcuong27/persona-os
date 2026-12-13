@@ -102,7 +102,9 @@ export async function handleVision(request: Request, env: Env): Promise<Response
     }
 
     const model = isGroq
-      ? clientModel && clientModel !== 'llama-3.3-70b-versatile'
+      ? clientModel &&
+        clientModel !== 'openai/gpt-oss-120b' &&
+        clientModel !== 'llama-3.3-70b-versatile'
         ? clientModel
         : 'meta-llama/llama-4-scout-17b-16e-instruct'
       : clientModel || 'gpt-4o-mini';
@@ -161,7 +163,8 @@ export async function handleVision(request: Request, env: Env): Promise<Response
     return jsonResponse({ ok: false, error: 'Missing Gemini API key for Vision.' }, 400);
   }
 
-  const targetModel = clientModel || 'gemini-2.5-flash';
+  const targetModel =
+    !clientModel || clientModel === 'gemini-2.5-flash' ? 'gemini-3.5-flash-lite' : clientModel;
   const upstreamUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent`;
 
   const upstream = await fetchWithTimeout(

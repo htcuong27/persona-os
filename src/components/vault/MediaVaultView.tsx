@@ -19,12 +19,15 @@ import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStor
 import type { VaultItem, VaultItemType } from '../../types/models';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ImageLightbox } from '../common/ImageLightbox';
+import { MediaImage } from '../common/MediaImage';
 import { MemoryAndArcsView } from '../memory/MemoryAndArcsView';
 import { IdentityDnaForm } from '../persona/IdentityDnaForm';
 import {
   Badge,
   Button,
   EmptyState,
+  Input,
+  Modal,
   SegmentedControl,
   type SegmentedOption,
 } from '../ui';
@@ -50,6 +53,8 @@ export function MediaVaultView() {
   const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
 
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<VaultFilter>('all');
   const [viewMode, setViewMode] = useState<VaultViewMode>('gallery');
   const [modalOpen, setModalOpen] = useState(false);
@@ -62,9 +67,11 @@ export function MediaVaultView() {
   const vaultSectionRef = useRef<HTMLElement | null>(null);
 
   const filteredItems = useMemo(() => {
-    if (filter === 'all') return vaultItems;
-    return vaultItems.filter((item) => item.type === filter);
-  }, [vaultItems, filter]);
+    const query = search.trim().toLocaleLowerCase();
+    return vaultItems.filter((item) =>
+      (filter === 'all' || item.type === filter) && item.name.toLocaleLowerCase().includes(query),
+    );
+  }, [vaultItems, filter, search]);
 
   const zoomableItems = useMemo(
     () => filteredItems.filter((item) => Boolean(item.referenceImageId)),
@@ -187,6 +194,8 @@ export function MediaVaultView() {
   if (!persona) return null;
 
   const defaultSheetSet = new Set(persona.defaultCharacterSheetIds);
+  const defaultSheets = vaultItems.filter((item) => defaultSheetSet.has(item.id) && item.referenceImageId);
+  const profileImageId = persona.avatarMediaId ?? defaultSheets[0]?.referenceImageId;
 
   const handleBulkDropFiles = async (e: DragEvent<HTMLElement>) => {
     e.preventDefault();
@@ -198,10 +207,12 @@ export function MediaVaultView() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <div className="flex shrink-0 items-center gap-2 border-b border-zinc-800/80 bg-zinc-900/50 px-5 py-2">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 px-4 py-3 sm:px-6">
+        <h1 className="sr-only">{t.nav.vault.label}</h1>
         <SegmentedControl
           size="sm"
+          className="flex-wrap"
           value={vaultSubTab}
           onChange={setVaultSubTab}
           options={subTabOptions}
@@ -211,8 +222,38 @@ export function MediaVaultView() {
       {vaultSubTab === 'memory' ? (
         <MemoryAndArcsView />
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-          <IdentityDnaForm />
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <section className="mx-4 border-b border-zinc-800 py-4 sm:mx-6">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="size-14 shrink-0 overflow-hidden rounded-lg bg-zinc-950 sm:size-20">
+                <MediaImage
+                  mediaId={profileImageId}
+                  alt={persona.name}
+                  className="size-full object-cover"
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-base font-semibold text-zinc-100">{persona.name}</p>
+                {persona.bio && <p className="line-clamp-2 text-xs text-zinc-400">{persona.bio}</p>}
+              </div>
+              {defaultSheets.filter((item) => item.referenceImageId !== profileImageId).slice(0, 3).map((item) => (
+                <div key={item.id} className="hidden size-20 overflow-hidden rounded-lg lg:block">
+                  <MediaImage mediaId={item.referenceImageId} alt={item.name} className="size-full object-cover" />
+                </div>
+              ))}
+              <Button variant="outline" size="sm" onClick={() => setProfileOpen(true)}>
+                {t.persona.editProfile}
+              </Button>
+            </div>
+          </section>
+          <Modal
+            open={profileOpen}
+            title={t.persona.editProfile}
+            onClose={() => setProfileOpen(false)}
+            bodyClassName="p-0"
+          >
+            {profileOpen && <IdentityDnaForm />}
+          </Modal>
 
           <section
             ref={vaultSectionRef}
@@ -241,7 +282,7 @@ export function MediaVaultView() {
 
             <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-zinc-800/80 px-5 py-3">
               <div className="flex items-center gap-2.5">
-                <h2 className="text-xs font-semibold tracking-wider text-zinc-200 uppercase">
+                <h2 className="text-lg font-semibold text-zinc-100">
                   {t.vault.heading(vaultItems.length)}
                 </h2>
                 {bulkProgress && (
@@ -319,13 +360,21 @@ export function MediaVaultView() {
                   </button>
                 ))}
               </div>
-              <span className="hidden text-[10px] text-zinc-500 xl:inline">
-                {t.vault.pasteHint}
-              </span>
+              <Input
+                type="search"
+                size="sm"
+                aria-label={t.vault.searchAssets}
+                placeholder={t.vault.searchAssets}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full sm:w-48"
+              />
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5">
-              {filteredItems.length === 0 ? (
+            <div className="flex-1 overflow-y-auto p-3 sm:p-5">
+              {filteredItems.length === 0 && search.trim() ? (
+                <p className="py-8 text-center text-sm text-zinc-400">{t.common.noOptions}</p>
+              ) : filteredItems.length === 0 ? (
                 <EmptyState
                   className="bg-zinc-900/30 py-16"
                   icon={<FolderOpen className="h-7 w-7 text-zinc-600" />}
@@ -334,7 +383,7 @@ export function MediaVaultView() {
                   action={
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       <Button
-                        variant="primary"
+                        variant="outline"
                         size="md"
                         onClick={() => setAutoImportOpen(true)}
                         leftIcon={<Sparkles className="h-3.5 w-3.5" />}
@@ -342,7 +391,7 @@ export function MediaVaultView() {
                         {t.vault.autoImportButton}
                       </Button>
                       <Button
-                        variant="outline"
+                        variant="primary"
                         size="md"
                         onClick={() => {
                           setEditingItem(null);
@@ -360,7 +409,7 @@ export function MediaVaultView() {
                 <div
                   className={
                     viewMode === 'gallery'
-                      ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5'
+                      ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-6'
                       : 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3'
                   }
                 >
@@ -386,8 +435,6 @@ export function MediaVaultView() {
 
           <VaultAutoImportModal
             open={autoImportOpen}
-            personaId={persona.id}
-            hintType={filter === 'all' ? undefined : filter}
             onClose={() => setAutoImportOpen(false)}
             onImportFiles={ingestImageFiles}
           />

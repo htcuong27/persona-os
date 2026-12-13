@@ -203,10 +203,11 @@ export function ImageUploader({
           className={`flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-4 py-6 text-center transition-colors ${
             isDragging
               ? 'border-cyan-500 bg-cyan-500/10'
-              : 'border-zinc-700/80 bg-zinc-950/60 hover:border-zinc-600 hover:bg-zinc-900/60'
+              : 'border-amber-400/60 bg-amber-500/5 hover:bg-amber-500/10'
           }`}
         >
-          <Upload className="mb-2 h-5 w-5 text-zinc-500" />
+          <Upload className="mb-2 h-5 w-5 text-amber-300" />
+          <strong className="mb-1 text-xs text-amber-300">{t.imageUploader.addImage}</strong>
           <p className="text-xs font-medium text-zinc-300">{t.imageUploader.dropHint}</p>
           <p className="mt-0.5 text-[11px] text-zinc-500">{t.imageUploader.formatHint}</p>
         </div>

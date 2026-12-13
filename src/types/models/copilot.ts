@@ -1,7 +1,7 @@
 import type { CameraAngle, CameraMotion, LightingStyle, ShotRole } from './enums';
 
-export type CopilotProvider = 'offline-heuristic' | 'gemini' | 'groq' | 'openai-compatible';
-export type CopilotRemoteProvider = Exclude<CopilotProvider, 'offline-heuristic'>;
+export type CopilotProvider = 'offline-heuristic' | 'qwen35-local' | 'qwen4-local' | 'gemini' | 'groq' | 'openai-compatible';
+export type CopilotRemoteProvider = Exclude<CopilotProvider, 'offline-heuristic' | 'qwen35-local' | 'qwen4-local'>;
 
 export interface CopilotProviderCredentials {
   apiKey: string;

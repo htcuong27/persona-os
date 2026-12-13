@@ -170,7 +170,9 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
         const result = await executeSingleJob(ctx, job, controller.signal);
         if (!controller.signal.aborted && get().activePersonaId === personaId) {
           const tr = getTranslations(get().language).automation;
-          if (result.ok) {
+          if (result.waiting) {
+            get().addToast(tr.jobStatuses[get().automationJobs.find((j) => j.id === job.id)?.status ?? 'queued'], 'info');
+          } else if (result.ok) {
             get().addToast(
               tr.toasts.renderShotSaved(shot.order + 1, result.summary ?? 'Done'),
               'success',
@@ -211,12 +213,14 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
       get().addToast(tr.toasts.queuedBatchRender(jobs.length, activity.title), 'info');
       set({ isAutomationRunning: true });
       const controller = createTrackedController();
+      let waiting = false;
       let failedCount = 0;
       let firstError = '';
       try {
         for (const job of jobs) {
           if (controller.signal.aborted || get().activePersonaId !== personaId) break;
           const res = await executeSingleJob(ctx, job, controller.signal);
+          if (res.waiting) waiting = true;
           if (!res.ok) {
             failedCount += 1;
             if (!firstError && res.error) firstError = res.error;
@@ -235,7 +239,7 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
                 },
               },
             );
-          } else {
+          } else if (!waiting) {
             get().addToast(tr.toasts.finishedBatchRender(jobs.length), 'success');
           }
         }
@@ -279,7 +283,7 @@ export const createAutomationSlice: SliceCreator<AutomationSlice> = (set, get) =
       }
     },
 
-    dispatchChannelNow: (activityId, platform) => dispatchChannelPublish(ctx, activityId, platform),
+    dispatchChannelNow: (activityId, platform, retryUnknown) => dispatchChannelPublish(ctx, activityId, platform, retryUnknown),
 
     testWebhookBridgeNow: () => testWebhookBridge(ctx),
 

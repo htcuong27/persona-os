@@ -168,10 +168,13 @@ function buildHeuristicGenesis(conceptPrompt: string): PersonaGenesisBlueprint {
   };
 }
 
-function parseGenesisPayload(rawText: string, fallback: PersonaGenesisBlueprint): PersonaGenesisBlueprint {
+function parseGenesisPayload(
+  rawText: string,
+  fallback: PersonaGenesisBlueprint,
+): { blueprint: PersonaGenesisBlueprint; parsedOk: boolean } {
   try {
     const parsed: unknown = JSON.parse(extractJsonBlock(rawText));
-    if (!isRecord(parsed)) return fallback;
+    if (!isRecord(parsed)) return { blueprint: fallback, parsedOk: false };
 
     const idObj = isRecord(parsed.identity) ? parsed.identity : {};
     const rawVault = Array.isArray(parsed.starterVaultItems) ? parsed.starterVaultItems : [];
@@ -216,37 +219,46 @@ function parseGenesisPayload(rawText: string, fallback: PersonaGenesisBlueprint)
       });
 
     return {
-      name: asString(parsed.name, fallback.name),
-      niche: asString(parsed.niche, fallback.niche),
-      bio: asString(parsed.bio, fallback.bio),
-      identity: {
-        ageRange: asString(idObj.ageRange, fallback.identity.ageRange),
-        faceAndHair: asString(idObj.faceAndHair, fallback.identity.faceAndHair),
-        bodyAndBuild: asString(idObj.bodyAndBuild, fallback.identity.bodyAndBuild),
-        voiceAndPacing: asString(idObj.voiceAndPacing, fallback.identity.voiceAndPacing),
-        personality: asString(idObj.personality, fallback.identity.personality),
-        catchphrases: asString(idObj.catchphrases, fallback.identity.catchphrases),
-        filmingStyle: asString(idObj.filmingStyle, fallback.identity.filmingStyle),
+      blueprint: {
+        name: asString(parsed.name, fallback.name),
+        niche: asString(parsed.niche, fallback.niche),
+        bio: asString(parsed.bio, fallback.bio),
+        identity: {
+          ageRange: asString(idObj.ageRange, fallback.identity.ageRange),
+          faceAndHair: asString(idObj.faceAndHair, fallback.identity.faceAndHair),
+          bodyAndBuild: asString(idObj.bodyAndBuild, fallback.identity.bodyAndBuild),
+          voiceAndPacing: asString(idObj.voiceAndPacing, fallback.identity.voiceAndPacing),
+          personality: asString(idObj.personality, fallback.identity.personality),
+          catchphrases: asString(idObj.catchphrases, fallback.identity.catchphrases),
+          filmingStyle: asString(idObj.filmingStyle, fallback.identity.filmingStyle),
+        },
+        defaultImageCompiler: 'flux',
+        defaultVideoCompiler: 'kling-3.0',
+        starterVaultItems: starterVaultItems.length > 0 ? starterVaultItems : fallback.starterVaultItems,
+        starterStoryArc: {
+          title: asString(arcObj.title, fallback.starterStoryArc.title),
+          description: asString(arcObj.description, fallback.starterStoryArc.description),
+          color: VALID_ARC_COLORS.has(rawColor) ? rawColor : 'indigo',
+        },
+        starterRoutines: starterRoutines.length > 0 ? starterRoutines : fallback.starterRoutines,
       },
-      defaultImageCompiler: 'flux',
-      defaultVideoCompiler: 'kling-3.0',
-      starterVaultItems: starterVaultItems.length > 0 ? starterVaultItems : fallback.starterVaultItems,
-      starterStoryArc: {
-        title: asString(arcObj.title, fallback.starterStoryArc.title),
-        description: asString(arcObj.description, fallback.starterStoryArc.description),
-        color: VALID_ARC_COLORS.has(rawColor) ? rawColor : 'indigo',
-      },
-      starterRoutines: starterRoutines.length > 0 ? starterRoutines : fallback.starterRoutines,
+      parsedOk: true,
     };
   } catch {
-    return fallback;
+    return { blueprint: fallback, parsedOk: false };
   }
+}
+
+export interface PersonaGenesisResult {
+  blueprint: PersonaGenesisBlueprint;
+  usedFallback: boolean;
+  fallbackReason?: string;
 }
 
 export async function generatePersonaGenesisBlueprint(
   conceptPrompt: string,
   settings: CopilotSettings,
-): Promise<{ blueprint: PersonaGenesisBlueprint; usedFallback: boolean }> {
+): Promise<PersonaGenesisResult> {
   const fallback = buildHeuristicGenesis(conceptPrompt);
   if (settings.provider === 'offline-heuristic') {
     return { blueprint: fallback, usedFallback: true };
@@ -260,15 +272,36 @@ export async function generatePersonaGenesisBlueprint(
     '{"name":"string","niche":"string","bio":"string","identity":{"ageRange":"string","faceAndHair":"string","bodyAndBuild":"string","voiceAndPacing":"string","personality":"string","catchphrases":"string","filmingStyle":"string"},"starterVaultItems":[{"type":"character-sheet|wardrobe|location|prop|supporting-cast","name":"string","sheetTag":"front","promptDescription":"English visual description","notes":"string"}],"starterStoryArc":{"title":"string","description":"string","color":"indigo|emerald|amber|rose|sky|violet"},"starterRoutines":[{"title":"string","summary":"string","timeSlot":"HH:mm","weekdays":[1,3,5]}]}',
   ].join('\n');
 
-  const rawText =
-    settings.provider === 'gemini'
-      ? await callGeminiApi(settings, prompt)
-      : settings.provider === 'groq'
-        ? await callGroqApi(settings, prompt)
-        : await callOpenAICompatibleApi(settings, prompt);
+  try {
+    const rawText =
+      settings.provider === 'gemini'
+        ? await callGeminiApi(settings, prompt)
+        : settings.provider === 'groq'
+          ? await callGroqApi(settings, prompt)
+          : await callOpenAICompatibleApi(settings, prompt);
 
-  return {
-    blueprint: parseGenesisPayload(rawText, fallback),
-    usedFallback: false,
-  };
+    const parsed = parseGenesisPayload(rawText, fallback);
+    if (!parsed.parsedOk) {
+      return {
+        blueprint: fallback,
+        usedFallback: true,
+        fallbackReason: 'AI returned invalid JSON blueprint.',
+      };
+    }
+
+    return {
+      blueprint: parsed.blueprint,
+      usedFallback: false,
+    };
+  } catch (err) {
+    const fallbackReason =
+      err instanceof Error && err.message.trim()
+        ? err.message.trim()
+        : 'AI provider request failed.';
+    return {
+      blueprint: fallback,
+      usedFallback: true,
+      fallbackReason,
+    };
+  }
 }

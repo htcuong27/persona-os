@@ -1,3 +1,7 @@
+import { resolveShotPreview } from '../storyboard/shotDisplay';
+import { AddImage } from '../common/AddImage';
+import { ConfirmDialog } from '../common/ConfirmDialog';
+import { locksVideo } from '../../utils/publishing';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Background,
@@ -11,16 +15,16 @@ import {
   type Node,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Film, Image as ImageIcon, Layers, Share2 } from 'lucide-react';
+import { Film, Layers, Share2 } from 'lucide-react';
 import type { LocalMediaFileEntry } from '../../db/localFolderService';
 import { useTranslation } from '../../hooks/useTranslation';
-import { getShotTakes } from '../../store/helpers';
+import { getShotTakes, resolveEffectiveVaultItems } from '../../store/helpers';
 import { usePersonaStore } from '../../store/usePersonaStore';
-import type { Activity, SocialPlatform, VaultItem } from '../../types/models';
+import type { ActivityShot, Activity, Persona, SocialPlatform, VaultItem } from '../../types/models';
 import { formatDuration, formatShotCode } from '../../utils/format';
 import { MediaImage } from '../common/MediaImage';
 import { ChannelContentPackDrawer } from '../publishing/ChannelContentPackDrawer';
-import { Select, type SelectOption } from '../ui';
+import { Button, Select, type SelectOption } from '../ui';
 
 const CHANNELS: readonly SocialPlatform[] = ['tiktok', 'instagram', 'youtube', 'facebook'];
 
@@ -33,6 +37,10 @@ const CHANNEL_LABELS: Record<SocialPlatform, string> = {
 
 interface EpisodeReferenceBoardProps {
   activity: Activity;
+  persona: Persona;
+  onOpenFolder: () => void;
+  onFile: (shot: ActivityShot, file: File) => void;
+  onEditRef: (id: string) => void;
   vaultItems: VaultItem[];
   files: LocalMediaFileEntry[];
   selectedShotId: string | null;
@@ -40,9 +48,9 @@ interface EpisodeReferenceBoardProps {
 
 const NODE_BASE_STYLE = {
   width: 248,
-  background: '#18181b',
-  color: '#f4f4f5',
-  border: '1px solid #3f3f46',
+  background: 'var(--color-zinc-900)',
+  color: 'var(--color-zinc-100)',
+  border: '1px solid var(--color-zinc-700)',
   borderRadius: 12,
   padding: 10,
   fontSize: 12,
@@ -51,22 +59,27 @@ const NODE_BASE_STYLE = {
 
 const SELECTED_SHOT_NODE_STYLE = {
   ...NODE_BASE_STYLE,
-  border: '1px solid #06b6d4',
+  border: '1px solid var(--color-cyan-500)',
   boxShadow: '0 0 0 1px rgba(6, 182, 212, 0.35), 0 10px 28px -8px rgba(6, 182, 212, 0.25)',
 } as const;
 
 const DEFAULT_EDGE_OPTIONS = {
-  style: { stroke: '#06b6d4', strokeWidth: 1.75 },
+  style: { stroke: 'var(--color-cyan-500)', strokeWidth: 1.75 },
   animated: false,
 } as const;
 
 export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
   activity,
+  persona,
+  onOpenFolder,
+  onFile,
+  onEditRef,
   vaultItems,
   files,
   selectedShotId,
 }: EpisodeReferenceBoardProps) {
   const { t } = useTranslation();
+  const focusOutput = usePersonaStore((s) => s.focusOutput);
   const updateActivity = usePersonaStore((s) => s.updateActivity);
   const toggleRef = usePersonaStore((s) => s.toggleShotVaultItem);
   const toggleCharacter = usePersonaStore((s) => s.toggleShotCharacterSheet);
@@ -87,14 +100,20 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
     [t.studio.attachOutput, videoFiles],
   );
 
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
   const handleOutputChange = useCallback(
     (relativePath: string) => {
       const file = videoFiles.find((f) => f.relativePath === relativePath);
+      if (!relativePath && activity.productionStatus === 'ready' &&
+          !Object.values(activity.publishing).some(locksVideo)) {
+        setConfirmRemoval(true);
+        return;
+      }
       void updateActivity(activity.id, {
         outputVideo: file ? { relativePath: file.relativePath, fileName: file.name } : undefined,
       });
     },
-    [videoFiles, updateActivity, activity.id],
+    [videoFiles, updateActivity, activity],
   );
 
   const buildNodes = useCallback(
@@ -128,9 +147,7 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
                     className="h-24 w-full rounded-md border border-zinc-800 object-cover"
                   />
                 ) : (
-                  <div className="flex h-16 w-full items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 text-zinc-700">
-                    <ImageIcon className="h-4 w-4" />
-                  </div>
+                  <AddImage name={item.name} className="h-16" onEdit={() => onEditRef(item.id)} />
                 )}
               </div>
             ),
@@ -140,6 +157,7 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
 
       activity.shots.forEach((shot, i) => {
         const id = `shot-${shot.id}`;
+        const { previewMediaId, remotePreviewUrl } = resolveShotPreview(shot);
         const takes = getShotTakes(shot);
         const hasRender = takes.some(
           (take) => take.mode === 'video' && (take.remoteMediaUrl || take.localMediaRelativePath),
@@ -154,39 +172,46 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
           style: isSelected ? SELECTED_SHOT_NODE_STYLE : NODE_BASE_STYLE,
           data: {
             label: (
-              <button
-                type="button"
-                className="nodrag w-full space-y-2 text-left"
-                onClick={() => selectShot(shot.id)}
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-cyan-300">
-                    {formatShotCode(i)}
-                  </span>
-                  <span className="font-mono-code text-[10px] text-amber-300">
-                    {formatDuration(shot.durationSec)}
-                  </span>
-                </div>
-                <p className="truncate text-xs font-semibold text-zinc-100">{shot.title}</p>
-                {shot.keyframeImageId && (
-                  <MediaImage
-                    mediaId={shot.keyframeImageId}
-                    alt={shot.title}
-                    className="h-24 w-full rounded-md border border-zinc-800 object-cover"
-                  />
-                )}
-                <p className="line-clamp-2 text-[11px] leading-relaxed text-zinc-400">
-                  {shot.action.trim() || t.studio.noActionYet}
-                </p>
-                <span
-                  className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${hasRender
-                      ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30'
-                      : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30'
-                    }`}
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  className="nodrag w-full space-y-2 text-left"
+                  onClick={() => selectShot(shot.id)}
                 >
-                  {hasRender ? t.studio.render : takes.length ? t.studio.preview : t.studio.draft}
-                </span>
-              </button>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-cyan-300">
+                      {formatShotCode(i)}
+                    </span>
+                    <span className="font-mono-code text-[10px] text-amber-300">
+                      {formatDuration(shot.durationSec)}
+                    </span>
+                  </div>
+                  <p className="truncate text-xs font-semibold text-zinc-100">{shot.title}</p>
+                  {previewMediaId ? (
+                    <MediaImage
+                      mediaId={previewMediaId}
+                      alt={shot.title}
+                      className="h-24 w-full rounded-md border border-zinc-800 object-cover"
+                    />
+                  ) : remotePreviewUrl ? (
+                    <img src={remotePreviewUrl} alt={shot.title} className="h-24 w-full rounded-md object-cover" />
+                  ) : null}
+                  <p className="line-clamp-2 text-[11px] leading-relaxed text-zinc-400">
+                    {shot.action.trim() || t.studio.noActionYet}
+                  </p>
+                  <span
+                    className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${hasRender
+                        ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30'
+                        : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30'
+                      }`}
+                  >
+                    {hasRender ? t.studio.render : takes.length ? t.studio.preview : t.studio.draft}
+                  </span>
+                </button>
+                {!previewMediaId && !remotePreviewUrl && (
+                  <AddImage name={shot.title} className="py-1.5" onFile={(file) => onFile(shot, file)} />
+                )}
+              </div>
             ),
           },
         });
@@ -208,7 +233,7 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
               <p className="truncate rounded bg-zinc-950 px-2 py-1 font-mono-code text-[10px] text-zinc-300">
                 {activity.outputVideo?.fileName ?? t.studio.noOutput}
               </p>
-              <Select
+              {videoFiles.length ? <Select
                 size="xs"
                 className="nodrag"
                 menuClassName="nodrag nopan nowheel"
@@ -216,14 +241,18 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
                 value={activity.outputVideo?.relativePath ?? ''}
                 onChange={handleOutputChange}
                 options={videoFileOptions}
-              />
+              /> : (
+                <Button size="xs" variant="outline" className="nodrag" onClick={onOpenFolder}>
+                  {t.localFolder.toolbarButton}
+                </Button>
+              )}
             </div>
           ),
         },
       });
 
       CHANNELS.forEach((channel, i) => {
-        const status = activity.publishing[channel].status;
+        const { status, delivery } = activity.publishing[channel];
         result.push({
           id: channel,
           type: 'output',
@@ -244,7 +273,7 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
                   </strong>
                 </span>
                 <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300">
-                  {status === 'pending' ? t.studio.draft : t.publishing.statuses[status]}
+                  {delivery ? t.publishing[delivery] : t.publishing.statuses[status]}
                 </span>
               </button>
             ),
@@ -254,7 +283,7 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
 
       return result;
     },
-    [activity, vaultItems, videoFileOptions, selectedShotId, t, selectShot, handleOutputChange],
+    [onEditRef, onFile, activity, vaultItems, videoFileOptions, videoFiles.length, selectedShotId, t, selectShot, handleOutputChange, onOpenFolder],
   );
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(
@@ -277,23 +306,15 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
   }, [buildNodes, activity.boardPositions, setNodes]);
 
   const edges = useMemo<Edge[]>(() => {
-    const vaultIdSet = new Set(vaultItems.map((v) => v.id));
     const result: Edge[] = [];
     activity.shots.forEach((shot) => {
-      const ids = new Set([
-        ...activity.attachedVaultItemIds,
-        ...shot.vaultItemIds,
-        ...shot.characterSheetIds,
-      ]);
-      ids.forEach((id) => {
-        if (vaultIdSet.has(id)) {
-          result.push({
-            id: `${id}-${shot.id}`,
-            source: `ref-${id}`,
-            target: `shot-${shot.id}`,
-          });
-        }
-      });
+      for (const { id } of resolveEffectiveVaultItems(persona, activity, shot, vaultItems)) {
+        result.push({
+          id: `${id}-${shot.id}`,
+          source: `ref-${id}`,
+          target: `shot-${shot.id}`,
+        });
+      }
       result.push({
         id: `${shot.id}-output`,
         source: `shot-${shot.id}`,
@@ -308,7 +329,7 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
       });
     });
     return result;
-  }, [activity.attachedVaultItemIds, activity.shots, vaultItems]);
+  }, [activity, persona, vaultItems]);
 
   const handleNodeDragStop = useCallback(
     (_: unknown, draggedNode: Node) => {
@@ -346,7 +367,7 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
         nodes={nodes}
         edges={edges}
         fitView
-        fitViewOptions={{ padding: 0.16 }}
+        fitViewOptions={{ padding: 0.16, nodes: focusOutput ? [{ id: 'output' }] : undefined }}
         minZoom={0.3}
         maxZoom={1.5}
         nodesDraggable
@@ -355,12 +376,18 @@ export const EpisodeReferenceBoard = memo(function EpisodeReferenceBoard({
         onNodeDragStop={handleNodeDragStop}
         onConnect={handleConnect}
         defaultEdgeOptions={DEFAULT_EDGE_OPTIONS}
-        proOptions={{ hideAttribution: true }}
       >
-        <Background variant={BackgroundVariant.Dots} color="#27272a" gap={20} size={1} />
+        <Background variant={BackgroundVariant.Dots} color="var(--color-zinc-800)" gap={20} size={1} />
         <Controls showInteractive={false} />
       </ReactFlow>
 
+      <ConfirmDialog open={confirmRemoval} title={t.studio.output} description={t.publishing.removeOutput}
+        onCancel={() => setConfirmRemoval(false)}
+        onConfirm={() => {
+          setConfirmRemoval(false);
+          void updateActivity(activity.id, { outputVideo: undefined, productionStatus: 'post-production' });
+        }}
+      />
       <ChannelContentPackDrawer
         activity={activity}
         platform={platform}

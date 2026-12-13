@@ -217,7 +217,7 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
             <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
               {t.automation.control.publishTimesHeading}
             </h2>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
               {SOCIAL_PLATFORMS.map((platform) => (
                 <label
                   key={platform}
@@ -237,7 +237,7 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
                         },
                       })
                     }
-                    className="h-6 w-auto border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px]"
+                    className="min-w-0 max-w-32 border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px]"
                   />
                 </label>
               ))}

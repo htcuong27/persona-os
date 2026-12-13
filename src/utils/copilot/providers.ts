@@ -1,5 +1,12 @@
 import type { CopilotRemoteProvider, CopilotSettings } from '../../types/models';
-import { DEFAULT_GROQ_BASE_URL, DEFAULT_GROQ_MODEL } from './settings';
+import { fetchWith429Retry } from './retry';
+import {
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_GROQ_BASE_URL,
+  DEFAULT_GROQ_MODEL,
+  DEFAULT_OPENAI_MODEL,
+  migrateLegacyCopilotModel,
+} from './settings';
 import { isRecord } from './types';
 
 interface ProxyResult {
@@ -25,7 +32,7 @@ async function tryWorkerCopilotProxy(
       body: JSON.stringify({
         provider,
         prompt,
-        model: settings.model.trim(),
+        model: migrateLegacyCopilotModel(provider, settings.model.trim()),
         apiKey: settings.apiKey.trim(),
         baseUrl: settings.baseUrl?.trim() ?? '',
       }),
@@ -74,20 +81,22 @@ export async function callGeminiApi(
   if (!apiKey) {
     throw new Error('Missing Gemini API key.');
   }
-  const model = settings.model.trim() || 'gemini-2.5-flash';
+  const model = migrateLegacyCopilotModel('gemini', settings.model.trim()) || DEFAULT_GEMINI_MODEL;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.7,
-        responseMimeType: 'application/json',
-      },
+  const response = await fetchWith429Retry(() =>
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.7,
+          responseMimeType: 'application/json',
+        },
+      }),
     }),
-  });
+  );
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '');
@@ -122,26 +131,28 @@ export async function callGroqApi(
   if (!apiKey) {
     throw new Error('Missing Groq API key.');
   }
-  const model = settings.model.trim() || DEFAULT_GROQ_MODEL;
+  const model = migrateLegacyCopilotModel('groq', settings.model.trim()) || DEFAULT_GROQ_MODEL;
 
-  const response = await fetch(`${DEFAULT_GROQ_BASE_URL}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.7,
-      messages: [
-        {
-          role: 'system',
-          content: 'You are Persona OS AI Copilot. Always reply with strictly valid JSON.',
-        },
-        { role: 'user', content: prompt },
-      ],
+  const response = await fetchWith429Retry(() =>
+    fetch(`${DEFAULT_GROQ_BASE_URL}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.7,
+        messages: [
+          {
+            role: 'system',
+            content: 'You are Persona OS AI Copilot. Always reply with strictly valid JSON.',
+          },
+          { role: 'user', content: prompt },
+        ],
+      }),
     }),
-  });
+  );
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '');
@@ -163,6 +174,19 @@ export async function callOpenAICompatibleApi(
   settings: CopilotSettings,
   prompt: string,
 ): Promise<string> {
+  if (settings.provider === 'qwen4-local' || settings.provider === 'qwen35-local') {
+    if (typeof window === 'undefined' || !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) {
+      throw new Error('Qwen local: localhost');
+    }
+    const response = await fetch(settings.provider === 'qwen35-local' ? '/api/local-qwen35' : '/api/local-qwen4', {
+      method: 'POST', redirect: 'error', credentials: 'omit',
+      headers: { 'Content-Type': 'application/json', 'X-Shot-Craft': 'local' },
+      body: JSON.stringify({ prompt }),
+    });
+    const data: unknown = await response.json().catch(() => null);
+    if (response.ok && isRecord(data) && typeof data.text === 'string') return data.text;
+    throw new Error('Qwen local: ' + (isRecord(data) && typeof data.error === 'string' ? data.error : 'offline'));
+  }
   const proxyResult = await tryWorkerCopilotProxy('openai-compatible', settings, prompt);
   if (proxyResult.handled && typeof proxyResult.text === 'string') {
     return proxyResult.text;
@@ -173,26 +197,28 @@ export async function callOpenAICompatibleApi(
     throw new Error('Missing OpenAI-compatible API key.');
   }
   const baseUrl = (settings.baseUrl?.trim() || 'https://api.openai.com/v1').replace(/\/+$/, '');
-  const model = settings.model.trim() || 'gpt-4o-mini';
+  const model = settings.model.trim() || DEFAULT_OPENAI_MODEL;
 
-  const response = await fetch(`${baseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.7,
-      messages: [
-        {
-          role: 'system',
-          content: 'You are Persona OS AI Copilot. Always reply with strictly valid JSON.',
-        },
-        { role: 'user', content: prompt },
-      ],
+  const response = await fetchWith429Retry(() =>
+    fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.7,
+        messages: [
+          {
+            role: 'system',
+            content: 'You are Persona OS AI Copilot. Always reply with strictly valid JSON.',
+          },
+          { role: 'user', content: prompt },
+        ],
+      }),
     }),
-  });
+  );
 
   if (!response.ok) {
     const errText = await response.text().catch(() => '');

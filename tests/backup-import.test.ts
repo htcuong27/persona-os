@@ -52,6 +52,7 @@ test('exportImport validator accepts v1..v4, rejects v5, and rejects malformed v
 
 test('exportImport remaps IDs cleanly on valid v4 bundle', async () => {
   const activity = makeActivity({ shots: [makeShot('s1')], productionStatus: 'storyboarding' });
+  activity.publishing.youtube.delivery = 'unknown';
   const validV4: PersonaOSExportPayload = {
     schemaVersion: 4,
     exportedAt: '2026-12-01T00:00:00Z',
@@ -84,6 +85,7 @@ test('exportImport remaps IDs cleanly on valid v4 bundle', async () => {
     media: [],
   };
   const bundle = await preparePersonaImportFromPayload(validV4);
+  assert.equal(bundle.activities[0].publishing.youtube.delivery, 'unknown');
   assert.notEqual(bundle.persona.id, 'p1');
   assert.equal(bundle.automationConfig?.personaId, bundle.persona.id);
   assert.equal(bundle.webhookBridge?.personaId, bundle.persona.id);

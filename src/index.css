@@ -1,9 +1,81 @@
 @import "tailwindcss";
 
-@theme {
-  --color-accent-400: #22d3ee;
-  --color-accent-500: #06b6d4;
-  --color-accent-600: #0891b2;
+/* Keep the existing utility scale shared by the workspace and native dialogs. */
+:root {
+  color-scheme: light;
+  --color-zinc-950: #f8f6f2;
+  --color-zinc-900: #fff;
+  --color-zinc-800: #e5ded5;
+  --color-zinc-700: #c9bfb2;
+  --color-zinc-600: #806f61;
+  --color-zinc-500: #75695e;
+  --color-zinc-400: #71675e;
+  --color-zinc-300: #53493f;
+  --color-zinc-200: #403832;
+  --color-zinc-100: #292524;
+  --color-zinc-50: #211c17;
+  --color-cyan-100: #742e14;
+  --color-cyan-200: #803414;
+  --color-cyan-300: #933e1b;
+  --color-cyan-400: #a74720;
+  --color-cyan-500: #b6532b;
+  --color-cyan-600: #9c431c;
+  --color-cyan-950: #f8e6dc;
+  --stage: #ece6dd;
+  --panel-radius: 14px;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --color-zinc-950: #141414;
+  --color-zinc-900: #202020;
+  --color-zinc-800: #393734;
+  --color-zinc-700: #57534e;
+  --color-zinc-600: #938c81;
+  --color-zinc-500: #a8a195;
+  --color-zinc-400: #bbb5aa;
+  --color-zinc-300: #d4cec4;
+  --color-zinc-200: #e9e4db;
+  --color-zinc-100: #f5f2eb;
+  --color-zinc-50: #fffcf6;
+  --color-cyan-100: #fff1d9;
+  --color-cyan-200: #f6deb5;
+  --color-cyan-300: #edcf9e;
+  --color-cyan-400: #e3c391;
+  --color-cyan-500: #d4b483;
+  --color-cyan-600: #b79768;
+  --color-cyan-950: #392e20;
+  --stage: #090909;
+  --panel-radius: 7px;
+}
+
+:root:not(.dark) {
+  --color-amber-200: #502600;
+  --color-amber-300: #602e04;
+  --color-amber-400: #713908;
+  --color-amber-600: #884200;
+  --color-emerald-200: var(--color-emerald-800);
+  --color-emerald-300: var(--color-emerald-800);
+  --color-emerald-400: var(--color-emerald-800);
+  --color-red-200: var(--color-red-800);
+  --color-red-300: var(--color-red-800);
+  --color-red-400: var(--color-red-800);
+  --color-rose-300: var(--color-rose-800);
+  --color-rose-400: var(--color-rose-800);
+  --color-blue-300: var(--color-blue-800);
+  --color-blue-400: var(--color-blue-800);
+  --color-indigo-300: var(--color-indigo-800);
+  --color-indigo-400: var(--color-indigo-800);
+  --color-sky-200: var(--color-sky-800);
+  --color-sky-300: var(--color-sky-800);
+  --color-sky-400: var(--color-sky-800);
+  --color-violet-300: var(--color-violet-800);
+  --color-violet-400: var(--color-violet-800);
+  --color-pink-300: var(--color-pink-800);
+}
+
+@layer base {
+  h1 { font-family: Georgia, "Times New Roman", serif; }
 }
 
 @layer base {
@@ -13,14 +85,14 @@
     height: 100%;
     margin: 0;
     padding: 0;
-    background-color: #09090b;
-    color: #f4f4f5;
+    background-color: var(--color-zinc-950);
+    color: var(--color-zinc-100);
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: #27272a transparent;
+    scrollbar-color: var(--color-zinc-800) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -33,12 +105,12 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background-color: #27272a;
+    background-color: var(--color-zinc-800);
     border-radius: 9999px;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: #3f3f46;
+    background-color: var(--color-zinc-700);
   }
 }
 
@@ -46,32 +118,9 @@
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* ==========================================================================
-   Landing Page Studio Preview
-   ========================================================================== */
-
-.landing-perspective {
-  perspective: 1200px;
-}
-
-.landing-preserve-3d {
-  transform-style: preserve-3d;
-}
-
-.landing-layer-back {
-  transform: translateZ(-40px);
-}
-
-.landing-layer-mid {
-  transform: translateZ(36px);
-}
-
-.landing-layer-front {
-  transform: translateZ(56px);
-}
-
-.landing-layer-top {
-  transform: translateZ(76px);
+@layer base {
+  button:enabled, summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-cyan-400); outline-offset: 2px; }
 }
 
 /* ==========================================================================
@@ -151,6 +200,21 @@
     overflow: hidden;
     overscroll-behavior: contain;
   }
+}
+
+@media (min-width: 80rem) {
+  .workspace-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-rows: 66px minmax(0, 1fr);
+  }
+  .workspace-shell > header { display: contents; }
+  .workspace-shell > header > div {
+    background: var(--color-zinc-900);
+    padding-inline: 16px;
+    border-bottom: 1px solid var(--color-zinc-800);
+  }
+  .workspace-shell > header > div:last-child { grid-column: 3; grid-row: 1; }
 }
 
 @media print {

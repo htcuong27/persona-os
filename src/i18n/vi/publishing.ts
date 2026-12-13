@@ -2,13 +2,25 @@ import type { PublishingTranslations } from '../types/publishing';
 
 export const VI_PUBLISHING: PublishingTranslations = {
   publishing: {
-    heading: 'Multi-Platform Publishing Matrix',
+    manualSchedule: 'Đây là lịch nhắc khi ứng dụng đang mở. Bạn tự đăng bài rồi dán URL để xác nhận.',
+    due: 'Đến giờ đăng',
+    cancelFirst: 'Hủy lịch trước khi đổi video hoặc giờ đăng.',
+    changeFirst: 'Đổi trạng thái trước khi xóa liên kết bài đăng.',
+    removeOutput: 'Gỡ video và chuyển tập về Hậu kỳ?',
+    cloud: 'Cloud đã nhận lịch',
+    accepted: 'Đã gửi, chờ xác nhận đăng',
+    failed: 'Gửi thất bại. Kiểm tra và thử lại.',
+    unknown: 'Chưa rõ kết quả. Kiểm tra bên nhận trước khi gửi lại.',
+    queuedLocal: 'Đang chờ trong hàng đợi trên máy',
+    retryUnknown: 'Đã kiểm tra bên nhận và muốn gửi lại?',
+    invalidData: 'Dữ liệu chưa hợp lệ. Kiểm tra video, giờ đăng và URL.',
+    heading: 'Xuất bản',
     subtitle:
       'Theo dõi trạng thái đăng 4 nền tảng, Content Pack riêng từng kênh và đối chiếu Performance Notes.',
-    tabMatrix: 'Ma trận xuất bản',
-    tabInsights: 'Phân tích hiệu quả',
+    tabMatrix: 'Theo kênh',
+    tabInsights: 'Hiệu quả',
     filterAll: 'Tất cả hoạt động',
-    filterPendingOnly: 'Còn kênh chờ đăng',
+    filterPendingOnly: 'Chờ đăng',
     platforms: {
       tiktok: 'TikTok',
       instagram: 'Instagram',
@@ -17,7 +29,7 @@ export const VI_PUBLISHING: PublishingTranslations = {
     },
     statuses: {
       pending: 'Bản nháp',
-      scheduled: 'Đã hẹn giờ',
+      scheduled: 'Nhắc đăng',
       published: 'Đã đăng',
       skipped: 'Bỏ qua',
     },

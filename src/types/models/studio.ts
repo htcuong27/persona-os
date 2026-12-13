@@ -107,6 +107,7 @@ export interface ChannelPerformance {
 
 /** Thông tin xuất bản & Content Pack riêng từng nền tảng */
 export interface ChannelPublishEntry {
+  delivery?: 'cloud' | 'accepted' | 'failed' | 'unknown';
   status: ChannelPublishStatus;
   hook: string;
   caption: string;

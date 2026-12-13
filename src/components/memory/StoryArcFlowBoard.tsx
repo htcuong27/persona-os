@@ -190,8 +190,8 @@ export function StoryArcFlowBoard({ arc, arcActivities }: StoryArcFlowBoardProps
         target: edge.target,
         label: edge.label,
         animated: true,
-        style: { stroke: '#22d3ee', strokeWidth: 2 },
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#22d3ee' },
+        style: { stroke: 'var(--color-cyan-400)', strokeWidth: 2 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--color-cyan-400)' },
       })),
     [storedEdges],
   );
@@ -366,10 +366,10 @@ export function StoryArcFlowBoard({ arc, arcActivities }: StoryArcFlowBoardProps
             fitViewOptions={FIT_VIEW_OPTIONS}
             proOptions={PRO_OPTIONS}
           >
-            <Background color="#27272a" gap={20} size={1} />
+            <Background color="var(--color-zinc-800)" gap={20} size={1} />
             <Controls className="!border-zinc-800 !bg-zinc-900" />
             <MiniMap
-              nodeColor="#06b6d4"
+              nodeColor="var(--color-cyan-500)"
               maskColor="rgba(9, 9, 11, 0.75)"
               className="!border-zinc-800 !bg-zinc-900"
             />

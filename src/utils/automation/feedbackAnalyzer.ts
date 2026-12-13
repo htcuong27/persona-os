@@ -1,3 +1,4 @@
+import { localSchedule } from '../publishing';
 import { SOCIAL_PLATFORMS } from '../../constants/persona';
 import type {
   Activity,
@@ -62,9 +63,7 @@ export function computePerformanceFeedback(
       }
 
       const slot =
-        entry.scheduledAt && entry.scheduledAt.includes('T')
-          ? entry.scheduledAt.slice(11, 16)
-          : activity.timeSlot;
+        localSchedule(entry.scheduledAt).slice(11) || activity.timeSlot;
       const currentBest = platformBestSlot[platform];
       if (!currentBest || s > currentBest.score) {
         platformBestSlot[platform] = { slot, score: s };

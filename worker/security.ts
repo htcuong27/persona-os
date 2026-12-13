@@ -112,6 +112,86 @@ export async function fetchWithTimeout(
   });
 }
 
+export function parseRetryAfterMs(
+  retryAfterHeader: string | null | undefined,
+  errorBody = '',
+): number | null {
+  if (retryAfterHeader) {
+    const trimmed = retryAfterHeader.trim();
+    const numericSeconds = Number(trimmed);
+    if (Number.isFinite(numericSeconds) && numericSeconds >= 0) {
+      return Math.ceil(numericSeconds * 1_000);
+    }
+    const dateMs = Date.parse(trimmed);
+    if (Number.isFinite(dateMs)) {
+      return Math.max(0, dateMs - Date.now());
+    }
+  }
+
+  if (errorBody) {
+    const minSecMatch = errorBody.match(/try again in\s+(\d+)\s*m\s*(\d+(?:\.\d+)?)\s*s/i);
+    if (minSecMatch) {
+      const minutes = Number(minSecMatch[1]);
+      const seconds = Number(minSecMatch[2]);
+      if (Number.isFinite(minutes) && Number.isFinite(seconds)) {
+        return Math.ceil((minutes * 60 + seconds) * 1_000);
+      }
+    }
+
+    const durationMatch = errorBody.match(
+      /(?:try again in|retry after)\s+(\d+(?:\.\d+)?)\s*(ms|s|m)\b/i,
+    );
+    if (durationMatch) {
+      const value = Number(durationMatch[1]);
+      const unit = durationMatch[2].toLowerCase();
+      if (Number.isFinite(value) && value >= 0) {
+        if (unit === 'ms') return Math.ceil(value);
+        if (unit === 's') return Math.ceil(value * 1_000);
+        if (unit === 'm') return Math.ceil(value * 60_000);
+      }
+    }
+  }
+
+  return null;
+}
+
+export async function fetchWith429Retry(
+  doFetch: () => Promise<Response>,
+  options: { maxRetries?: number; maxDelayMs?: number; baseDelayMs?: number } = {},
+): Promise<Response> {
+  const maxRetries = options.maxRetries ?? 2;
+  const maxDelayMs = options.maxDelayMs ?? 5_000;
+  const baseDelayMs = options.baseDelayMs ?? 1_000;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const response = await doFetch();
+    if (response.status !== 429 || attempt >= maxRetries) {
+      return response;
+    }
+
+    const retryAfterHeader = response.headers.get('retry-after');
+    const bodyText = await response.text().catch(() => '');
+    const parsedMs = parseRetryAfterMs(retryAfterHeader, bodyText);
+
+    if (parsedMs !== null && parsedMs > maxDelayMs) {
+      return new Response(bodyText, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+    }
+
+    const delayMs =
+      parsedMs !== null
+        ? Math.min(parsedMs + 100, maxDelayMs)
+        : Math.min(baseDelayMs * (attempt + 1), maxDelayMs);
+
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+
+  return doFetch();
+}
+
 export async function readBoundedText(
   request: Request,
   maxBytes: number,

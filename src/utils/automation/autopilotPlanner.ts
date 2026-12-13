@@ -207,7 +207,7 @@ export async function autoScriptActivityShots(params: {
   const promptInput = [
     `Write a 4-shot 9:16 storyboard (hook, body, twist, cta) for episode: "${activity.title}".`,
     activity.summary ? `Context: ${activity.summary}` : '',
-    feedback.promptDirective,
+    copilotSettings.provider.endsWith('-local') ? '' : feedback.promptDirective,
   ]
     .filter(Boolean)
     .join(' ');
@@ -224,6 +224,10 @@ export async function autoScriptActivityShots(params: {
   });
 
   const first = run.suggestions[0];
+  if (copilotSettings.provider.endsWith('-local') &&
+      (first?.shots.length !== 4 || first.shots.some((shot) => !shot.action.trim()))) {
+    throw new Error('Incomplete Qwen storyboard');
+  }
   if (!first || first.shots.length === 0) {
     const fallbackShots: CopilotGeneratedShot[] = [
       {

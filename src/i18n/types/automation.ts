@@ -108,6 +108,7 @@ export interface AutomationTranslations {
       finishedBatchRender: (count: number) => string;
       adaptedChannels: string;
       genesisCreated: (name: string) => string;
+      genesisCreatedWithFallback: (name: string, reason: string) => string;
       genesisFailed: string;
       renderShotSaved: (shotOrder: number, summary: string) => string;
       renderShotFailed: (error: string) => string;
@@ -136,6 +137,7 @@ export interface AutomationTranslations {
       recheckButton: string;
       checking: string;
       statusReady: string;
+      statusManual: string;
       statusSimulated: string;
       statusBlocked: string;
       backendLabel: string;
@@ -176,6 +178,8 @@ export interface AutomationTranslations {
       visionAutoDescribe: string;
       visionAnalyzing: string;
       autoFillWeekButton: string;
+      manualImage: string;
+      manualVideo: string;
       autoRenderShotButton: string;
       batchRenderEpisodeButton: string;
       autoAdapt4ChannelsButton: string;

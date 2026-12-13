@@ -10,7 +10,7 @@ import { navigateTo, useRouterLocation } from './history';
 import {
   buildWorkspacePathFromState,
   parseLocation,
-  type WorkspaceRouteState,
+  resolveActivityTarget,
 } from './routes';
 
 export interface AppRouterState {
@@ -49,9 +49,12 @@ export function useAppRouterSync(): AppRouterState {
     [location.pathname, location.search],
   );
 
-  const isNotFound = isWorkspaceReady && parsed.route.kind === 'not-found';
-  const notFoundPathname =
-    isWorkspaceReady && parsed.route.kind === 'not-found' ? parsed.route.pathname : null;
+  const activities = usePersonaStore((s) => s.activities);
+  const focusActivityId = usePersonaStore((s) => s.focusActivityId);
+  const { id: targetId, target, invalid: invalidTarget } =
+    resolveActivityTarget(parsed.route, activities, activePersona?.id, activeActivityId);
+  const isNotFound = isWorkspaceReady && (parsed.route.kind === 'not-found' || invalidTarget);
+  const notFoundPathname = isNotFound ? location.pathname : null;
 
   const hasAppliedInitialUrlRef = useRef(false);
   const lastHandledUrlRef = useRef<string | null>(null);
@@ -98,9 +101,9 @@ export function useAppRouterSync(): AppRouterState {
 
     const store = usePersonaStore.getState();
     const today = getTodayDateString();
-    const currentParsed = parseLocation(location.pathname, location.search);
+    const currentParsed = parsed;
 
-    if (currentParsed.route.kind === 'not-found') {
+    if (currentParsed.route.kind === 'not-found' || invalidTarget) {
       lastStorePathRef.current = buildWorkspacePathFromState(store, today);
       return;
     }
@@ -127,36 +130,23 @@ export function useAppRouterSync(): AppRouterState {
         if (store.activeTab !== 'planner') {
           void store.setActiveTab('planner');
         }
-        if (route.viewMode && store.plannerViewMode !== route.viewMode) {
-          void store.setPlannerViewMode(route.viewMode);
-        }
-        if (route.date && store.selectedDate !== route.date) {
-          void store.setSelectedDate(route.date);
+        {
+          const mode = targetId ? 'day' : route.viewMode ?? 'day';
+          const date = targetId && target ? target.date : route.date ?? today;
+          if (store.plannerViewMode !== mode) void store.setPlannerViewMode(mode);
+          if (store.selectedDate !== date) void store.setSelectedDate(date);
         }
         break;
       case 'studio': {
         if (store.studioSurface !== route.surface) {
           store.setStudioSurface(route.surface);
         }
-        const matchedActivity = route.activityId
-          ? store.activities.find((a) => a.id === route.activityId)
-          : undefined;
-        if (matchedActivity) {
-          if (store.activeActivityId !== matchedActivity.id || store.activeTab !== 'studio') {
-            store.openActivityInStudio(matchedActivity.id);
-          }
-          if (route.shotId && matchedActivity.shots.some((s) => s.id === route.shotId)) {
-            store.selectShot(route.shotId);
-          }
-        } else {
-          if (store.activeTab !== 'studio') {
-            void store.setActiveTab('studio');
-          }
-          const currentAct = store.activities.find((a) => a.id === store.activeActivityId);
-          if (route.shotId && currentAct?.shots.some((s) => s.id === route.shotId)) {
-            store.selectShot(route.shotId);
-          }
+        if (target && (store.activeActivityId !== target.id || store.activeTab !== 'studio')) {
+          store.openActivityInStudio(target.id);
+        } else if (store.activeTab !== 'studio') {
+          void store.setActiveTab('studio');
         }
+        if (route.shotId) store.selectShot(route.shotId);
         break;
       }
       case 'publishing':
@@ -188,6 +178,10 @@ export function useAppRouterSync(): AppRouterState {
         break;
     }
 
+    const focus = route.kind === 'planner' || route.kind === 'publishing' ? targetId ?? null : null;
+    if (usePersonaStore.getState().focusActivityId !== focus) {
+      usePersonaStore.setState({ focusActivityId: focus });
+    }
     if (currentParsed.settingsSection) {
       if (
         !store.settingsModalOpen ||
@@ -213,21 +207,8 @@ export function useAppRouterSync(): AppRouterState {
     if (!isWorkspaceReady || !hasAppliedInitialUrlRef.current) return;
 
     const today = getTodayDateString();
-    const routeState: WorkspaceRouteState = {
-      activeTab,
-      vaultSubTab,
-      plannerViewMode,
-      selectedDate,
-      activeActivityId,
-      selectedShotId,
-      studioSurface,
-      automationSubTab,
-      settingsModalOpen,
-      settingsModalSection,
-      teamModeEnabled,
-    };
-
-    const nextPath = buildWorkspacePathFromState(routeState, today);
+    // URL effects above can synchronously change Zustand before React renders again.
+    const nextPath = buildWorkspacePathFromState(usePersonaStore.getState(), today);
     if (lastStorePathRef.current === nextPath) {
       return;
     }
@@ -243,6 +224,7 @@ export function useAppRouterSync(): AppRouterState {
     vaultSubTab,
     plannerViewMode,
     selectedDate,
+    focusActivityId,
     activeActivityId,
     selectedShotId,
     studioSurface,

@@ -3,7 +3,7 @@ import type { CopilotTranslations } from '../types/copilot';
 export const VI_COPILOT: CopilotTranslations = {
   toastCopilotSuccess: (count) => `AI Copilot đã tạo ${count} gợi ý từ ký ức Persona`,
   toastCopilotFailed: 'AI Copilot gặp lỗi khi tạo gợi ý.',
-  toastAppliedSuggestion: (title) => `Đã đưa "${title}" vào Planner & Studio 9:16`,
+  toastAppliedSuggestion: (title) => `Đã đưa "${title}" vào Planner & Studio`,
   copilot: {
     heading: 'AI Copilot — Trợ lý sản xuất theo ký ức',
     subtitle:
@@ -14,16 +14,34 @@ export const VI_COPILOT: CopilotTranslations = {
     contextVault: (count) => `${count} tài nguyên Vault`,
     settingsTitle: 'Cấu hình nhà cung cấp AI (BYOK / Offline)',
     localKeyHint: 'API key chỉ lưu cục bộ trong IndexedDB, không bao giờ xuất ra file JSON.',
+    qwen35: {
+      available: 'Soạn kịch bản 4 cảnh và nội dung đăng trên máy, không cần API key.',
+      memory: 'Không đủ RAM cho Qwen3.5 4B.',
+      offline: 'Mở Ollama rồi mở lại Cài đặt.',
+      missing: 'Chạy ollama pull qwen3.5:4b rồi mở lại Cài đặt.',
+      checking: 'Đang kiểm tra Ollama…',
+    },
+    qwen4: {
+      available: 'Đã tìm thấy Qwen4 trong Ollama. Chưa kiểm tra chất lượng đầu ra.',
+      memory: 'Không đủ RAM cho bản Ollama 36–37 GB. Dùng chế độ Offline và sao chép prompt từ Studio.',
+      offline: 'Cần chạy Ollama và Vite trên localhost. Không tự chuyển sang API khác.',
+      missing: 'Chưa có model. Chạy ollama pull qwen4:35b-a3b trên máy đủ RAM.',
+      checking: 'Đang kiểm tra Ollama…',
+    },
     providers: {
+      'qwen35-local': 'Qwen3.5 4B · Ollama',
+      'qwen4-local': 'Qwen4 · Ollama',
       'offline-heuristic': 'Offline Heuristic (Miễn phí)',
       gemini: 'Google Gemini API (BYOK)',
       groq: 'Groq Cloud API (BYOK)',
       'openai-compatible': 'OpenAI-Compatible (BYOK)',
     },
     providerDescs: {
+      'qwen35-local': 'Soạn kịch bản 4 cảnh và nội dung đăng trên máy, không cần API key.',
+      'qwen4-local': 'Soạn nội dung bằng Ollama trên máy. Không dùng API key.',
       'offline-heuristic': 'Chạy tức thì không cần API key, tự ghép DNA + Ký ức + Vault.',
-      gemini: 'Gọi trực tiếp Gemini API (vd: gemini-2.5-flash) bằng key của bạn.',
-      groq: 'Suy luận siêu nhanh qua Groq (vd: llama-3.3-70b-versatile) bằng API key gsk_.',
+      gemini: 'Gọi trực tiếp Gemini API (vd: gemini-3.5-flash-lite) bằng key của bạn.',
+      groq: 'Suy luận siêu nhanh qua Groq (vd: openai/gpt-oss-120b) bằng API key gsk_.',
       'openai-compatible': 'Hỗ trợ OpenAI, OpenRouter hoặc Ollama cục bộ qua Base URL tùy chỉnh.',
     },
     apiKeyLabel: 'API Key',

@@ -1,5 +1,6 @@
 import { requireSession } from './auth';
 import {
+  fetchWith429Retry,
   fetchWithTimeout,
   readBoundedText,
   readUpstreamErrorSnippet,
@@ -51,26 +52,29 @@ export async function handleCopilot(request: Request, env: Env): Promise<Respons
       );
     }
 
-    const targetModel = model || 'gemini-2.5-flash';
+    const targetModel =
+      !model || model === 'gemini-2.5-flash' ? 'gemini-3.5-flash-lite' : model;
     const upstreamUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent`;
 
-    const upstream = await fetchWithTimeout(
-      upstreamUrl,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0.7,
-            responseMimeType: 'application/json',
+    const upstream = await fetchWith429Retry(() =>
+      fetchWithTimeout(
+        upstreamUrl,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
           },
-        }),
-      },
-      25_000,
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0.7,
+              responseMimeType: 'application/json',
+            },
+          }),
+        },
+        25_000,
+      ),
     );
 
     if (!upstream.ok) {
@@ -136,29 +140,35 @@ export async function handleCopilot(request: Request, env: Env): Promise<Respons
       );
     }
 
-    const targetModel = model || (isGroq ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini');
+    const targetModel = isGroq
+      ? !model || model === 'llama-3.3-70b-versatile'
+        ? 'openai/gpt-oss-120b'
+        : model
+      : model || 'gpt-4o-mini';
 
-    const upstream = await fetchWithTimeout(
-      `${baseUrl}/chat/completions`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
+    const upstream = await fetchWith429Retry(() =>
+      fetchWithTimeout(
+        `${baseUrl}/chat/completions`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model: targetModel,
+            temperature: 0.7,
+            messages: [
+              {
+                role: 'system',
+                content: 'You are Persona OS AI Copilot. Always reply with strictly valid JSON.',
+              },
+              { role: 'user', content: prompt },
+            ],
+          }),
         },
-        body: JSON.stringify({
-          model: targetModel,
-          temperature: 0.7,
-          messages: [
-            {
-              role: 'system',
-              content: 'You are Persona OS AI Copilot. Always reply with strictly valid JSON.',
-            },
-            { role: 'user', content: prompt },
-          ],
-        }),
-      },
-      25_000,
+        25_000,
+      ),
     );
 
     if (!upstream.ok) {

@@ -10,7 +10,8 @@ import { autoScriptActivityShots } from '../../../utils/automation/autopilotPlan
 import { generateAdaptedChannelPacks } from '../../../utils/automation/channelAdapterService';
 import { distillActivityContinuity } from '../../../utils/automation/memoryDistiller';
 import { executeShotRender } from '../../../utils/automation/renderQueueService';
-import { dispatchChannelWebhook } from '../../../utils/automation/webhookBridgeService';
+import { getTranslations } from '../../../i18n/translations';
+import { dispatchChannelPublish } from './webhookHandlers';
 import { sortActivitiesChronologically } from '../../helpers';
 import {
   createTrackedController,
@@ -20,6 +21,7 @@ import {
 } from './runtime';
 
 export interface JobExecutionResult {
+  waiting?: boolean;
   ok: boolean;
   summary?: string;
   error?: string;
@@ -140,6 +142,10 @@ export async function executeSingleJob(
       const provider =
         mode === 'video' ? freshConfig.videoRenderProvider : freshConfig.imageRenderProvider;
 
+      if (provider === 'mock-render') {
+        const guide = getTranslations(state.language).automation.inline;
+        throw new Error(mode === 'image' ? guide.manualImage : guide.manualVideo);
+      }
       const rendered = await executeShotRender({
         persona,
         activity,
@@ -172,12 +178,11 @@ export async function executeSingleJob(
 
       if (rendered.skippedLocalWatch || rendered.awaitedCallback) {
         await updateJobRecord(job.id, {
-          status: 'succeeded',
-          completedAt: Date.now(),
-          resultSummary: rendered.summary,
+          status: rendered.skippedLocalWatch ? 'waiting-file' : 'waiting-callback',
+          resultSummary: undefined,
         });
         await appendLog(persona.id, job.kind, 'info', job.title, rendered.summary, job.id);
-        return { ok: true, summary: rendered.summary };
+        return { ok: true, waiting: true, summary: rendered.summary };
       }
 
       try {
@@ -332,23 +337,13 @@ export async function executeSingleJob(
         throw new Error('Activity or Webhook Bridge missing.');
       }
 
-      const result = await dispatchChannelWebhook({
-        persona,
-        activity,
-        platform: job.platform,
-        webhookBridge: bridge,
-        secrets: get().automationSecrets,
-      });
-
-      if (!result.ok) {
-        throw new Error(result.message);
+      const ok = await dispatchChannelPublish(ctx, activity.id, job.platform);
+      const labels = getTranslations(get().language).publishing;
+      const delivery = get().activities.find((a) => a.id === activity.id)?.publishing[job.platform].delivery;
+      if (!ok || signal.aborted || get().activePersonaId !== persona.id) {
+        throw new Error(delivery === 'unknown' ? labels.unknown : labels.failed);
       }
-
-      if (signal.aborted || get().activePersonaId !== persona.id) {
-        throw new Error('Job aborted due to pause or persona switch.');
-      }
-
-      await get().updateChannelPublish(activity.id, job.platform, { status: 'scheduled' });
+      const result = { message: delivery === 'cloud' ? labels.cloud : labels.accepted };
       await updateJobRecord(job.id, {
         status: 'succeeded',
         completedAt: Date.now(),

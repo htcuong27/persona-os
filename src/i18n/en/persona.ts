@@ -2,6 +2,7 @@ import type { PersonaTranslations } from '../types/persona';
 
 export const EN_PERSONA: PersonaTranslations = {
   persona: {
+    editProfile: 'Edit profile',
     profileHeading: 'Persona Profile',
     identityHeading: 'Identity DNA',
     identitySubtitle:
@@ -58,25 +59,20 @@ export const EN_PERSONA: PersonaTranslations = {
   vault: {
     heading: (count) => `Media Vault (${count})`,
     addItem: 'Add Vault Item',
-    autoImportButton: 'Auto-Import / Sync',
+    autoImportButton: 'Bulk import',
     manualAddButton: 'Manual Add',
     viewModeGallery: 'Gallery',
     viewModeDetail: 'Details',
     zoomImageHint: 'Click to zoom',
+    searchAssets: 'Search assets…',
     pasteHint: 'Drop images or press Ctrl+V to paste — AI auto-names & tags them',
-    autoImportModalTitle: 'Auto-Import & 3rd-Party Sync',
-    autoImportModalDesc:
-      'Prefer batch drop, clipboard paste, or external AI sync over manual form entry.',
-    autoImportUploadTab: 'Batch Upload / Drop',
+    autoImportModalTitle: 'Import images into Vault',
+    autoImportModalDesc: 'Select multiple files, paste images from the clipboard, or enter a direct image URL.',
+    autoImportUploadTab: 'From device',
     autoImportUrlTab: 'Import from Image URL',
-    autoImportApiTab: 'Webhook / Custom AI (API)',
     autoImportUrlPlaceholder: 'Paste direct image URL (https://...png, .jpg, .webp)',
     autoImportUrlButton: 'Fetch & AI Auto-Tag',
     autoImportUrlFailed: 'Could not fetch image from this URL (CORS may block it). Copy the image and press Ctrl+V directly in Vault.',
-    autoImportApiHint:
-      'Use this payload contract to connect n8n, ComfyUI, or your future custom AI generator to push assets straight into this Persona (configure under Automation → Webhook Bridge).',
-    autoImportCopyPayload: 'Copy Sample JSON',
-    autoImportCopied: 'Copied',
     autoImportDropCta: 'Choose multiple images (AI auto-names & categorizes)',
     typeLabels: {
       'character-sheet': 'Character Sheet',

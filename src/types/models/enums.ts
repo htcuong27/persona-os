@@ -144,6 +144,8 @@ export type AutomationJobStatus =
   | 'queued'
   | 'awaiting-approval'
   | 'running'
+  | 'waiting-file'
+  | 'waiting-callback'
   | 'succeeded'
   | 'failed'
   | 'cancelled';

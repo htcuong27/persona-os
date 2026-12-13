@@ -63,9 +63,7 @@ function isPlatformDue(activity: Activity, platform: SocialPlatform, now: Date):
   const scheduledAt = activity.publishing[platform].scheduledAt?.trim();
   if (scheduledAt) {
     const parsed = Date.parse(scheduledAt);
-    if (!Number.isNaN(parsed)) {
-      return parsed <= now.getTime();
-    }
+    return Number.isFinite(parsed) && parsed <= now.getTime();
   }
   const dateParts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(activity.date);
   if (!dateParts) return false;
@@ -147,6 +145,11 @@ export function evaluateActivityPipeline(params: {
   if (allShotsScripted && !allShotsFinalized && isRuleEnabled(rules, 'shots_scripted')) {
     if (activity.productionStatus === 'idea') {
       decision.nextProductionStatus = 'storyboarding';
+    }
+
+    const renderProvider = config.autoRenderVideos ? config.videoRenderProvider : config.imageRenderProvider;
+    if (renderProvider === 'mock-render' || (!config.autoRenderVideos && !config.autoRenderKeyframes)) {
+      return decision;
     }
 
     const needsScriptGate =
@@ -248,7 +251,7 @@ export function evaluateActivityPipeline(params: {
       isRuleEnabled(rules, 'publish_time_due')
     ) {
       const pendingPlatforms = SOCIAL_PLATFORMS.filter(
-        (p) => activity.publishing[p].status === 'pending' && isPlatformDue(activity, p, now),
+        (p) => activity.publishing[p].status === 'pending' && !activity.publishing[p].delivery && isPlatformDue(activity, p, now),
       );
       if (pendingPlatforms.length === 0) return decision;
 

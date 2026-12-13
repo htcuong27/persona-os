@@ -32,9 +32,9 @@ export function AutomationHubView() {
   if (!automationConfig) return null;
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-zinc-950">
+    <main className="flex min-w-0 flex-1 flex-col overflow-y-auto md:overflow-hidden bg-zinc-950">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 bg-zinc-900/50 px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 bg-zinc-900/50 px-3 py-3 md:px-6">
         <div>
           <h1 className="flex items-center gap-2 text-base font-semibold text-zinc-100">
             <Zap className="h-4 w-4 text-cyan-400" />
@@ -80,8 +80,9 @@ export function AutomationHubView() {
       </div>
 
       {/* Status Strip & Sub-tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/60 bg-zinc-900/25 px-6 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/60 bg-zinc-900/25 px-3 py-2.5 md:px-6">
         <SegmentedControl
+          className="flex-wrap"
           value={subTab}
           onChange={setSubTab}
           variant="subtle"
@@ -112,7 +113,7 @@ export function AutomationHubView() {
       </div>
 
       {/* Body */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-6">
+      <div className="p-3 md:min-h-0 md:flex-1 md:overflow-y-auto md:p-6">
         <div className="mx-auto max-w-6xl">
           {subTab === 'control' && (
             <AutopilotControlPanel

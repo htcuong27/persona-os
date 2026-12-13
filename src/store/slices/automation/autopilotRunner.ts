@@ -177,6 +177,10 @@ export async function pollLocalFolderWatcher(
         continue;
       }
       await get().saveTake(m.activity.id, m.shot.id, m.takeInput);
+      const kind = m.entry.kind === 'video' ? 'render-shot-video' : 'render-shot-image';
+      const waiting = get().automationJobs.filter((j) => j.status === 'waiting-file' && j.kind === kind &&
+        j.personaId === persona.id && j.activityId === m.activity.id && j.shotId === m.shot.id);
+      for (const job of waiting) await ctx.updateJobRecord(job.id, { status: 'succeeded', completedAt: Date.now() });
       await appendLog(
         persona.id,
         m.entry.kind === 'video' ? 'render-shot-video' : 'render-shot-image',
@@ -267,7 +271,7 @@ export async function runAutopilotCycle(
             (shotId ? j.shotId === shotId : true) &&
             (platform ? j.platform === platform : true),
         );
-        const isActive = matching.some((j) => j.status === 'queued' || j.status === 'running');
+        const isActive = matching.some((j) => j.status === 'queued' || j.status === 'running' || j.status.startsWith('waiting-'));
         if (isActive) return true;
         const failedCount = matching.filter((j) => j.status === 'failed').length;
         return failedCount >= 3;
@@ -374,6 +378,7 @@ export async function runAutopilotCycle(
     for (const job of queuedJobs) {
       if (signal.aborted || get().activePersonaId !== personaId) break;
       const result = await executeSingleJob(ctx, job, signal);
+      if (result.waiting) continue;
       if (result.ok) {
         jobsSucceeded += 1;
         if (job.kind === 'dispatch-publish-webhook') {
@@ -452,8 +457,7 @@ export async function runAutopilotCycle(
             {
               label: tr.actions.openStudioBoard,
               onClick: () => {
-                get().openActivityInStudio(targetId);
-                get().setStudioSurface('board');
+                get().openActivityOutput(targetId);
               },
             },
           );

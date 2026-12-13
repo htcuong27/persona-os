@@ -25,7 +25,7 @@ export const VI_CORE: CoreTranslations = {
   },
   nav: {
     vault: {
-      label: 'Hồ sơ & Vault',
+      label: 'Hồ sơ & ảnh',
       shortLabel: 'Vault',
       description: 'Identity DNA, Character Sheet, Tủ đồ, Bối cảnh & Đạo cụ',
     },
@@ -35,18 +35,18 @@ export const VI_CORE: CoreTranslations = {
       description: 'Story Arcs dài kỳ & Continuity Log theo dòng thời gian',
     },
     planner: {
-      label: 'Life Planner',
+      label: 'Lịch',
       shortLabel: 'Planner',
       description: 'Lịch ngày, Tuần/Tháng, Kanban kéo thả & Routine Templates',
     },
     studio: {
-      label: 'Studio 9:16',
+      label: 'Studio',
       shortLabel: 'Studio',
       description: 'Storyboard 9:16, Dual Compiler, Multi-Take & Thư mục MP4',
     },
     publishing: {
-      label: 'Ma trận đăng & Hiệu quả',
-      shortLabel: 'Publishing',
+      label: 'Xuất',
+      shortLabel: 'Xuất',
       description: '4 kênh xuất bản, Content Pack & Performance Notes',
     },
     copilot: {
@@ -55,7 +55,7 @@ export const VI_CORE: CoreTranslations = {
       description: 'Gợi ý lịch sinh hoạt, kịch bản 9:16 & Content Pack từ ký ức',
     },
     team: {
-      label: 'Nhóm & Bàn giao',
+      label: 'Nhóm',
       shortLabel: 'Team',
       description: 'Phân quyền công đoạn Script → Gen AI → Đăng kênh',
     },
@@ -73,13 +73,12 @@ export const VI_CORE: CoreTranslations = {
     createModalTitle: 'Tạo Persona mới (Multi-Persona)',
   },
   topBar: {
-    vaultCount: (count) => `${count} tài nguyên`,
-    activityCount: (count) => `${count} hoạt động`,
-    pendingChannels: (count) => `${count} kênh còn bản nháp`,
     import: 'Nhập JSON',
     importTitle: 'Khôi phục bản sao lưu Persona (.json)',
     export: 'Sao lưu JSON',
     exportTitle: 'Xuất toàn bộ Persona, Vault, Story Arcs, Hoạt động và ảnh (.json)',
+    useLight: 'Chuyển sang chế độ sáng · Warm Editorial',
+    useDark: 'Chuyển sang chế độ tối · Cinematic Studio',
     languageAria: 'Chuyển đổi ngôn ngữ',
     deletePersonaTitle: 'Xóa hồ sơ Persona?',
     deletePersonaDesc: (name) =>
@@ -92,13 +91,13 @@ export const VI_CORE: CoreTranslations = {
     copilotButton: 'AI Copilot',
   },
   vaultTabs: {
-    assetsAndDna: 'Tài nguyên & DNA',
-    memoryAndArcs: (count) => `Story Arcs & Ký ức (${count})`,
+    assetsAndDna: 'Hồ sơ & ảnh',
+    memoryAndArcs: (count) => `Cốt truyện (${count})`,
   },
   settings: {
     modalTitle: 'Cài đặt Persona OS',
     modalSubtitle: 'Quản lý tập trung giao diện, compilers, API keys, webhooks và sao lưu dữ liệu.',
-    navButtonLabel: 'Cài đặt chung',
+    navButtonLabel: 'Cài đặt',
     navButtonDesc: 'Ngôn ngữ, API keys, Webhooks, Cloud Sync & Backup',
     sections: {
       general: {
@@ -143,7 +142,7 @@ export const VI_CORE: CoreTranslations = {
       intro: 'Chọn một dịch vụ cho Copilot. Bạn có thể thử chế độ Ngoại tuyến ngay mà không cần tạo khóa.',
       geminiSteps: 'Tạo hoặc sao chép khóa trong Google AI Studio rồi dán vào ô Khóa API. Giữ model mặc định để bắt đầu.',
       openGeminiKeys: 'Mở Google AI Studio',
-      groqSteps: 'Tạo hoặc sao chép khóa API (gsk_...) trong Groq Console rồi dán vào ô Khóa API. Giữ model mặc định (llama-3.3-70b-versatile) để chạy siêu nhanh.',
+      groqSteps: 'Tạo hoặc sao chép khóa API (gsk_...) trong Groq Console rồi dán vào ô Khóa API. Giữ model mặc định (openai/gpt-oss-120b) để chạy siêu nhanh.',
       openGroqKeys: 'Mở trang khóa Groq Console',
       openAiSteps: 'Với OpenAI, tạo khóa trên OpenAI Platform rồi dán vào ô Khóa API. Với dịch vụ tương thích khác, điền khóa, Base URL và tên model do dịch vụ đó cung cấp.',
       openOpenAiKeys: 'Mở trang khóa OpenAI',
@@ -196,11 +195,9 @@ export const VI_CORE: CoreTranslations = {
     localFolderDisconnected: 'Chưa kết nối thư mục media local cho nhân vật này.',
   },
   onboarding: {
-    badge: 'Persona OS · AI Persona Studio',
-    title: 'Khởi tạo hồ sơ Persona đầu tiên',
-    subtitle:
-      'Lưu trữ 100% trên máy (IndexedDB) kèm Cloud Sync tùy chọn. Nuôi nhân vật AI dài kỳ với Story Arcs, Continuity Log, Lịch Tuần/Tháng/Kanban, Multi-Take + MP4 local, AI Copilot, phân quyền nhóm và theo dõi hiệu quả 4 kênh.',
-    nameLabel: 'Tên nhân vật (Persona)',
+    title: 'Tạo nhân vật đầu tiên',
+    subtitle: 'Viết một câu về nhân vật hoặc chọn cách tự nhập.',
+    nameLabel: 'Tên nhân vật',
     namePlaceholder: 'vd: Linh An, Minh Khôi...',
     nicheLabel: 'Ngách nội dung',
     nichePlaceholder: 'vd: Lifestyle & Slow Morning, Fitness, Review công nghệ...',
@@ -212,9 +209,15 @@ export const VI_CORE: CoreTranslations = {
     faceHairPlaceholder: 'vd: soft oval face, warm dark eyes, shoulder-length chestnut hair...',
     filmingStyleLabel: 'Phong cách quay đặc trưng',
     filmingStylePlaceholder: 'vd: natural handheld smartphone vlog, sunlit candid framing',
-    createButton: 'Tạo Persona & Bắt đầu',
+    createButton: 'Tạo nhân vật',
     loadSampleButton: 'Nạp dữ liệu mẫu',
-    importBackupButton: 'Nhập bản sao lưu (.json)',
+    importBackupButton: 'Nhập bản sao lưu',
+    optionalDetails: 'Thêm thông tin nhân vật (tùy chọn)',
+    manualHint: 'Chỉ cần nhập tên. Bạn có thể bổ sung hồ sơ sau.',
+    examplesLabel: 'Thử một mô tả mẫu',
+    examples: ['Linh là thợ làm bánh ở Đà Lạt, thích quay những buổi sáng trong bếp với ánh sáng tự nhiên.', 'Minh đạp xe khám phá Sài Gòn và kể chuyện về các quán ăn nhỏ dọc đường.', 'An hướng dẫn phối đồ tối giản cho dân văn phòng bằng video ngắn.'],
+    exampleLabels: ['Làm bánh', 'Khám phá phố', 'Thời trang'],
+    aiSettingsButton: 'Cài đặt AI',
     validationNameRequired: 'Vui lòng nhập tên cho Persona.',
   },
   imageUploader: {
@@ -224,6 +227,7 @@ export const VI_CORE: CoreTranslations = {
     replaceImage: 'Đổi ảnh',
     paste: 'Dán ảnh',
     pasteTitle: 'Dán ảnh từ clipboard (Ctrl+V / Cmd+V)',
+    addImage: 'Thêm ảnh',
     dropHint: 'Nhấp để chọn, kéo thả hoặc dán ảnh (Ctrl/Cmd+V)',
     formatHint: 'JPG, PNG, WebP · Tự nén ≤ 1280px',
     pastedToast: 'Đã dán ảnh từ clipboard',

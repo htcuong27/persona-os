@@ -4,6 +4,7 @@ import { ToastContainer } from './components/common/ToastContainer';
 import { NavRail } from './components/layout/NavRail';
 import { NotFoundView } from './components/layout/NotFoundView';
 import { TopBar } from './components/layout/TopBar';
+import { usePublishReminders } from './hooks/usePublishReminders';
 import { useTranslation } from './hooks/useTranslation';
 import { useAppRouterSync } from './router';
 import { selectActivePersona, usePersonaStore } from './store/usePersonaStore';
@@ -82,6 +83,7 @@ export default function App() {
   const syncInboundWebhookEventsNow = usePersonaStore((s) => s.syncInboundWebhookEventsNow);
   const { t } = useTranslation();
   const router = useAppRouterSync();
+  usePublishReminders();
 
   useEffect(() => {
     void checkAuthSession();
@@ -150,7 +152,7 @@ export default function App() {
 
   if (!authChecked || (authUser && !isHydrated)) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-zinc-950 text-zinc-400">
+      <div className="flex h-dvh w-full items-center justify-center bg-zinc-950 text-zinc-400">
         <div className="flex items-center gap-2.5 text-sm">
           <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
           <span>{t.common.loadingWorkspace}</span>
@@ -164,7 +166,7 @@ export default function App() {
       <>
         <Suspense
           fallback={
-            <div className="flex h-screen w-screen items-center justify-center bg-zinc-950">
+            <div className="flex h-dvh w-full items-center justify-center bg-zinc-950">
               <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
             </div>
           }
@@ -181,24 +183,29 @@ export default function App() {
       <>
         <Suspense
           fallback={
-            <div className="flex h-screen w-screen items-center justify-center bg-zinc-950">
+            <div className="flex h-dvh w-full items-center justify-center bg-zinc-950">
               <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
             </div>
           }
         >
           <CreatePersonaScreen />
         </Suspense>
+        {settingsModalOpen && (
+          <Suspense fallback={null}>
+            <SettingsModal />
+          </Suspense>
+        )}
         <ToastContainer />
       </>
     );
   }
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-zinc-950 text-zinc-100">
+    <div className="workspace-shell flex h-dvh w-full flex-col overflow-hidden bg-zinc-950 text-zinc-100">
       <TopBar />
+      <NavRail />
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <NavRail />
+      <div className="flex min-h-0 flex-1 overflow-hidden xl:col-span-full">
 
         <Suspense fallback={<WorkspaceFallback />}>
           {router.isNotFound ? (

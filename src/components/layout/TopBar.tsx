@@ -1,24 +1,21 @@
+import { ThemeToggle } from './ThemeToggle';
 import { useMemo } from 'react';
 import { Cloud, Loader2, LogOut, Pause, Play, Sparkles, Users, Zap } from 'lucide-react';
-import { SOCIAL_PLATFORMS, TEAM_ROLE_STYLES } from '../../constants/persona';
+import { TEAM_ROLE_STYLES } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import { RouteLink, navigateTo } from '../../router';
 import {
   selectActiveMember,
-  selectActivePersona,
   usePersonaStore,
 } from '../../store/usePersonaStore';
-import { MediaImage } from '../common/MediaImage';
+import { PersonaSwitcher } from './PersonaSwitcher';
 import { Badge, Button, IconButton } from '../ui';
 
 export function TopBar() {
-  const persona = usePersonaStore(selectActivePersona);
   const activeMember = usePersonaStore(selectActiveMember);
   const teamModeEnabled = usePersonaStore((s) => s.teamModeEnabled);
   const copilotDrawerOpen = usePersonaStore((s) => s.copilotDrawerOpen);
   const setCopilotDrawerOpen = usePersonaStore((s) => s.setCopilotDrawerOpen);
-  const vaultItems = usePersonaStore((s) => s.vaultItems);
-  const activities = usePersonaStore((s) => s.activities);
   const automationConfig = usePersonaStore((s) => s.automationConfig);
   const approvalGates = usePersonaStore((s) => s.approvalGates);
   const isAutomationRunning = usePersonaStore((s) => s.isAutomationRunning);
@@ -29,20 +26,7 @@ export function TopBar() {
   const logout = usePersonaStore((s) => s.logout);
   const setCloudSyncModalOpen = usePersonaStore((s) => s.setCloudSyncModalOpen);
   const openSettingsModal = usePersonaStore((s) => s.openSettingsModal);
-  const setActiveTab = usePersonaStore((s) => s.setActiveTab);
   const { t } = useTranslation();
-
-  const pendingChannelCount = useMemo(() => {
-    let count = 0;
-    for (const activity of activities) {
-      for (const platform of SOCIAL_PLATFORMS) {
-        if (activity.publishing[platform].status === 'pending') {
-          count += 1;
-        }
-      }
-    }
-    return count;
-  }, [activities]);
 
   const pendingGateCount = useMemo(
     () => approvalGates.filter((g) => g.status === 'pending').length,
@@ -50,66 +34,25 @@ export function TopBar() {
   );
 
   return (
-    <header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-zinc-800/80 bg-zinc-900/90 px-4">
-      <div className="flex min-w-0 items-center gap-3">
-        <RouteLink
-          to="/planner"
-          onNavigate={() => {
-            navigateTo('/planner');
-            void setActiveTab('planner');
-          }}
-          className="flex items-center gap-2 rounded-md transition-opacity hover:opacity-85"
-        >
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-cyan-500 text-xs font-bold text-zinc-950">
-            P
-          </span>
-          <span className="text-xs font-semibold tracking-tight text-zinc-100">Persona OS</span>
+    <header className="flex h-14 shrink-0 items-center justify-between gap-1 border-b border-zinc-800 bg-zinc-900 px-2 sm:px-4">
+      <div className="flex min-w-0 items-center gap-4">
+        <RouteLink to="/planner" className="hidden items-center gap-2 text-base font-semibold md:flex">
+          <img src="/favicon.svg" alt="" className="size-8" /> Persona OS
         </RouteLink>
-
-        {persona && (
-          <>
-            <span className="text-zinc-700">/</span>
-            <div className="flex min-w-0 items-center gap-2">
-              {persona.avatarMediaId && (
-                <div className="h-6 w-6 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-950">
-                  <MediaImage
-                    mediaId={persona.avatarMediaId}
-                    alt={persona.name}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              )}
-              <span className="truncate text-xs font-medium text-zinc-100">{persona.name}</span>
-              {persona.niche && (
-                <Badge className="hidden truncate text-zinc-400 md:inline-flex">
-                  {persona.niche}
-                </Badge>
-              )}
-            </div>
-
-            <div className="hidden items-center gap-2 border-l border-zinc-800 pl-3 font-mono-code text-[11px] text-zinc-500 lg:flex">
-              <span>{t.topBar.vaultCount(vaultItems.length)}</span>
-              <span>·</span>
-              <span>{t.topBar.activityCount(activities.length)}</span>
-              <span>·</span>
-              <span className={pendingChannelCount > 0 ? 'text-amber-400' : 'text-emerald-400'}>
-                {t.topBar.pendingChannels(pendingChannelCount)}
-              </span>
-            </div>
-          </>
-        )}
+        <PersonaSwitcher />
       </div>
-
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+        <ThemeToggle />
         {automationConfig && (
-          <div className="hidden items-center overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 sm:inline-flex">
+          <div className="inline-flex items-center overflow-hidden rounded-md border border-zinc-800 bg-zinc-950">
             <Button
               variant="ghost"
               size="xs"
               onClick={() => {
                 navigateTo('/automation');
-                void setActiveTab('automation');
               }}
+              title={t.nav.automation.label}
+              aria-label={t.nav.automation.label}
               className="rounded-none text-zinc-200 hover:bg-zinc-900"
             >
               {isAutomationRunning ? (
@@ -121,7 +64,7 @@ export function TopBar() {
                   }`}
                 />
               )}
-              <span>{t.automation.modes[automationConfig.autonomyMode].shortLabel}</span>
+              <span className="hidden lg:inline">{t.automation.modes[automationConfig.autonomyMode].shortLabel}</span>
               {pendingGateCount > 0 && (
                 <Badge variant="amber" mono>
                   {pendingGateCount}
@@ -149,7 +92,7 @@ export function TopBar() {
                   <Play className="h-3 w-3 text-emerald-400" />
                 )
               }
-              className="h-7 w-7 rounded-none border-l border-zinc-800 hover:bg-zinc-900"
+              className="max-sm:hidden h-7 w-7 rounded-none border-l border-zinc-800 hover:bg-zinc-900"
             />
           </div>
         )}
@@ -160,11 +103,10 @@ export function TopBar() {
             size="xs"
             onClick={() => {
               navigateTo('/team');
-              void setActiveTab('team');
             }}
             title={`${activeMember.name} · ${t.v3.roles[activeMember.role]}`}
             leftIcon={<Users className="h-3 w-3" />}
-            className={`hidden md:inline-flex ${TEAM_ROLE_STYLES[activeMember.role]}`}
+            className={`max-md:hidden ${TEAM_ROLE_STYLES[activeMember.role]}`}
           >
             <span className="max-w-[110px] truncate">{activeMember.name}</span>
           </Button>
@@ -174,6 +116,7 @@ export function TopBar() {
           variant={copilotDrawerOpen ? 'accent-subtle' : 'outline'}
           size="xs"
           onClick={() => setCopilotDrawerOpen(!copilotDrawerOpen)}
+          aria-label={t.topBar.copilotButton}
           title={t.nav.copilot.description}
           leftIcon={<Sparkles className="h-3.5 w-3.5 text-cyan-400" />}
         >
@@ -184,6 +127,7 @@ export function TopBar() {
           variant="outline"
           size="xs"
           onClick={() => setCloudSyncModalOpen(true)}
+          aria-label={t.v3.sync.modalTitle}
           title={t.v3.sync.modalTitle}
           leftIcon={<Cloud className="h-3.5 w-3.5 text-cyan-400" />}
           rightIcon={
@@ -214,6 +158,7 @@ export function TopBar() {
           <div className="flex items-center gap-1.5 border-l border-zinc-800 pl-2">
             <button
               type="button"
+              aria-label={t.settings.navButtonLabel}
               onClick={() => openSettingsModal('general')}
               title={`${authUser.name} (${authUser.email})`}
               className="rounded-full transition-opacity hover:opacity-85"

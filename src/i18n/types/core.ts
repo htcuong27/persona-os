@@ -34,13 +34,12 @@ export interface CoreTranslations {
     createModalTitle: string;
   };
   topBar: {
-    vaultCount: (count: number) => string;
-    activityCount: (count: number) => string;
-    pendingChannels: (count: number) => string;
     import: string;
     importTitle: string;
     export: string;
     exportTitle: string;
+    useLight: string;
+    useDark: string;
     languageAria: string;
     deletePersonaTitle: string;
     deletePersonaDesc: (name: string) => string;
@@ -140,7 +139,6 @@ export interface CoreTranslations {
     localFolderDisconnected: string;
   };
   onboarding: {
-    badge: string;
     title: string;
     subtitle: string;
     nameLabel: string;
@@ -158,6 +156,12 @@ export interface CoreTranslations {
     createButton: string;
     loadSampleButton: string;
     importBackupButton: string;
+    optionalDetails: string;
+    manualHint: string;
+    examplesLabel: string;
+    examples: string[];
+    exampleLabels: string[];
+    aiSettingsButton: string;
     validationNameRequired: string;
   };
   imageUploader: {
@@ -167,6 +171,7 @@ export interface CoreTranslations {
     replaceImage: string;
     paste: string;
     pasteTitle: string;
+    addImage: string;
     dropHint: string;
     formatHint: string;
     pastedToast: string;

@@ -13,6 +13,8 @@ export interface CopilotTranslations {
     contextVault: (count: number) => string;
     settingsTitle: string;
     localKeyHint: string;
+    qwen35: Record<'available' | 'memory' | 'offline' | 'missing' | 'checking', string>;
+    qwen4: Record<'available' | 'memory' | 'offline' | 'missing' | 'checking', string>;
     providers: Record<CopilotProvider, string>;
     providerDescs: Record<CopilotProvider, string>;
     apiKeyLabel: string;

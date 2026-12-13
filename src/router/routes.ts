@@ -5,19 +5,34 @@ import type {
   StudioSurfaceMode,
   VaultSubTab,
 } from '../store/types';
-import type { PlannerViewMode, WorkspaceTab } from '../types/models';
+import type { Activity, PlannerViewMode, WorkspaceTab } from '../types/models';
 
 export type AppRoute =
   | { kind: 'root' }
   | { kind: 'onboarding' }
   | { kind: 'vault'; subTab: VaultSubTab }
-  | { kind: 'planner'; viewMode?: PlannerViewMode; date?: string }
+  | { kind: 'planner'; activityId?: string; viewMode?: PlannerViewMode; date?: string }
   | { kind: 'studio'; activityId?: string; shotId?: string; surface: StudioSurfaceMode }
-  | { kind: 'publishing' }
+  | { kind: 'publishing'; activityId?: string }
   | { kind: 'automation'; subTab: AutomationSubTab }
   | { kind: 'team' }
   | { kind: 'copilot' }
   | { kind: 'not-found'; pathname: string };
+
+export function resolveActivityTarget(
+  route: AppRoute,
+  activities: Activity[],
+  personaId: string | undefined,
+  activeId: string | null,
+) {
+  const id = 'activityId' in route ? route.activityId : undefined;
+  const shotId = route.kind === 'studio' ? route.shotId : undefined;
+  const target = id || shotId
+    ? activities.find((a) => a.id === (id ?? activeId) && a.personaId === personaId)
+    : undefined;
+  const invalid = Boolean((id && !target) || (shotId && !target?.shots.some((shot) => shot.id === shotId)));
+  return { id, target, invalid };
+}
 
 export interface ParsedLocation {
   route: AppRoute;
@@ -30,6 +45,7 @@ export interface WorkspaceRouteState {
   vaultSubTab: VaultSubTab;
   plannerViewMode: PlannerViewMode;
   selectedDate: string;
+  focusActivityId?: string | null;
   activeActivityId: string | null;
   selectedShotId: string | null;
   studioSurface: StudioSurfaceMode;
@@ -85,6 +101,8 @@ export function parseLocation(rawPathname: string, rawSearch = ''): ParsedLocati
   const rawSettings = params.get('settings');
   const settingsSection =
     rawSettings && isSettingsSection(rawSettings) ? rawSettings : undefined;
+  const activityId = params.get('activity')?.trim();
+  const focus = activityId ? { activityId } : {};
   const rawAuthError = params.get('auth_error')?.trim();
   const authError = rawAuthError ? rawAuthError : undefined;
 
@@ -123,13 +141,13 @@ export function parseLocation(rawPathname: string, rawSearch = ''): ParsedLocati
 
   if (first === 'planner') {
     const rawDate = params.get('date')?.trim();
-    const date = rawDate && DATE_RE.test(rawDate) ? rawDate : undefined;
+    const date = rawDate && DATE_RE.test(rawDate) && Number.isFinite(Date.parse(rawDate)) && new Date(rawDate).toISOString().startsWith(rawDate) ? rawDate : undefined;
 
     if (!second) {
-      return { route: { kind: 'planner', date }, settingsSection, authError };
+      return { route: { kind: 'planner', ...focus, date }, settingsSection, authError };
     }
     if (isPlannerViewMode(second) && !third) {
-      return { route: { kind: 'planner', viewMode: second, date }, settingsSection, authError };
+      return { route: { kind: 'planner', ...focus, viewMode: second, date }, settingsSection, authError };
     }
     return { route: { kind: 'not-found', pathname }, settingsSection, authError };
   }
@@ -162,7 +180,7 @@ export function parseLocation(rawPathname: string, rawSearch = ''): ParsedLocati
   }
 
   if (first === 'publishing' && !second) {
-    return { route: { kind: 'publishing' }, settingsSection, authError };
+    return { route: { kind: 'publishing', ...focus }, settingsSection, authError };
   }
 
   if (first === 'automation') {
@@ -193,6 +211,9 @@ export interface BuildPathOptions {
 
 export function buildPath(route: AppRoute, options: BuildPathOptions = {}): string {
   const params = new URLSearchParams();
+  if ((route.kind === 'planner' || route.kind === 'publishing') && route.activityId) {
+    params.set('activity', route.activityId);
+  }
   let pathname = '/';
 
   switch (route.kind) {
@@ -264,6 +285,7 @@ export function buildWorkspacePathFromState(
         {
           kind: 'planner',
           viewMode: state.plannerViewMode,
+          activityId: state.focusActivityId ?? undefined,
           date: state.selectedDate,
         },
         { settingsSection, today },
@@ -279,7 +301,7 @@ export function buildWorkspacePathFromState(
         { settingsSection },
       );
     case 'publishing':
-      return buildPath({ kind: 'publishing' }, { settingsSection });
+      return buildPath({ kind: 'publishing', activityId: state.focusActivityId ?? undefined }, { settingsSection });
     case 'automation':
       return buildPath({ kind: 'automation', subTab: state.automationSubTab }, { settingsSection });
     case 'team':

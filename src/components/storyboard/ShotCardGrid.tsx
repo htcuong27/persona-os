@@ -1,3 +1,4 @@
+import { AddImage } from '../common/AddImage';
 import { memo, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookmarkCheck, Copy, GripVertical, Trash2 } from 'lucide-react';
 import { DND_SHOT_INDEX } from '../../constants/dnd';
@@ -19,7 +20,7 @@ interface ShotCardGridProps {
   onReorder: (fromIndex: number, toIndex: number) => void;
   onDuplicate: (shotId: string) => void;
   onDelete: (shot: ActivityShot) => void;
-  onDropImageFile?: (shot: ActivityShot, file: File) => void;
+  onDropImageFile: (shot: ActivityShot, file: File) => void;
   onDropVideoFile?: (shot: ActivityShot, file: File) => void;
   onDropVaultItem?: (shot: ActivityShot, itemId: string, itemType: VaultItemType) => void;
   onDropLocalFilePath?: (shot: ActivityShot, relativePath: string) => void;
@@ -65,7 +66,7 @@ export const ShotCardGrid = memo(function ShotCardGrid({
         handleShotCardDrop(e, {
           targetIndex: index,
           onReorderDrop: onReorder,
-          onDropImageFile: onDropImageFile ? (file) => onDropImageFile(shot, file) : undefined,
+          onDropImageFile: (file) => onDropImageFile(shot, file),
           onDropVideoFile: onDropVideoFile ? (file) => onDropVideoFile(shot, file) : undefined,
           onDropVaultItem: onDropVaultItem
             ? (itemId, itemType) => onDropVaultItem(shot, itemId, itemType)
@@ -84,7 +85,7 @@ export const ShotCardGrid = memo(function ShotCardGrid({
         }`}
     >
       <div
-        className={`relative w-full overflow-hidden border-b border-zinc-800/80 bg-zinc-950 ${SHOT_ASPECT_CLASSES[aspectRatio]}`}
+        className={`relative max-h-32 w-full overflow-hidden border-b border-zinc-800/80 bg-zinc-950 ${SHOT_ASPECT_CLASSES[aspectRatio]}`}
       >
         {previewMediaId ? (
           <MediaImage
@@ -101,11 +102,7 @@ export const ShotCardGrid = memo(function ShotCardGrid({
             className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
           />
         ) : (
-          <MediaImage
-            mediaId={undefined}
-            alt={shot.title}
-            className="h-full w-full object-cover"
-          />
+          <AddImage name={shot.title} className="h-full pt-6" onFile={(file) => onDropImageFile(shot, file)} />
         )}
 
         <div className="absolute top-2 left-2 flex flex-wrap items-center gap-1">
@@ -142,7 +139,11 @@ export const ShotCardGrid = memo(function ShotCardGrid({
       </div>
 
       <div className="flex flex-1 flex-col p-2.5">
-        <h3 className="truncate text-xs font-semibold text-zinc-100">{shot.title}</h3>
+        <h3 className="truncate text-xs font-semibold text-zinc-100">
+          <button type="button" aria-pressed={isSelected} className="max-w-full truncate text-left hover:text-cyan-200">
+            {shot.title}
+          </button>
+        </h3>
         <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-400">
           {shot.action.trim() || t.studio.noActionYet}
         </p>

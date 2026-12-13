@@ -1,3 +1,4 @@
+import { makeActivity, makeShot } from './fixtures';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -5,6 +6,7 @@ import {
   buildWorkspacePathFromState,
   normalizePathname,
   parseLocation,
+  resolveActivityTarget,
 } from '../src/router/routes';
 
 test('Client router: parseLocation, buildPath, and buildWorkspacePathFromState handle all routes and edge cases', () => {
@@ -109,4 +111,27 @@ test('Client router: parseLocation, buildPath, and buildWorkspacePathFromState h
     '2026-12-03',
   );
   assert.equal(fallbackTeamUrl, '/planner/week');
+});
+
+test('Planner and Publishing preserve focused activity and settings on reload', () => {
+  const activityId = 'a+B/2';
+  for (const kind of ['planner', 'publishing'] as const) {
+    const url = new URL(buildPath({ kind, activityId }, { settingsSection: 'webhooks' }), 'https://local.test');
+    const parsed = parseLocation(url.pathname, url.search);
+    assert.equal(parsed.route.kind, kind);
+    assert.equal('activityId' in parsed.route && parsed.route.activityId, activityId);
+    assert.equal(parsed.settingsSection, 'webhooks');
+  }
+  assert.deepEqual(parseLocation('/planner', '?date=2027-02-29').route, { kind: 'planner', date: undefined });
+});
+
+test('Studio rejects deleted, foreign and mismatched shots without selecting another episode', () => {
+  const episode = makeActivity({ id: 'a', personaId: 'owner', shots: [makeShot('s')] });
+  const route = parseLocation('/studio/a/board', '?shot=s').route;
+  assert.equal(resolveActivityTarget(route, [episode], 'owner', null).target, episode);
+  assert.ok(resolveActivityTarget(route, [], 'owner', 'other').invalid);
+  assert.ok(resolveActivityTarget(route, [episode], 'another', 'a').invalid);
+  const stale = parseLocation('/studio/a', '?shot=gone').route;
+  assert.ok(resolveActivityTarget(stale, [episode], 'owner', 'a').invalid);
+  assert.ok(resolveActivityTarget(parseLocation('/studio/missing').route, [episode], 'owner', 'a').invalid);
 });

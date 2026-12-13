@@ -1,3 +1,4 @@
+import { AddImage } from '../common/AddImage';
 import { memo, useMemo, useState, type DragEvent } from 'react';
 import {
   AlertCircle,
@@ -29,13 +30,14 @@ import {
   type ReferenceBoardSource,
 } from '../../utils/referenceBoard';
 import { MediaImage } from '../common/MediaImage';
-import { Badge, Button, IconButton } from '../ui';
+import { Button, IconButton } from '../ui';
 
 interface ActiveReferenceBoardProps {
   persona: Persona;
   activity: Activity;
   shot: ActivityShot;
   shotIndex: number;
+  onEditRef: (id: string) => void;
   vaultItems: VaultItem[];
   onOpenPinPicker: () => void;
 }
@@ -59,6 +61,7 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
   activity,
   shot,
   shotIndex,
+  onEditRef,
   vaultItems,
   onOpenPinPicker,
 }: ActiveReferenceBoardProps) {
@@ -219,86 +222,37 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
         }
       }}
       onDrop={(e) => void handleBoardDrop(e)}
-      className={`mx-4 mt-3 rounded-xl border px-3.5 py-2.5 shadow-sm transition-colors ${
+      className={`rounded-xl border p-2 transition-colors ${
         isDragOverBoard
           ? 'border-cyan-400 bg-cyan-500/10 ring-1 ring-cyan-400/50'
-          : 'border-cyan-500/25 bg-zinc-900/55'
+          : 'border-zinc-800 bg-zinc-900'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => setCollapsed((prev) => !prev)}
+          aria-expanded={!collapsed}
           className="inline-flex items-center gap-1.5 text-left"
         >
           <Layers className="h-3.5 w-3.5 text-cyan-400" />
-          <span className="text-[11px] font-semibold tracking-wider text-zinc-200 uppercase">
+          <span className="text-xs font-semibold text-zinc-200">
             {t.referenceBoard.heading(totalVisualCount)}
           </span>
-          <Badge variant="cyan" mono>
-            {shotCode}
-          </Badge>
           {collapsed ? (
             <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
           ) : (
             <ChevronUp className="h-3.5 w-3.5 text-zinc-500" />
           )}
         </button>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {vaultItems.length > 0 && (
-            <Button
-              variant={quickVaultOpen ? 'accent-subtle' : 'outline'}
-              size="xs"
-              onClick={() => setQuickVaultOpen((prev) => !prev)}
-              leftIcon={<GripVertical className="h-3 w-3 text-cyan-400" />}
-            >
-              {t.referenceBoard.quickVaultButton}
-            </Button>
-          )}
-
-          <Button
-            variant="accent-subtle"
-            size="xs"
-            loading={isExporting}
-            disabled={!hasVisualRefs}
-            onClick={() => void handleExportComposite()}
-            leftIcon={<Download className="h-3 w-3" />}
-            className="px-2.5"
-          >
-            {t.referenceBoard.exportSheetButton}
-          </Button>
-
-          <Button
-            variant="outline"
-            size="xs"
-            disabled={isSyncing}
-            onClick={() => void handleSyncCallbacks()}
-            title={t.referenceBoard.syncR2Tooltip}
-            leftIcon={
-              <RefreshCw className={`h-3 w-3 text-emerald-400 ${isSyncing ? 'animate-spin' : ''}`} />
-            }
-            className="border-zinc-700"
-          >
-            {t.referenceBoard.syncR2Button}
-          </Button>
-
-          <Button
-            size="xs"
-            loading={isSendingVideo}
-            disabled={!videoGate.ready}
-            onClick={() => void handleSendToVideoWebhook()}
-            title={
-              videoGate.ready
-                ? t.referenceBoard.sendVideoReadyTooltip
-                : t.referenceBoard.gateBlockedTooltip(missingLabels)
-            }
-            leftIcon={<Film className="h-3 w-3" />}
-            className="bg-emerald-600 px-2.5 font-medium text-white hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500"
-          >
-            {t.referenceBoard.sendToMetaVideoButton}
-          </Button>
-        </div>
+        <Button
+          variant="accent-subtle"
+          size="sm"
+          onClick={onOpenPinPicker}
+          leftIcon={<Plus className="size-4" />}
+        >
+          {t.referenceBoard.pinRefButton}
+        </Button>
       </div>
 
       {!collapsed && (
@@ -309,9 +263,9 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                 key={item.id}
                 onClick={() => void handleCopySlot(slot)}
                 title={`${slot} · ${item.name} — ${t.compiler.clickRefToCopyHint}`}
-                className="group relative flex w-28 shrink-0 cursor-pointer flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 transition-colors hover:border-cyan-500/60"
+                className="group relative flex w-24 shrink-0 cursor-pointer flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 transition-colors hover:border-cyan-500/60"
               >
-                <div className="relative h-24 w-full bg-zinc-900">
+                <div className="relative h-16 w-full bg-zinc-900">
                   {item.referenceImageId ? (
                     <MediaImage
                       mediaId={item.referenceImageId}
@@ -319,9 +273,7 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                       className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center text-zinc-700">
-                      <ImageIcon className="h-5 w-5" />
-                    </div>
+                    <AddImage name={item.name} className="h-full pt-5" onEdit={() => onEditRef(item.id)} />
                   )}
 
                   <span
@@ -341,7 +293,7 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                         handleUnpinShotOverride(item);
                       }}
                       icon={<X className="h-2.5 w-2.5" />}
-                      className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full border-zinc-700 bg-zinc-950/85 text-zinc-300 opacity-0 transition-opacity group-hover:opacity-100 hover:border-red-600 hover:bg-red-600 hover:text-white"
+                      className="absolute top-1.5 right-1.5 rounded-full border-zinc-700 bg-zinc-950/85 text-zinc-300 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 hover:border-red-600 hover:bg-red-600 hover:text-white"
                     />
                   )}
                 </div>
@@ -361,7 +313,7 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
 
             {shot.keyframeImageId && (
               <div className="relative flex w-28 shrink-0 flex-col overflow-hidden rounded-lg border border-amber-500/40 bg-zinc-950">
-                <div className="relative h-24 w-full bg-zinc-900">
+                <div className="relative h-16 w-full bg-zinc-900">
                   <MediaImage
                     mediaId={shot.keyframeImageId}
                     alt={t.referenceBoard.keyframeCardLabel}
@@ -382,7 +334,7 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
 
             {videoGate.sourceImageUrl && (
               <div className="relative flex w-28 shrink-0 flex-col overflow-hidden rounded-lg border border-emerald-500/50 bg-emerald-950/20">
-                <div className="relative h-24 w-full bg-zinc-900">
+                <div className="relative h-16 w-full bg-zinc-900">
                   <img
                     src={videoGate.sourceImageUrl}
                     alt={t.referenceBoard.r2StartFrameLabel}
@@ -404,30 +356,82 @@ export const ActiveReferenceBoard = memo(function ActiveReferenceBoard({
                 </div>
               </div>
             )}
-
-            <button
-              type="button"
-              onClick={onOpenPinPicker}
-              className="flex min-h-[138px] w-24 shrink-0 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-700 bg-zinc-950/50 px-2 text-zinc-400 transition-colors hover:border-cyan-500/70 hover:bg-cyan-400/10 hover:text-cyan-200"
-            >
-              <Plus className="h-4 w-4" />
-              <span className="text-[11px] font-medium">{t.referenceBoard.pinRefButton}</span>
-            </button>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
-            {videoGate.ready ? (
-              <span className="inline-flex items-center gap-1 text-emerald-300">
-                <CheckCircle2 className="h-3 w-3 shrink-0" />
-                {t.referenceBoard.gateReadyLabel}
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-amber-300/90">
-                <AlertCircle className="h-3 w-3 shrink-0" />
-                {t.referenceBoard.gateBlockedLabel(missingLabels)}
-              </span>
-            )}
-          </div>
+          <details className="rounded-lg border border-zinc-800 bg-zinc-950/50">
+            <summary className="cursor-pointer px-2.5 py-2 text-xs text-zinc-400 hover:text-cyan-200">
+              {t.referenceBoard.tools}
+            </summary>
+            <div className="space-y-2 border-t border-zinc-800 p-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {vaultItems.length > 0 && (
+                  <Button
+                    variant={quickVaultOpen ? 'accent-subtle' : 'outline'}
+                    size="xs"
+                    onClick={() => setQuickVaultOpen((prev) => !prev)}
+                    leftIcon={<GripVertical className="h-3 w-3 text-cyan-400" />}
+                  >
+                    {t.referenceBoard.quickVaultButton}
+                  </Button>
+                )}
+
+                <Button
+                  variant="accent-subtle"
+                  size="xs"
+                  loading={isExporting}
+                  disabled={!hasVisualRefs}
+                  onClick={() => void handleExportComposite()}
+                  leftIcon={<Download className="h-3 w-3" />}
+                  className="px-2.5"
+                >
+                  {t.referenceBoard.exportSheetButton}
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="xs"
+                  disabled={isSyncing}
+                  onClick={() => void handleSyncCallbacks()}
+                  title={t.referenceBoard.syncR2Tooltip}
+                  leftIcon={
+                    <RefreshCw className={`h-3 w-3 text-emerald-400 ${isSyncing ? 'animate-spin' : ''}`} />
+                  }
+                  className="border-zinc-700"
+                >
+                  {t.referenceBoard.syncR2Button}
+                </Button>
+
+                <Button
+                  size="xs"
+                  loading={isSendingVideo}
+                  disabled={!videoGate.ready}
+                  onClick={() => void handleSendToVideoWebhook()}
+                  title={
+                    videoGate.ready
+                      ? t.referenceBoard.sendVideoReadyTooltip
+                      : t.referenceBoard.gateBlockedTooltip(missingLabels)
+                  }
+                  leftIcon={<Film className="h-3 w-3" />}
+                  className="bg-emerald-600 px-2.5 font-medium text-white hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500"
+                >
+                  {t.referenceBoard.sendToMetaVideoButton}
+                </Button>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                {videoGate.ready ? (
+                  <span className="inline-flex items-center gap-1 text-emerald-300">
+                    <CheckCircle2 className="h-3 w-3 shrink-0" />
+                    {t.referenceBoard.gateReadyLabel}
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-amber-300/90">
+                    <AlertCircle className="h-3 w-3 shrink-0" />
+                    {t.referenceBoard.gateBlockedLabel(missingLabels)}
+                  </span>
+                )}
+              </div>
+            </div>
+          </details>
 
           {quickVaultOpen && vaultItems.length > 0 && (
             <div className="rounded-lg border border-zinc-800/90 bg-zinc-950/75 p-2">

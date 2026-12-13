@@ -1,3 +1,6 @@
+import { autoScriptActivityShots } from '../../utils/automation/autopilotPlanner';
+import { computePerformanceFeedback } from '../../utils/automation/feedbackAnalyzer';
+import { channelIssue, locksVideo, localSchedule } from '../../utils/publishing';
 import { createEmptyPublishingMap } from '../../constants/persona';
 import { db } from '../../db/database';
 import { deleteMediaIfUnreferenced } from '../../db/mediaService';
@@ -18,12 +21,12 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
   plannerViewMode: 'day',
 
   setSelectedDate: async (date) => {
-    set({ selectedDate: date });
+    set({ selectedDate: date, focusActivityId: null });
     await db.meta.put({ key: META_SELECTED_DATE, value: date });
   },
 
   setPlannerViewMode: async (mode) => {
-    set({ plannerViewMode: mode });
+    set({ plannerViewMode: mode, focusActivityId: null });
     await db.meta.put({ key: META_PLANNER_VIEW, value: mode });
   },
 
@@ -63,7 +66,7 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
           cameraAngle: 'eye-level',
           cameraMotion: 'handheld',
           lighting: 'natural-daylight',
-          action: '',
+          action: input.initialShotAction?.trim() ?? '',
           audioDialogue: '',
           promptOverrides: {},
           takes: [],
@@ -76,11 +79,34 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
       updatedAt: now,
     };
 
+    if (input.scriptWithQwen) {
+      const state = get();
+      const persona = state.personas.find((p) => p.id === personaId);
+      if (!persona || !state.copilotSettings.provider.endsWith('-local')) return null;
+      try {
+        const script = await autoScriptActivityShots({
+          activity, persona, vaultItems: state.vaultItems, storyArcs: state.storyArcs,
+          continuityEntries: state.continuityEntries, activities: state.activities,
+          feedback: computePerformanceFeedback(state.activities, state.storyArcs, state.vaultItems),
+          copilotSettings: state.copilotSettings, language: state.language,
+        });
+        activity.shots = script.shots;
+        activity.attachedVaultItemIds = script.suggestedVaultIds;
+        activity.continuityNote = script.continuityNote;
+        activity.productionStatus = 'storyboarding';
+      } catch {
+        if (get().activePersonaId === personaId) get().addToast(t.planner.qwenFailed, 'error');
+        return null;
+      }
+      if (get().activePersonaId !== personaId || get().authUser?.id !== state.authUser?.id) return null;
+    }
+
     await db.activities.put(activity);
+    if (get().activePersonaId !== personaId) return null;
     set((state) => ({
       activities: sortActivitiesChronologically([...state.activities, activity]),
       activeActivityId: activity.id,
-      selectedShotId: initialShotId,
+      selectedShotId: activity.shots[0]?.id ?? null,
     }));
 
     get().addToast(t.toast.addedActivity(activity.title), 'success');
@@ -91,13 +117,19 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
     const existing = get().activities.find((a) => a.id === activityId);
     if (!existing) return;
 
-    if (patch.productionStatus === 'ready' && !(patch.outputVideo ?? existing.outputVideo)) {
+    if ('outputVideo' in patch && existing.outputVideo && patch.outputVideo?.relativePath !== existing.outputVideo.relativePath &&
+        Object.values(existing.publishing).some(locksVideo)) {
+      get().addToast(getTranslations(get().language).publishing.cancelFirst, 'error');
+      return;
+    }
+    if (('outputVideo' in patch || patch.productionStatus) &&
+        (patch.productionStatus ?? existing.productionStatus) === 'ready' &&
+        !('outputVideo' in patch ? patch.outputVideo : existing.outputVideo)) {
       const tr = getTranslations(get().language);
       get().addToast(tr.studio.needsOutput, 'error', {
         label: tr.automation.actions.openStudioBoard,
         onClick: () => {
-          get().openActivityInStudio(activityId);
-          get().setStudioSurface('board');
+          get().openActivityOutput(activityId);
         },
       });
       return;
@@ -144,6 +176,7 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
 
     set({
       activities: remaining,
+      focusActivityId: get().focusActivityId === activityId ? null : get().focusActivityId,
       activeActivityId: nextActiveId,
       selectedShotId:
         get().activeActivityId === activityId
@@ -159,18 +192,6 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
   },
 
   setProductionStatus: async (activityId, status) => {
-    const activity = get().activities.find((a) => a.id === activityId);
-    if (status === 'ready' && !activity?.outputVideo) {
-      const tr = getTranslations(get().language);
-      get().addToast(tr.studio.needsOutput, 'error', {
-        label: tr.automation.actions.openStudioBoard,
-        onClick: () => {
-          get().openActivityInStudio(activityId);
-          get().setStudioSurface('board');
-        },
-      });
-      return;
-    }
     await get().updateActivity(activityId, { productionStatus: status });
   },
 
@@ -191,53 +212,72 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
   },
 
   updateChannelPublish: async (activityId, platform, patch) => {
-    const existing = get().activities.find((a) => a.id === activityId);
-    if (!existing) return;
+    const previous = get().activities.find((a) => a.id === activityId)?.publishing[platform];
+    if (!previous) return false;
+    // Serialize edits to distinct channels and webhook receipts on the same episode.
+    const updated = await db.transaction('rw', db.activities, async () => {
+      const existing = await db.activities.get(activityId);
+      if (!existing || existing.personaId !== get().activePersonaId) return false;
 
-    const currentEntry = existing.publishing[platform];
-    const merged = { ...currentEntry, ...patch };
-    const t = getTranslations(get().language);
-    if (patch.status === 'scheduled' && !existing.outputVideo) {
-      get().addToast(t.studio.needsOutput, 'error', {
-        label: t.automation.actions.openStudioBoard,
-        onClick: () => {
-          get().openActivityInStudio(activityId);
-          get().setStudioSurface('board');
+      const currentEntry = existing.publishing[platform];
+      if ('delivery' in patch && currentEntry.delivery !== previous.delivery) return false;
+      if (patch.delivery === 'unknown' && (!existing.outputVideo ||
+          currentEntry.status !== previous.status || currentEntry.scheduledAt !== previous.scheduledAt)) return false;
+      const t = getTranslations(get().language);
+      if (patch.scheduledAt && localSchedule(patch.scheduledAt)) {
+        patch = { ...patch, scheduledAt: new Date(patch.scheduledAt).toISOString() };
+      }
+      const merged = { ...currentEntry, ...patch };
+      if (currentEntry.delivery === 'cloud' && merged.status !== 'published' &&
+          (merged.status !== currentEntry.status || merged.scheduledAt !== currentEntry.scheduledAt)) {
+        get().addToast(t.publishing.cloud, 'error');
+        return false;
+      }
+      if (currentEntry.status === 'scheduled' && merged.status === 'scheduled' &&
+          'scheduledAt' in patch && localSchedule(currentEntry.scheduledAt) &&
+          localSchedule(currentEntry.scheduledAt) !== localSchedule(merged.scheduledAt)) {
+        get().addToast(t.publishing.cancelFirst, 'error');
+        return false;
+      }
+      const issue = channelIssue(merged, existing.outputVideo);
+      if (issue && (patch.status || 'postUrl' in patch || 'scheduledAt' in patch)) {
+        const message = issue === 'needsUrl' && currentEntry.status === 'published'
+          ? t.publishing.changeFirst : t.studio[issue];
+        get().addToast(message, 'error', issue === 'needsOutput' ? {
+          label: t.automation.actions.openStudioBoard,
+          onClick: () => {
+            get().openActivityOutput(activityId);
+          },
+        } : undefined);
+        return false;
+      }
+      if (merged.status === 'published') merged.delivery = undefined;
+      const updated: Activity = {
+        ...existing,
+        publishing: {
+          ...existing.publishing,
+          [platform]: {
+            ...merged,
+            performance:
+              patch.performance !== undefined
+                ? {
+                    ...currentEntry.performance,
+                    ...patch.performance,
+                    updatedAt: Date.now(),
+                  }
+                : currentEntry.performance,
+          },
         },
-      });
-      return;
-    }
-    if (patch.status === 'scheduled' && (!merged.scheduledAt || !Number.isFinite(Date.parse(merged.scheduledAt)))) {
-      get().addToast(t.studio.needsDate, 'error');
-      return;
-    }
-    if (patch.status === 'published' && !merged.postUrl?.match(/^https?:\/\//)) {
-      get().addToast(t.studio.needsUrl, 'error');
-      return;
-    }
-    const updated: Activity = {
-      ...existing,
-      publishing: {
-        ...existing.publishing,
-        [platform]: {
-          ...currentEntry,
-          ...patch,
-          performance:
-            patch.performance !== undefined
-              ? {
-                  ...currentEntry.performance,
-                  ...patch.performance,
-                  updatedAt: Date.now(),
-                }
-              : currentEntry.performance,
-        },
-      },
-      updatedAt: Date.now(),
-    };
+        updatedAt: Date.now(),
+      };
 
-    await db.activities.put(updated);
+      await db.activities.put(updated);
+      return updated;
+    });
+    if (!updated || updated.personaId !== get().activePersonaId) return false;
     set((state) => ({
       activities: state.activities.map((a) => (a.id === activityId ? updated : a)),
     }));
+    return true;
   },
 });

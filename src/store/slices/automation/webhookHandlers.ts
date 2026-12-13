@@ -18,6 +18,10 @@ export async function syncInboundWebhookEvents(
   const { get, appendLog } = ctx;
   const personaId = get().activePersonaId;
   if (!personaId) return 0;
+  const { authUser, webhookBridge, automationSecrets, automationJobs } = get();
+  if (authUser?.id === 'local-dev' && !webhookBridge?.outboundPublishUrl &&
+      !webhookBridge?.outboundRenderUrl && !webhookBridge?.outboundVideoRenderUrl &&
+      !automationSecrets.inboundCallbackToken && !automationJobs.some((j) => j.status === 'waiting-callback')) return 0;
   const events = await pullInboundWebhookEvents(personaId);
   if (events.length === 0) return 0;
   if (get().activePersonaId !== personaId) return 0;
@@ -41,7 +45,14 @@ export async function syncInboundWebhookEvents(
       const persona = get().personas.find((p) => p.id === personaId);
       const mode = evt.renderMode ?? (evt.eventType.includes('video') ? 'video' : 'image');
 
+      const waiting = get().automationJobs.find((j) => j.id === evt.jobId && j.status === 'waiting-callback' &&
+        j.personaId === personaId && j.activityId === activity?.id && j.shotId === shot?.id &&
+        j.kind === (mode === 'video' ? 'render-shot-video' : 'render-shot-image'));
+
       if (evt.renderStatus === 'failed' || evt.eventType.endsWith('_failed')) {
+        if (waiting) await ctx.updateJobRecord(waiting.id, {
+          status: 'failed', completedAt: Date.now(), errorMessage: evt.errorMessage,
+        });
         await appendLog(
           personaId,
           mode === 'video' ? 'render-shot-video' : 'render-shot-image',
@@ -108,6 +119,7 @@ export async function syncInboundWebhookEvents(
             evt.jobId,
           );
         }
+        if (waiting) await ctx.updateJobRecord(waiting.id, { status: 'succeeded', completedAt: Date.now() });
         applied += 1;
       }
       appliedEventIds.push(evt.id);
@@ -124,13 +136,14 @@ export async function syncInboundWebhookEvents(
     );
     if (!activity) continue;
     const existingEntry = activity.publishing[evt.platform];
-    await get().updateChannelPublish(activity.id, evt.platform, {
+    const saved = await get().updateChannelPublish(activity.id, evt.platform, {
       status: evt.status ?? existingEntry.status,
       postUrl: evt.postUrl ?? existingEntry.postUrl,
       performance: evt.performance
         ? { ...(existingEntry.performance ?? {}), ...evt.performance }
         : existingEntry.performance,
     });
+    if (!saved) continue;
     applied += 1;
     appliedEventIds.push(evt.id);
   }
@@ -157,83 +170,74 @@ export async function syncInboundWebhookEvents(
   return applied;
 }
 
+const dispatching = new Set<string>();
+
 export async function dispatchChannelPublish(
   ctx: AutomationHelpers,
   activityId: string,
   platform: SocialPlatform,
+  retryUnknown = false,
 ): Promise<boolean> {
   const { get, appendLog } = ctx;
-  const persona = get().personas.find((p) => p.id === get().activePersonaId);
-  const activity = get().activities.find((a) => a.id === activityId);
-  const bridge = get().webhookBridge;
-  if (!persona || !activity || !bridge) return false;
-
+  const state = get();
+  const persona = state.personas.find((p) => p.id === state.activePersonaId);
+  const activity = state.activities.find((a) => a.id === activityId && a.personaId === persona?.id);
+  const bridge = state.webhookBridge;
+  const tr = getTranslations(state.language);
+  if (!persona || !activity) return false;
+  if (!bridge?.outboundPublishUrl.trim() || bridge.personaId !== persona.id) {
+    state.addToast(tr.publishing.failed, 'error', {
+      label: tr.automation.actions.openWebhooks,
+      onClick: () => state.openSettingsModal('webhooks'),
+    });
+    return false;
+  }
   if (!activity.outputVideo) {
-    const tr = getTranslations(get().language);
-    get().addToast(tr.studio.needsOutput, 'error', {
+    state.addToast(tr.studio.needsOutput, 'error', {
       label: tr.automation.actions.openStudioBoard,
       onClick: () => {
-        get().openActivityInStudio(activity.id);
-        get().setStudioSurface('board');
+        state.openActivityOutput(activity.id);
       },
     });
     return false;
   }
   const entry = activity.publishing[platform];
-  if (entry.scheduledAt && new Date(entry.scheduledAt).getTime() > Date.now() + 60_000) {
-    const schedRes = await scheduleCloudChannelWebhook({
-      persona,
-      activity,
-      platform,
-      scheduledAt: new Date(entry.scheduledAt).toISOString(),
-      webhookBridge: bridge,
-      secrets: get().automationSecrets,
+  const key = JSON.stringify([persona.id, activityId, platform]);
+  if (dispatching.has(key) || entry.status === 'published' || entry.status === 'skipped' ||
+      entry.delivery === 'cloud' || entry.delivery === 'accepted' ||
+      (entry.delivery === 'unknown' && !retryUnknown)) return false;
+  const time = entry.scheduledAt ? Date.parse(entry.scheduledAt) : undefined;
+  if ((time !== undefined && !Number.isFinite(time)) || (entry.status === 'scheduled' && time === undefined)) {
+    state.addToast(tr.studio.needsDate, 'error');
+    return false;
+  }
+  dispatching.add(key);
+  try {
+    // Persist before I/O so a reload or interrupted response cannot trigger an automatic resend.
+    if (!await state.updateChannelPublish(activityId, platform, { delivery: 'unknown' })) return false;
+    if (get().activePersonaId !== persona.id) return false;
+    const params = { persona, activity, platform, webhookBridge: bridge, secrets: state.automationSecrets };
+    const scheduledAt = time !== undefined && time > Date.now() ? new Date(time).toISOString() : undefined;
+    const result = scheduledAt
+      ? await scheduleCloudChannelWebhook({ ...params, scheduledAt })
+      : await dispatchChannelWebhook(params);
+    if (get().activePersonaId !== persona.id) return false;
+    const current = get().activities.find((a) => a.id === activityId)?.publishing[platform];
+    if (!current || current.status === 'published') return current?.status === 'published';
+    const delivery = result.ok ? (scheduledAt ? 'cloud' : 'accepted') : result.uncertain ? 'unknown' : 'failed';
+    const saved = await get().updateChannelPublish(activityId, platform, {
+      delivery,
+      ...(result.ok && scheduledAt ? { status: 'scheduled', scheduledAt } : {}),
     });
-    await get().updateChannelPublish(activity.id, platform, { status: 'scheduled' });
-    await appendLog(
-      persona.id,
-      'dispatch-publish-webhook',
-      schedRes.ok ? 'success' : 'info',
-      `Scheduled ${platform} Webhook: ${activity.title}`,
-      schedRes.message,
-    );
-    get().addToast(schedRes.message, schedRes.ok ? 'success' : 'info');
-    return true;
+    if (!saved) return false;
+    const message = tr.publishing[delivery];
+    await appendLog(persona.id, 'dispatch-publish-webhook', result.ok ? 'success' : 'error',
+      activity.title, message);
+    get().addToast(message, result.ok ? 'success' : 'error');
+    return result.ok;
+  } finally {
+    dispatching.delete(key);
   }
-
-  const res = await dispatchChannelWebhook({
-    persona,
-    activity,
-    platform,
-    webhookBridge: bridge,
-    secrets: get().automationSecrets,
-  });
-
-  if (res.ok) {
-    await get().updateChannelPublish(activity.id, platform, { status: 'scheduled' });
-  }
-  await appendLog(
-    persona.id,
-    'dispatch-publish-webhook',
-    res.ok ? 'success' : 'error',
-    `Dispatch ${platform} Webhook: ${activity.title}`,
-    res.message,
-  );
-  const tr = getTranslations(get().language).automation;
-  get().addToast(
-    res.message,
-    res.ok ? 'success' : 'error',
-    res.ok
-      ? undefined
-      : {
-          label: tr.actions.openWebhooks,
-          onClick: () => {
-            get().setAutomationSubTab('webhooks');
-            void get().setActiveTab('automation');
-          },
-        },
-  );
-  return res.ok;
 }
 
 export async function testWebhookBridge(ctx: AutomationHelpers): Promise<boolean> {

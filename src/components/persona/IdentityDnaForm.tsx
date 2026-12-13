@@ -1,8 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   Dna,
   Sparkles,
@@ -14,8 +12,7 @@ import { selectActivePersona, usePersonaStore } from '../../store/usePersonaStor
 import type { IdentityDNA } from '../../types/models';
 import { ImageLightbox } from '../common/ImageLightbox';
 import { ImageUploader } from '../common/ImageUploader';
-import { MediaImage } from '../common/MediaImage';
-import { Button, FormField, IconButton, Input, Textarea } from '../ui';
+import { Button, FormField, Input, Textarea } from '../ui';
 
 const DNA_FIELDS: Array<{ key: keyof IdentityDNA; multiline?: boolean }> = [
   { key: 'ageRange' },
@@ -86,7 +83,6 @@ export function IdentityDnaForm() {
   const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
 
-  const [isCollapsed, setIsCollapsed] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [isDnaExpanded, setIsDnaExpanded] = useState(false);
   const [isExtractingDna, setIsExtractingDna] = useState(false);
@@ -178,50 +174,11 @@ export function IdentityDnaForm() {
     .filter((s) => s.trim().length > 0)
     .join(' · ');
 
-  if (isCollapsed) {
-    return (
-      <aside className="flex shrink-0 items-center justify-between gap-2 border-b border-zinc-800/80 bg-zinc-900/40 px-3 py-2 lg:w-14 lg:flex-col lg:justify-start lg:border-r lg:border-b-0 lg:px-2 lg:py-3">
-        <Button
-          variant="outline"
-          size="xs"
-          onClick={() => setIsCollapsed(false)}
-          title={t.persona.expandProfileToggle}
-          leftIcon={<ChevronRight className="h-4 w-4" />}
-          className="px-1.5 text-zinc-300 hover:border-cyan-500/50 hover:text-cyan-300"
-        >
-          <span className="text-xs font-medium lg:hidden">{persona.name}</span>
-        </Button>
-
-        {bestImageMediaId && (
-          <button
-            type="button"
-            onClick={() => setAvatarLightboxOpen(true)}
-            title={persona.name}
-            className="hidden h-9 w-9 overflow-hidden rounded-full border border-zinc-700 hover:border-cyan-400 lg:block"
-          >
-            <MediaImage
-              mediaId={bestImageMediaId}
-              alt={persona.name}
-              className="h-full w-full object-cover"
-            />
-          </button>
-        )}
-
-        <ImageLightbox
-          open={avatarLightboxOpen}
-          mediaId={bestImageMediaId}
-          alt={persona.name}
-          onClose={() => setAvatarLightboxOpen(false)}
-        />
-      </aside>
-    );
-  }
-
   return (
     <section
       ref={profileSectionRef}
       tabIndex={-1}
-      className="flex w-full shrink-0 flex-col border-b border-zinc-800/80 bg-zinc-900/40 focus:outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-cyan-500/30 lg:w-80 lg:overflow-y-auto lg:border-r lg:border-b-0"
+      className="flex w-full shrink-0 flex-col border-b border-zinc-800/80 bg-zinc-900/40 focus:outline-none focus-within:ring-1 focus-within:ring-inset focus-within:ring-cyan-500/30"
     >
       <div className="space-y-3.5 p-4">
         <div className="flex items-center justify-between gap-2">
@@ -235,14 +192,6 @@ export function IdentityDnaForm() {
             {isUploading && (
               <span className="text-[10px] text-zinc-400">{t.inspector.compressingImage}</span>
             )}
-            <IconButton
-              aria-label={t.persona.compactProfileToggle}
-              title={t.persona.compactProfileToggle}
-              variant="ghost"
-              size="xs"
-              onClick={() => setIsCollapsed(true)}
-              icon={<ChevronLeft className="h-4 w-4" />}
-            />
           </div>
         </div>
 

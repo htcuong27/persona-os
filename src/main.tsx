@@ -1,7 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import { initializeTheme } from './components/layout/ThemeToggle';
 import './index.css';
+
+initializeTheme();
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {

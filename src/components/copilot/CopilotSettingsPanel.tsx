@@ -1,9 +1,13 @@
 import { memo, useEffect, useId, useMemo, useState } from 'react';
 import { Check, ExternalLink, RotateCcw } from 'lucide-react';
+import { parseRuntimeHealthPayload } from '../../utils/automation/runtimeDiagnostics';
 import { COPILOT_PROVIDERS } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { CopilotProvider, CopilotSettings } from '../../types/models';
 import {
+  DEFAULT_GEMINI_MODEL,
+  DEFAULT_GROQ_MODEL,
+  DEFAULT_OPENAI_MODEL,
   areCopilotSettingsEqual,
   mergeCopilotSettingsPatch,
   normalizeCopilotSettings,
@@ -34,6 +38,23 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
     }
   }, [controlled, settings]);
 
+  const [small, setSmall] = useState<keyof typeof t.v3.copilot.qwen35>('checking');
+  const [qwen, setQwen] = useState<keyof typeof t.v3.copilot.qwen4>('checking');
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  useEffect(() => {
+    if (!local) return;
+    const controller = new AbortController();
+    void fetch('/api/health', { signal: controller.signal })
+      .then((res) => res.json())
+      .then((data: unknown) => {
+        const health = parseRuntimeHealthPayload(data);
+        setQwen(health?.qwen4 ?? 'offline');
+        setSmall(health?.qwen35 ?? 'offline');
+      })
+      .catch(() => { if (!controller.signal.aborted) { setQwen('offline'); setSmall('offline'); } });
+    return () => controller.abort();
+  }, [local]);
+
   const activeSettings = controlled ? settings : draft;
   const providerMeta =
     activeSettings.provider === 'gemini'
@@ -41,7 +62,8 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
           steps: guide.geminiSteps,
           keysUrl: 'https://aistudio.google.com/apikey',
           openKeysLabel: guide.openGeminiKeys,
-          modelPlaceholder: 'gemini-2.5-flash',
+          modelPlaceholder: DEFAULT_GEMINI_MODEL,
+          modelSuggestions: [DEFAULT_GEMINI_MODEL, 'gemini-3.8-flash'] as const,
           keyPlaceholder: 'AIza...',
         }
       : activeSettings.provider === 'groq'
@@ -49,14 +71,20 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
             steps: guide.groqSteps,
             keysUrl: 'https://console.groq.com/keys',
             openKeysLabel: guide.openGroqKeys,
-            modelPlaceholder: 'llama-3.3-70b-versatile',
+            modelPlaceholder: DEFAULT_GROQ_MODEL,
+            modelSuggestions: [
+              DEFAULT_GROQ_MODEL,
+              'openai/gpt-oss-20b',
+              'llama-3.1-8b-instant',
+            ] as const,
             keyPlaceholder: 'gsk_...',
           }
         : {
             steps: guide.openAiSteps,
             keysUrl: 'https://platform.openai.com/api-keys',
             openKeysLabel: guide.openOpenAiKeys,
-            modelPlaceholder: 'gpt-4o-mini',
+            modelPlaceholder: DEFAULT_OPENAI_MODEL,
+            modelSuggestions: [DEFAULT_OPENAI_MODEL] as const,
             keyPlaceholder: 'sk-...',
           };
 
@@ -102,10 +130,11 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
       <p className="text-xs leading-relaxed text-zinc-400">{guide.intro}</p>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {COPILOT_PROVIDERS.map((prov) => (
+        {COPILOT_PROVIDERS.filter((p) => !p.endsWith('-local') || local).map((prov) => (
           <button
             key={prov}
             type="button"
+            disabled={(prov === 'qwen4-local' && qwen !== 'available') || (prov === 'qwen35-local' && small !== 'available')}
             aria-pressed={activeSettings.provider === prov}
             onClick={() => handleSelectProvider(prov)}
             className={`rounded-lg border p-2.5 text-left transition-colors ${
@@ -115,12 +144,12 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
             }`}
           >
             <p className="text-xs font-semibold">{t.v3.copilot.providers[prov]}</p>
-            <p className="mt-0.5 text-[10px] text-zinc-500">{t.v3.copilot.providerDescs[prov]}</p>
+            <p className="mt-0.5 text-[10px] text-zinc-500">{prov === 'qwen35-local' ? t.v3.copilot.qwen35[small] : prov === 'qwen4-local' ? t.v3.copilot.qwen4[qwen] : t.v3.copilot.providerDescs[prov]}</p>
           </button>
         ))}
       </div>
 
-      {activeSettings.provider !== 'offline-heuristic' && (
+      {activeSettings.provider !== 'offline-heuristic' && !activeSettings.provider.endsWith('-local') && (
         <div className="space-y-3">
           <FormField label={t.v3.copilot.apiKeyLabel} htmlFor={`${fieldId}-key`} compact>
             <div id={`${fieldId}-key-help`} className="mb-2 space-y-1 text-xs text-zinc-400">
@@ -161,6 +190,27 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
                 onChange={(e) => handleFieldChange({ model: e.target.value })}
                 placeholder={providerMeta.modelPlaceholder}
               />
+              {providerMeta.modelSuggestions.length > 1 && (
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {providerMeta.modelSuggestions.map((suggestedModel) => {
+                    const isSelected = activeSettings.model.trim() === suggestedModel;
+                    return (
+                      <button
+                        key={suggestedModel}
+                        type="button"
+                        onClick={() => handleFieldChange({ model: suggestedModel })}
+                        className={`rounded border px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
+                          isSelected
+                            ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-200'
+                            : 'border-zinc-800 bg-zinc-950/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                        }`}
+                      >
+                        {suggestedModel}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </FormField>
             {activeSettings.provider === 'openai-compatible' && (
               <FormField label={t.v3.copilot.baseUrlLabel} htmlFor={`${fieldId}-url`} compact>

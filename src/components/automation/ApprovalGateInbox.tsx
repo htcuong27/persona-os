@@ -1,3 +1,4 @@
+import { buildPath, navigateTo } from '../../router';
 import { CheckCheck, CheckCircle2, Clapperboard, ShieldAlert, XCircle } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
@@ -12,7 +13,7 @@ export function ApprovalGateInbox({ gates }: ApprovalGateInboxProps) {
   const approveGateItem = usePersonaStore((s) => s.approveGateItem);
   const rejectGateItem = usePersonaStore((s) => s.rejectGateItem);
   const approveAllPendingGates = usePersonaStore((s) => s.approveAllPendingGates);
-  const openActivityInStudio = usePersonaStore((s) => s.openActivityInStudio);
+
   const { t } = useTranslation();
 
   const pending = gates.filter((g) => g.status === 'pending');
@@ -76,7 +77,7 @@ export function ApprovalGateInbox({ gates }: ApprovalGateInboxProps) {
                 size="sm"
                 variant="secondary"
                 leftIcon={<Clapperboard className="h-3.5 w-3.5" />}
-                onClick={() => openActivityInStudio(gate.activityId)}
+                onClick={() => navigateTo(buildPath({ kind: 'studio', activityId: gate.activityId, shotId: gate.shotId, surface: 'storyboard' }))}
                 className="bg-zinc-950 text-zinc-300"
               >
                 {t.automation.approvals.openStudioButton}

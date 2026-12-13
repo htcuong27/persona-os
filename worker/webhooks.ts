@@ -240,7 +240,7 @@ export async function handleWebhooksRoute(
 
         const result = await deliverWebhook(item.target_url, item.payload_json, '');
         const nextAttempts = item.attempts + 1;
-        const nextStatus = result.ok ? 'dispatched' : nextAttempts >= 3 ? 'failed' : 'queued';
+        const nextStatus = result.ok ? 'dispatched' : result.status === 0 || result.status >= 500 || nextAttempts >= 3 ? 'failed' : 'queued';
         if (result.ok) dispatched += 1;
         else failed += 1;
 

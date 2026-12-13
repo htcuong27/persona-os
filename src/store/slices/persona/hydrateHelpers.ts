@@ -47,6 +47,8 @@ export function parseCopilotSettings(raw?: string): CopilotSettings {
       parsed.provider === 'gemini' ||
       parsed.provider === 'groq' ||
       parsed.provider === 'openai-compatible' ||
+      parsed.provider === 'qwen35-local' ||
+      parsed.provider === 'qwen4-local' ||
       parsed.provider === 'offline-heuristic'
         ? parsed.provider
         : DEFAULT_COPILOT_SETTINGS.provider;

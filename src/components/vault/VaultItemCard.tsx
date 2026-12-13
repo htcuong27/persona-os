@@ -1,3 +1,4 @@
+import { AddImage } from '../common/AddImage';
 import { Expand, Pencil, Star, Trash2 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { VaultItem } from '../../types/models';
@@ -48,21 +49,25 @@ export function VaultItemCard({
             }
           }}
           title={canZoom ? t.vault.zoomImageHint : undefined}
-          className={`relative aspect-square w-full overflow-hidden bg-zinc-950 ${
+          className={`relative aspect-[4/5] w-full overflow-hidden bg-zinc-950 ${
             canZoom ? 'cursor-zoom-in' : ''
           }`}
         >
-          <MediaImage
-            mediaId={item.referenceImageId}
-            alt={item.name}
-            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-          />
+          {item.referenceImageId ? (
+            <MediaImage
+              mediaId={item.referenceImageId}
+              alt={item.name}
+              className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+            />
+          ) : (
+            <AddImage name={item.name} className="h-full" onEdit={() => onEdit(item)} />
+          )}
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-2.5 pt-7 pb-2">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-zinc-950 via-zinc-950/85 to-transparent px-2.5 pt-7 pb-2">
             <p className="truncate text-[11px] font-semibold text-zinc-100">{item.name}</p>
           </div>
 
-          <div className="absolute top-1.5 left-1.5 flex items-center gap-1">
+          <div className="absolute top-1.5 left-1.5 flex items-center gap-1 rounded bg-zinc-950/85">
             <span
               className={`rounded px-1.5 py-0.5 text-[9px] font-medium backdrop-blur-xs ring-1 ${TYPE_BADGE_STYLES[item.type]}`}
             >
@@ -74,54 +79,39 @@ export function VaultItemCard({
               </span>
             )}
           </div>
-
-          <div
-            className="absolute top-1.5 right-1.5 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {canZoom && (
-              <IconButton
-                aria-label={t.vault.zoomImageHint}
-                title={t.vault.zoomImageHint}
-                variant="outline"
-                size="xs"
-                onClick={() => onZoom?.(item)}
-                icon={<Expand className="h-3 w-3" />}
-                className="h-5 w-5 border-zinc-700/80 bg-zinc-950/85 text-zinc-200 hover:bg-zinc-900 hover:text-cyan-300"
-              />
-            )}
-            {item.type === 'character-sheet' && (
-              <IconButton
-                aria-label={isDefaultSheet ? t.vault.unsetDefaultSheet : t.vault.setAsDefaultSheet}
-                title={isDefaultSheet ? t.vault.unsetDefaultSheet : t.vault.setAsDefaultSheet}
-                variant="outline"
-                size="xs"
-                onClick={() => onToggleDefaultSheet(item.id)}
-                icon={<Star className={`h-3 w-3 ${isDefaultSheet ? 'fill-current' : ''}`} />}
-                className={`h-5 w-5 border-zinc-700/80 bg-zinc-950/85 hover:bg-zinc-900 ${
-                  isDefaultSheet ? 'text-cyan-400' : 'text-zinc-300 hover:text-cyan-300'
-                }`}
-              />
-            )}
+        </div>
+        <div className="flex items-center justify-evenly gap-1 bg-zinc-900 p-1">
+          {item.type === 'character-sheet' && (
             <IconButton
-              aria-label={t.common.edit}
-              title={t.common.edit}
+              aria-label={isDefaultSheet ? t.vault.unsetDefaultSheet : t.vault.setAsDefaultSheet}
+              title={isDefaultSheet ? t.vault.unsetDefaultSheet : t.vault.setAsDefaultSheet}
               variant="outline"
-              size="xs"
-              onClick={() => onEdit(item)}
-              icon={<Pencil className="h-3 w-3" />}
-              className="h-5 w-5 border-zinc-700/80 bg-zinc-950/85 text-zinc-200 hover:bg-zinc-900 hover:text-white"
+              size="md"
+              onClick={() => onToggleDefaultSheet(item.id)}
+              icon={<Star className={`size-3.5 ${isDefaultSheet ? 'fill-current' : ''}`} />}
+              className={`border-zinc-700/80 bg-zinc-950/85 hover:bg-zinc-900 ${
+                isDefaultSheet ? 'text-cyan-400' : 'text-zinc-300 hover:text-cyan-300'
+              }`}
             />
-            <IconButton
-              aria-label={t.common.delete}
-              title={t.common.delete}
-              variant="outline"
-              size="xs"
-              onClick={() => onDelete(item)}
-              icon={<Trash2 className="h-3 w-3" />}
-              className="h-5 w-5 border-zinc-700/80 bg-zinc-950/85 text-zinc-300 hover:bg-red-500/20 hover:text-red-400"
-            />
-          </div>
+          )}
+          <IconButton
+            aria-label={t.common.edit}
+            title={t.common.edit}
+            variant="outline"
+            size="md"
+            onClick={() => onEdit(item)}
+            icon={<Pencil className="size-3.5" />}
+            className="border-zinc-700/80 bg-zinc-950/85 text-zinc-200 hover:bg-zinc-900 hover:text-zinc-100"
+          />
+          <IconButton
+            aria-label={t.common.delete}
+            title={t.common.delete}
+            variant="outline"
+            size="md"
+            onClick={() => onDelete(item)}
+            icon={<Trash2 className="size-3.5" />}
+            className="border-zinc-700/80 bg-zinc-950/85 text-zinc-300 hover:bg-red-500/20 hover:text-red-400"
+          />
         </div>
       </article>
     );
@@ -144,13 +134,17 @@ export function VaultItemCard({
           canZoom ? 'cursor-zoom-in' : ''
         }`}
       >
-        <MediaImage
-          mediaId={item.referenceImageId}
-          alt={item.name}
-          className="h-full w-full object-contain"
-        />
+        {item.referenceImageId ? (
+          <MediaImage
+            mediaId={item.referenceImageId}
+            alt={item.name}
+            className="h-full w-full object-contain"
+          />
+        ) : (
+          <AddImage name={item.name} className="h-full" onEdit={() => onEdit(item)} />
+        )}
 
-        <div className="absolute top-2 left-2 flex flex-wrap items-center gap-1">
+        <div className="absolute top-2 left-2 flex flex-wrap items-center gap-1 rounded bg-zinc-950/95">
           <span
             className={`rounded px-1.5 py-0.5 text-[10px] font-medium ring-1 ${TYPE_BADGE_STYLES[item.type]}`}
           >

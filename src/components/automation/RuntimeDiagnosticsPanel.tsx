@@ -36,8 +36,7 @@ export function RuntimeDiagnosticsPanel({ config }: RuntimeDiagnosticsPanelProps
   const openSettingsModal = usePersonaStore((s) => s.openSettingsModal);
   const setAutomationSubTab = usePersonaStore((s) => s.setAutomationSubTab);
   const setActiveTab = usePersonaStore((s) => s.setActiveTab);
-  const openActivityInStudio = usePersonaStore((s) => s.openActivityInStudio);
-  const setStudioSurface = usePersonaStore((s) => s.setStudioSurface);
+  const openActivityOutput = usePersonaStore((s) => s.openActivityOutput);
   const { t } = useTranslation();
 
   const [health, setHealth] = useState<RuntimeHealthSnapshot | null>(null);
@@ -88,7 +87,7 @@ export function RuntimeDiagnosticsPanel({ config }: RuntimeDiagnosticsPanelProps
   const triggerAction = useCallback(
     (target: DiagnosticActionTarget) => {
       if (target === 'ai-keys') openSettingsModal('ai-keys');
-      else if (target === 'webhooks') setAutomationSubTab('webhooks');
+      else if (target === 'webhooks') openSettingsModal('webhooks');
       else if (target === 'approvals') setAutomationSubTab('approvals');
       else if (target === 'queue') setAutomationSubTab('queue');
     },
@@ -114,6 +113,11 @@ export function RuntimeDiagnosticsPanel({ config }: RuntimeDiagnosticsPanelProps
         break;
       case 'backendOffline':
         detail = d.backendOffline;
+        break;
+      case 'qwen4':
+        detail = copilotSettings.provider === 'qwen35-local'
+          ? t.v3.copilot.qwen35[health?.qwen35 ?? 'offline']
+          : t.v3.copilot.qwen4[health?.qwen4 ?? 'offline'];
         break;
       case 'copilotHeuristic':
         detail = d.copilotHeuristicNote;
@@ -166,11 +170,11 @@ export function RuntimeDiagnosticsPanel({ config }: RuntimeDiagnosticsPanelProps
         label: d.statusReady,
       };
     }
-    if (status === 'simulated') {
+    if (status === 'simulated' || status === 'manual') {
       return {
         icon: <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />,
         badgeVariant: 'amber' as const,
-        label: d.statusSimulated,
+        label: status === 'manual' ? d.statusManual : d.statusSimulated,
       };
     }
     return {
@@ -269,8 +273,7 @@ export function RuntimeDiagnosticsPanel({ config }: RuntimeDiagnosticsPanelProps
                     variant="ghost"
                     onClick={() => {
                       if (!blockers.firstMissingOutputId) return;
-                      openActivityInStudio(blockers.firstMissingOutputId);
-                      setStudioSurface('board');
+                      openActivityOutput(blockers.firstMissingOutputId);
                     }}
                     className="shrink-0 text-amber-300"
                   >

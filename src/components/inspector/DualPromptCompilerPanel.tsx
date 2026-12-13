@@ -75,6 +75,9 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
   const { t } = useTranslation();
 
   const [copiedKey, setCopiedKey] = useState<'main' | 'negative' | null>(null);
+  const renderProvider = usePersonaStore((s) => activeCompilerMode === 'video'
+    ? s.automationConfig?.videoRenderProvider : s.automationConfig?.imageRenderProvider);
+  const manual = !renderProvider || renderProvider === 'mock-render';
   const [isRenderingShot, setIsRenderingShot] = useState(false);
   const [includeRefTags, setIncludeRefTags] = useState(true);
   const copiedTimerRef = useRef<number | null>(null);
@@ -171,7 +174,7 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
 
   return (
     <section className="flex flex-col bg-zinc-950/60">
-      <div className="flex items-center justify-between gap-2 border-b border-zinc-800/80 px-4 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 px-4 py-2.5">
         <div className="flex items-center gap-1.5">
           <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
           <h3 className="text-[11px] font-semibold tracking-wider text-zinc-300 uppercase">
@@ -180,8 +183,8 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
           {isOverridden && <Badge variant="amber">{t.compiler.customOverride}</Badge>}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <Button
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          {!manual && <Button
             variant="outline"
             size="xs"
             loading={isRenderingShot}
@@ -197,7 +200,7 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
             className="border-emerald-500/40 bg-emerald-500/15 px-2.5 text-emerald-200 hover:bg-emerald-500/25"
           >
             {t.automation.inline.autoRenderShotButton}
-          </Button>
+          </Button>}
 
           <Button
             variant="primary"
@@ -218,6 +221,9 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
       </div>
 
       <div className="space-y-3 p-4">
+        {manual && <p className="rounded-lg border border-cyan-500/25 p-3 text-xs leading-relaxed text-zinc-300">
+          {activeCompilerMode === 'image' ? t.automation.inline.manualImage : t.automation.inline.manualVideo}
+        </p>}
         <div className="grid grid-cols-2 gap-1.5">
           {(
             [
@@ -231,8 +237,9 @@ export const DualPromptCompilerPanel = memo(function DualPromptCompilerPanel({
               <button
                 key={mode}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setActiveCompilerMode(mode)}
-                className={`flex items-center justify-between rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${
+                className={`flex min-w-0 flex-col items-start gap-1 rounded-md border px-2.5 py-2 text-left text-xs transition-colors ${
                   active
                     ? 'border-cyan-500/60 bg-cyan-500/15 text-zinc-100'
                     : 'border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'

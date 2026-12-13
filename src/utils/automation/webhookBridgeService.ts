@@ -93,7 +93,7 @@ export async function dispatchChannelWebhook(params: {
   platform: SocialPlatform;
   webhookBridge: WebhookBridgeConfig;
   secrets: AutomationSecretStore;
-}): Promise<{ ok: boolean; message: string }> {
+}): Promise<{ ok: boolean; message: string; uncertain?: boolean }> {
   const targetUrl = params.webhookBridge.outboundPublishUrl.trim();
   if (!targetUrl) {
     return { ok: false, message: 'Outbound Publish Webhook URL is not configured.' };
@@ -122,31 +122,18 @@ export async function dispatchChannelWebhook(params: {
       };
     }
 
-    // Fallback: direct browser POST when running purely local without Worker dev server
-    if (res.status === 404 || res.status === 401) {
-      const directRes = await fetch(targetUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      return {
-        ok: directRes.ok,
-        message: directRes.ok
-          ? `Delivered directly (${directRes.status})`
-          : `Direct webhook HTTP ${directRes.status}`,
-      };
-    }
-
     const errMsg =
       isRecord(data) && typeof data.message === 'string'
         ? data.message
         : isRecord(data) && typeof data.error === 'string'
           ? data.error
           : `Dispatch failed (${res.status})`;
-    return { ok: false, message: errMsg };
+    const rejected = isRecord(data) && typeof data.status === 'number' && data.status >= 400 && data.status < 500;
+    return { ok: false, message: errMsg, uncertain: !rejected && (res.ok || res.status >= 500) };
   } catch (err) {
     return {
       ok: false,
+      uncertain: true,
       message: err instanceof Error ? err.message : 'Network error dispatching webhook',
     };
   }
@@ -159,7 +146,7 @@ export async function scheduleCloudChannelWebhook(params: {
   scheduledAt: string;
   webhookBridge: WebhookBridgeConfig;
   secrets: AutomationSecretStore;
-}): Promise<{ ok: boolean; message: string }> {
+}): Promise<{ ok: boolean; message: string; uncertain?: boolean }> {
   const targetUrl = params.webhookBridge.outboundPublishUrl.trim();
   if (!targetUrl) {
     return { ok: false, message: 'Outbound Publish Webhook URL is not configured.' };
@@ -181,12 +168,14 @@ export async function scheduleCloudChannelWebhook(params: {
         payload,
       }),
     });
-    if (!res.ok) {
-      return { ok: false, message: `Cloud schedule unavailable (${res.status}) — kept local.` };
+    const data: unknown = await res.json().catch(() => null);
+    if (!res.ok || !isRecord(data) || data.ok !== true || typeof data.dispatchId !== 'string' || !data.dispatchId) {
+      return { ok: false, uncertain: res.ok || (res.status >= 500 && res.status !== 501),
+        message: 'Cloud schedule not confirmed (' + res.status + ')' };
     }
     return { ok: true, message: 'Scheduled in Cloudflare D1 dispatch queue.' };
   } catch {
-    return { ok: false, message: 'Offline — scheduled in local runner queue.' };
+    return { ok: false, uncertain: true, message: 'Cloud schedule not confirmed' };
   }
 }
 

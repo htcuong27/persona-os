@@ -92,11 +92,11 @@ export function buildSampleActivities(params: SampleActivitiesParams): Activity[
 
   const todayMorningPublishing = createEmptyPublishingMap();
   todayMorningPublishing.tiktok = {
-    status: 'scheduled',
+    status: 'pending',
     hook: 'Ly cà phê đầu tiên từ chiếc máy mới mua hôm qua!',
     caption: 'Thử ngay công thức iced latte 2 phút trước khi bắt đầu ngày làm việc.',
     hashtags: '#morningroutine #icedlatte #linhan',
-    scheduledAt: `${today}T08:30`,
+    scheduledAt: new Date(today + 'T08:30').toISOString(),
   };
   todayMorningPublishing.instagram = {
     status: 'pending',
@@ -188,7 +188,7 @@ export function buildSampleActivities(params: SampleActivitiesParams): Activity[
     title: 'Unbox máy pha cà phê mới cho góc bếp',
     summary: 'Mở hộp và đặt máy vào góc bếp gỗ sồi.',
     storyArcId: coffeeArcId,
-    productionStatus: 'ready',
+    productionStatus: 'post-production',
     aspectRatio: '9:16',
     attachedVaultItemIds: [outfitItemId, kitchenItemId, coffeePropItemId],
     continuityNote:

@@ -5,6 +5,18 @@ import type {
 
 export interface PublishingTranslations {
   publishing: {
+    manualSchedule: string;
+    due: string;
+    cancelFirst: string;
+    changeFirst: string;
+    removeOutput: string;
+    cloud: string;
+    accepted: string;
+    failed: string;
+    unknown: string;
+    queuedLocal: string;
+    retryUnknown: string;
+    invalidData: string;
     heading: string;
     subtitle: string;
     tabMatrix: string;

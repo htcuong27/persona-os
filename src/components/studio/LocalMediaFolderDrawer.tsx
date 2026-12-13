@@ -147,7 +147,7 @@ export function LocalMediaFolderDrawer({
                 onClick={handleConnectClick}
                 leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
               >
-                {t.localFolder.connectButton}
+                {folder.isSupported ? t.localFolder.connectButton : t.localFolder.chooseFiles}
               </Button>
             </div>
           ) : (
@@ -166,7 +166,7 @@ export function LocalMediaFolderDrawer({
                     size="xs"
                     onClick={() => void folder.grantAndRefresh()}
                     leftIcon={<ShieldCheck className="h-3.5 w-3.5" />}
-                    className="bg-amber-600 font-medium text-white hover:bg-amber-500"
+                    className="bg-amber-600 font-medium text-white hover:bg-amber-700"
                   >
                     {t.localFolder.reauthorizeButton}
                   </Button>
@@ -204,6 +204,12 @@ export function LocalMediaFolderDrawer({
                 />
               </div>
             </div>
+          )}
+
+          {folder.isSupported && !folder.folderName && (
+            <Button size="xs" variant="outline" onClick={() => fallbackInputRef.current?.click()}>
+              {t.localFolder.chooseFiles}
+            </Button>
           )}
 
           <input

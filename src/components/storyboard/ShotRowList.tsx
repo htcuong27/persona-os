@@ -1,3 +1,4 @@
+import { AddImage } from '../common/AddImage';
 import { memo, useState } from 'react';
 import { ArrowDown, ArrowUp, BookmarkCheck, Copy, GripVertical, Trash2 } from 'lucide-react';
 import { DND_SHOT_INDEX } from '../../constants/dnd';
@@ -18,7 +19,7 @@ interface ShotRowListProps {
   onReorder: (fromIndex: number, toIndex: number) => void;
   onDuplicate: (shotId: string) => void;
   onDelete: (shot: ActivityShot) => void;
-  onDropImageFile?: (shot: ActivityShot, file: File) => void;
+  onDropImageFile: (shot: ActivityShot, file: File) => void;
   onDropVideoFile?: (shot: ActivityShot, file: File) => void;
   onDropVaultItem?: (shot: ActivityShot, itemId: string, itemType: VaultItemType) => void;
   onDropLocalFilePath?: (shot: ActivityShot, relativePath: string) => void;
@@ -63,7 +64,7 @@ export const ShotRowList = memo(function ShotRowList({
         handleShotCardDrop(e, {
           targetIndex: index,
           onReorderDrop: onReorder,
-          onDropImageFile: onDropImageFile ? (file) => onDropImageFile(shot, file) : undefined,
+          onDropImageFile: (file) => onDropImageFile(shot, file),
           onDropVideoFile: onDropVideoFile ? (file) => onDropVideoFile(shot, file) : undefined,
           onDropVaultItem: onDropVaultItem
             ? (itemId, itemType) => onDropVaultItem(shot, itemId, itemType)
@@ -74,15 +75,15 @@ export const ShotRowList = memo(function ShotRowList({
         });
       }}
       onClick={() => onSelect(shot.id)}
-      className={`flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 transition-colors ${isDragOver
+      className={`grid grid-cols-[auto_auto_minmax(0,1fr)_auto] cursor-pointer items-center gap-x-2 gap-y-1 rounded-lg border p-2.5 transition-colors ${isDragOver
           ? 'border-cyan-400 bg-cyan-500/10 ring-2 ring-cyan-400/50'
           : isSelected
-            ? 'border-cyan-500 bg-zinc-900 ring-1 ring-cyan-500/35'
-            : 'border-zinc-800/90 bg-zinc-900/60 hover:border-zinc-700'
+            ? 'border-cyan-500 bg-cyan-500/10'
+            : 'border-transparent bg-zinc-900 hover:border-zinc-700'
         }`}
     >
-      <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-zinc-600 active:cursor-grabbing" />
-      <div className="h-16 w-10 shrink-0 overflow-hidden rounded border border-zinc-800 bg-zinc-950">
+      <GripVertical className="row-span-2 h-4 w-4 shrink-0 cursor-grab text-zinc-600 active:cursor-grabbing" />
+      <div className="row-span-2 h-20 w-14 shrink-0 overflow-hidden rounded border border-zinc-800 bg-zinc-950">
         {previewMediaId ? (
           <MediaImage
             mediaId={previewMediaId}
@@ -98,11 +99,7 @@ export const ShotRowList = memo(function ShotRowList({
             className="h-full w-full object-cover"
           />
         ) : (
-          <MediaImage
-            mediaId={undefined}
-            alt={shot.title}
-            className="h-full w-full object-cover"
-          />
+          <AddImage name={shot.title} className="h-full flex-col" onFile={(file) => onDropImageFile(shot, file)} />
         )}
       </div>
 
@@ -116,7 +113,11 @@ export const ShotRowList = memo(function ShotRowList({
           >
             {t.studio.shotRoles[shot.role]}
           </span>
-          <h3 className="truncate text-xs font-semibold text-zinc-100">{shot.title}</h3>
+          <h3 className="w-full truncate text-sm font-semibold text-zinc-100">
+            <button type="button" aria-pressed={isSelected} className="max-w-full truncate text-left hover:text-cyan-200">
+              {shot.title}
+            </button>
+          </h3>
           {takesCount > 0 && (
             <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300 ring-1 ring-emerald-500/30">
               <BookmarkCheck className="h-3 w-3" />
@@ -133,7 +134,7 @@ export const ShotRowList = memo(function ShotRowList({
         {formatDuration(shot.durationSec)}
       </span>
 
-      <div className="flex shrink-0 items-center gap-0.5">
+      <div className="col-span-2 col-start-3 flex items-center gap-0.5">
         <IconButton
           aria-label={t.studio.moveEarlier}
           title={t.studio.moveEarlier}

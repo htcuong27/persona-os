@@ -10,6 +10,8 @@ import type {
 
 export interface StudioTranslations {
   studio: {
+    tools: string;
+    storyboardView: string;
     board: string;
     output: string;
     noOutput: string;
@@ -22,6 +24,8 @@ export interface StudioTranslations {
     needsUrl: string;
     refs: string;
     posts: string;
+    prevShot: string;
+    nextShot: string;
     noActivityTitle: string;
     noActivityDescription: string;
     backToPlanner: string;
@@ -52,6 +56,7 @@ export interface StudioTranslations {
     droppedRefPinnedToast: (itemName: string, shotTitle: string) => string;
   };
   localFolder: {
+    chooseFiles: string;
     toolbarButton: string;
     drawerTitle: string;
     drawerSubtitle: string;
@@ -107,6 +112,9 @@ export interface StudioTranslations {
     };
     activeRefsSummary: (count: number) => string;
     manageRefsButton: string;
+    saveActionFailed: string;
+    viewPrompt: string;
+    changePreset: string;
     presetsLabel: string;
     presets: {
       hook: string;
@@ -182,6 +190,7 @@ export interface StudioTranslations {
     aspectRatios: Record<AspectRatio, string>;
   };
   referenceBoard: {
+    tools: string;
     heading: (count: number) => string;
     exportSheetButton: string;
     exportSuccessToast: (shotCode: string) => string;

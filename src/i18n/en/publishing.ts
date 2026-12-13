@@ -2,13 +2,25 @@ import type { PublishingTranslations } from '../types/publishing';
 
 export const EN_PUBLISHING: PublishingTranslations = {
   publishing: {
-    heading: 'Multi-Platform Publishing Matrix',
+    manualSchedule: 'This reminder works while the app is open. Publish manually and paste the post URL to confirm.',
+    due: 'Time to post',
+    cancelFirst: 'Cancel the schedule before changing the video or time.',
+    changeFirst: 'Change status before removing the post link.',
+    removeOutput: 'Remove the video and return to post-production?',
+    cloud: 'Scheduled in Cloud',
+    accepted: 'Sent, awaiting publication confirmation',
+    failed: 'Delivery failed. Check and retry.',
+    unknown: 'Outcome unknown. Check the recipient before resending.',
+    queuedLocal: 'Queued locally',
+    retryUnknown: 'Checked the recipient and want to resend?',
+    invalidData: 'Invalid data. Check video, schedule and URL.',
+    heading: 'Publishing',
     subtitle:
       'Track 4-channel publishing, manage tailored Content Packs, and correlate Performance Notes with arcs and vault items.',
-    tabMatrix: 'Publishing Matrix',
-    tabInsights: 'Performance Insights',
+    tabMatrix: 'Channels',
+    tabInsights: 'Performance',
     filterAll: 'All Activities',
-    filterPendingOnly: 'Has Pending Channels',
+    filterPendingOnly: 'Pending',
     platforms: {
       tiktok: 'TikTok',
       instagram: 'Instagram',
@@ -17,7 +29,7 @@ export const EN_PUBLISHING: PublishingTranslations = {
     },
     statuses: {
       pending: 'Draft',
-      scheduled: 'Scheduled',
+      scheduled: 'Remind me',
       published: 'Published',
       skipped: 'Skipped',
     },

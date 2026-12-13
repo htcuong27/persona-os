@@ -1,10 +1,10 @@
+import { ThemeToggle } from '../layout/ThemeToggle';
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Sparkles, Upload, UserPlus, Zap } from 'lucide-react';
+import { KeyRound, Sparkles, Upload, UserPlus, Zap } from 'lucide-react';
 import { EMPTY_IDENTITY_DNA } from '../../constants/persona';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import {
-  Badge,
   Button,
   FormField,
   Input,
@@ -22,10 +22,13 @@ export function CreatePersonaScreen() {
   const loadSamplePersona = usePersonaStore((s) => s.loadSamplePersona);
   const importPersonaPayload = usePersonaStore((s) => s.importPersonaPayload);
   const addToast = usePersonaStore((s) => s.addToast);
+  const openSettingsModal = usePersonaStore((s) => s.openSettingsModal);
+  const copilotProvider = usePersonaStore((s) => s.copilotSettings.provider);
   const isLoading = usePersonaStore((s) => s.isLoading);
   const { t, language, setLanguage } = useTranslation();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const promptRef = useRef<HTMLTextAreaElement>(null);
   const [setupMode, setSetupMode] = useState<SetupMode>('genesis');
   const [genesisPrompt, setGenesisPrompt] = useState('');
   const [name, setName] = useState('');
@@ -108,39 +111,47 @@ export function CreatePersonaScreen() {
   };
 
   return (
-    <div className="flex min-h-screen w-screen flex-col bg-zinc-950 text-zinc-100">
-      <header className="flex h-12 items-center justify-between border-b border-zinc-800/80 px-6">
-        <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-cyan-500 text-xs font-bold text-zinc-950">
-            P
-          </span>
-          <span className="text-sm font-semibold tracking-tight text-zinc-100">Persona OS</span>
+    <div className="flex h-dvh overflow-y-auto w-full flex-col bg-zinc-950 text-zinc-100">
+      <header className="flex h-16 shrink-0 items-center justify-between border-b border-zinc-800/80 px-3 sm:px-6">
+        <div className="flex items-center gap-1 sm:gap-2">
+          <img src="/favicon.svg" alt="" className="size-8" />
+          <span className="hidden min-[460px]:inline text-sm font-semibold tracking-tight text-zinc-100">Persona OS</span>
         </div>
 
-        <SegmentedControl
-          size="xs"
-          value={language}
-          onChange={(lang) => void setLanguage(lang)}
-          options={langOptions}
-          ariaLabel={t.topBar.languageAria}
-        />
+        <div className="flex items-center gap-1 sm:gap-2">
+          <ThemeToggle />
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => openSettingsModal('ai-keys')}
+            leftIcon={<KeyRound className="h-3.5 w-3.5 text-cyan-400" />}
+            className="border-zinc-800 bg-zinc-900/80 text-zinc-200 hover:border-cyan-500/40 hover:text-cyan-200"
+          >
+            {t.onboarding.aiSettingsButton}
+          </Button>
+          <SegmentedControl
+            size="xs"
+            value={language}
+            onChange={(lang) => void setLanguage(lang)}
+            options={langOptions}
+            ariaLabel={t.topBar.languageAria}
+          />
+        </div>
       </header>
 
-      <main className="flex flex-1 items-center justify-center p-6">
-        <div className="w-full max-w-2xl rounded-xl border border-zinc-800/90 bg-zinc-900/70 p-6 shadow-2xl">
+      <main className="flex flex-1 items-center justify-center p-3 sm:p-6">
+        <div className="w-full min-w-0 max-w-xl rounded-2xl border border-zinc-800/90 bg-zinc-900/70 p-4 sm:p-7">
           <div className="mb-6">
-            <Badge variant="cyan" size="sm" pill>
-              {t.onboarding.badge}
-            </Badge>
-            <h1 className="mt-3 text-xl font-semibold tracking-tight text-zinc-100">
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-100">
               {t.onboarding.title}
             </h1>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-400">{t.onboarding.subtitle}</p>
+            <p className="mt-2 text-sm leading-relaxed text-zinc-400">{t.onboarding.subtitle}</p>
           </div>
 
           <div className="mb-5">
             <SegmentedControl
               size="sm"
+              fullWidth
               value={setupMode}
               onChange={setSetupMode}
               options={setupModeOptions}
@@ -148,22 +159,48 @@ export function CreatePersonaScreen() {
           </div>
 
           {setupMode === 'genesis' && (
-            <div className="mb-6 space-y-3 rounded-xl border border-cyan-500/30 bg-cyan-500/8 p-4">
-              <div>
-                <h2 className="text-sm font-semibold text-cyan-200">
-                  {t.automation.inline.genesisTitle}
-                </h2>
-                <p className="mt-0.5 text-xs text-zinc-400">{t.automation.inline.genesisDesc}</p>
+            <div className="mb-6 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold text-cyan-200">
+                    {t.automation.inline.genesisTitle}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-zinc-400">{t.automation.inline.genesisDesc}</p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => openSettingsModal('ai-keys')}
+                  leftIcon={<KeyRound className="h-3 w-3 text-cyan-400" />}
+                  className="shrink-0 border border-cyan-500/25 bg-zinc-950/60 text-cyan-200 hover:border-cyan-400/50 hover:bg-cyan-500/10"
+                >
+                  {t.v3.copilot.providers[copilotProvider]}
+                </Button>
               </div>
               <Textarea
-                rows={3}
+                ref={promptRef}
+                className="text-base sm:text-sm"
+                aria-label={t.automation.inline.genesisTitle}
+                rows={4}
                 value={genesisPrompt}
                 onChange={(e) => setGenesisPrompt(e.target.value)}
                 placeholder={t.automation.inline.genesisPlaceholder}
               />
+              {!genesisPrompt.trim() && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-zinc-400">{t.onboarding.examplesLabel}</span>
+                  {t.onboarding.exampleLabels.map((label, index) => (
+                    <Button key={label} variant="outline" size="sm" onClick={() => {
+                      setGenesisPrompt(t.onboarding.examples[index]);
+                      promptRef.current?.focus();
+                    }}>{label}</Button>
+                  ))}
+                </div>
+              )}
               <Button
                 variant="primary"
                 size="md"
+                fullWidth
                 loading={isGenesisGenerating}
                 disabled={!genesisPrompt.trim()}
                 onClick={() => void createPersonaFromGenesis(genesisPrompt, true)}
@@ -178,73 +215,78 @@ export function CreatePersonaScreen() {
 
           {setupMode === 'manual' && (
             <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <FormField label={t.onboarding.nameLabel} required error={error ?? undefined}>
-                  <Input
-                    type="text"
-                    size="md"
-                    value={name}
-                    invalid={Boolean(error)}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      if (error) setError(null);
-                    }}
-                    placeholder={t.onboarding.namePlaceholder}
-                  />
-                </FormField>
-                <FormField label={t.onboarding.nicheLabel}>
-                  <Input
-                    type="text"
-                    size="md"
-                    value={niche}
-                    onChange={(e) => setNiche(e.target.value)}
-                    placeholder={t.onboarding.nichePlaceholder}
-                  />
-                </FormField>
-              </div>
-
-              <FormField label={t.onboarding.bioLabel}>
+              <p className="text-sm text-zinc-400">{t.onboarding.manualHint}</p>
+              <FormField label={t.onboarding.nameLabel} required error={error ?? undefined}>
                 <Input
                   type="text"
                   size="md"
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  placeholder={t.onboarding.bioPlaceholder}
+                  value={name}
+                  invalid={Boolean(error)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  placeholder={t.onboarding.namePlaceholder}
                 />
               </FormField>
+              <details className="rounded-lg border border-zinc-800 p-3">
+                <summary className="cursor-pointer text-sm text-cyan-200">{t.onboarding.optionalDetails}</summary>
+                <div className="mt-4 space-y-4">
+                  <FormField label={t.onboarding.nicheLabel}>
+                    <Input
+                      type="text"
+                      size="md"
+                      value={niche}
+                      onChange={(e) => setNiche(e.target.value)}
+                      placeholder={t.onboarding.nichePlaceholder}
+                    />
+                  </FormField>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <FormField label={t.onboarding.ageRangeLabel}>
-                  <Input
-                    type="text"
-                    size="md"
-                    value={ageRange}
-                    onChange={(e) => setAgeRange(e.target.value)}
-                    placeholder={t.onboarding.ageRangePlaceholder}
-                  />
-                </FormField>
-                <FormField label={t.onboarding.filmingStyleLabel}>
-                  <Input
-                    type="text"
-                    size="md"
-                    value={filmingStyle}
-                    onChange={(e) => setFilmingStyle(e.target.value)}
-                    placeholder={t.onboarding.filmingStylePlaceholder}
-                  />
-                </FormField>
-              </div>
+                  <FormField label={t.onboarding.bioLabel}>
+                    <Input
+                      type="text"
+                      size="md"
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      placeholder={t.onboarding.bioPlaceholder}
+                    />
+                  </FormField>
 
-              <FormField label={t.onboarding.faceHairLabel}>
-                <Textarea
-                  rows={2}
-                  value={faceAndHair}
-                  onChange={(e) => setFaceAndHair(e.target.value)}
-                  placeholder={t.onboarding.faceHairPlaceholder}
-                />
-              </FormField>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <FormField label={t.onboarding.ageRangeLabel}>
+                      <Input
+                        type="text"
+                        size="md"
+                        value={ageRange}
+                        onChange={(e) => setAgeRange(e.target.value)}
+                        placeholder={t.onboarding.ageRangePlaceholder}
+                      />
+                    </FormField>
+                    <FormField label={t.onboarding.filmingStyleLabel}>
+                      <Input
+                        type="text"
+                        size="md"
+                        value={filmingStyle}
+                        onChange={(e) => setFilmingStyle(e.target.value)}
+                        placeholder={t.onboarding.filmingStylePlaceholder}
+                      />
+                    </FormField>
+                  </div>
 
+                  <FormField label={t.onboarding.faceHairLabel}>
+                    <Textarea
+                      rows={2}
+                      value={faceAndHair}
+                      onChange={(e) => setFaceAndHair(e.target.value)}
+                      placeholder={t.onboarding.faceHairPlaceholder}
+                    />
+                  </FormField>
+
+                </div>
+              </details>
               <div className="flex justify-end">
                 <Button
+                  fullWidth
                   type="submit"
                   variant="primary"
                   size="md"

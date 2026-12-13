@@ -1,25 +1,20 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { Check, Copy, Globe, Sparkles, Upload, Webhook } from 'lucide-react';
+import { Globe, Sparkles, Upload } from 'lucide-react';
 import { ACCEPTED_IMAGE_TYPES } from '../../constants/dnd';
 import { useImagePaste } from '../../hooks/useImagePaste';
 import { useTranslation } from '../../hooks/useTranslation';
-import type { VaultItemType } from '../../types/models';
 import { Button, Input, Modal, SegmentedControl, type SegmentedOption } from '../ui';
 
-type ImportTab = 'upload' | 'url' | 'api';
+type ImportTab = 'upload' | 'url';
 
 interface VaultAutoImportModalProps {
   open: boolean;
-  personaId: string;
-  hintType?: VaultItemType;
   onClose: () => void;
   onImportFiles: (files: File[]) => Promise<void>;
 }
 
 export function VaultAutoImportModal({
   open,
-  personaId,
-  hintType,
   onClose,
   onImportFiles,
 }: VaultAutoImportModalProps) {
@@ -31,7 +26,6 @@ export function VaultAutoImportModal({
   const [imageUrl, setImageUrl] = useState('');
   const [isFetchingUrl, setIsFetchingUrl] = useState(false);
   const [urlError, setUrlError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   useImagePaste({
     containerRef: pasteContainerRef,
@@ -56,29 +50,8 @@ export function VaultAutoImportModal({
         label: t.vault.autoImportUrlTab,
         icon: <Globe className="h-3.5 w-3.5" />,
       },
-      {
-        value: 'api',
-        label: t.vault.autoImportApiTab,
-        icon: <Webhook className="h-3.5 w-3.5" />,
-      },
     ],
-    [t.vault.autoImportApiTab, t.vault.autoImportUploadTab, t.vault.autoImportUrlTab],
-  );
-
-  const samplePayload = JSON.stringify(
-    {
-      personaId,
-      event: 'vault.asset.ingest',
-      asset: {
-        type: hintType ?? 'wardrobe',
-        imageUrl: 'https://cdn.example.com/generated-asset.webp',
-        name: 'Auto-generated Asset (optional — Vision will infer if omitted)',
-        promptDescription: 'Optional English prompt description',
-        source: 'custom-ai-generator',
-      },
-    },
-    null,
-    2,
+    [t.vault.autoImportUploadTab, t.vault.autoImportUrlTab],
   );
 
   const handleSelectFiles = async (fileList: FileList | null) => {
@@ -114,12 +87,6 @@ export function VaultAutoImportModal({
     } finally {
       setIsFetchingUrl(false);
     }
-  };
-
-  const handleCopyPayload = async () => {
-    await navigator.clipboard.writeText(samplePayload);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
   };
 
   return (
@@ -196,31 +163,6 @@ export function VaultAutoImportModal({
                 {t.vault.autoImportUrlButton}
               </Button>
             </form>
-          )}
-
-          {tab === 'api' && (
-            <div className="space-y-3">
-              <p className="text-[11px] leading-relaxed text-zinc-400">
-                {t.vault.autoImportApiHint}
-              </p>
-              <pre className="max-h-52 overflow-auto rounded-md border border-zinc-800 bg-zinc-950 p-3 font-mono-code text-[11px] leading-relaxed text-cyan-200">
-                {samplePayload}
-              </pre>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void handleCopyPayload()}
-                leftIcon={
-                  copied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )
-                }
-              >
-                {copied ? t.vault.autoImportCopied : t.vault.autoImportCopyPayload}
-              </Button>
-            </div>
           )}
         </div>
       </div>

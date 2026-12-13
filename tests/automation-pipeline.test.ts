@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import type { ApprovalGateItem } from '../src/types/models';
+import type { ApprovalGateItem, CopilotSettings } from '../src/types/models';
 import { createDefaultAutomationRules } from '../src/utils/automation/defaults';
+import { generatePersonaGenesisBlueprint } from '../src/utils/automation/genesisService';
 import { evaluateActivityPipeline } from '../src/utils/automation/pipelineRuleEngine';
 import { makeShot, makePublishingMap, makeActivity, makeFinalTake, makeConfig } from './fixtures';
 
@@ -117,7 +118,7 @@ test('pipelineRuleEngine: future episode (2099-01-01) NOT dispatched, due episod
       scheduledAt: '2026-11-30T08:00:00Z',
     }),
   });
-  const dDue = evaluateActivityPipeline({
+  const evaluateDue = () => evaluateActivityPipeline({
     activity: dueAct,
     config: cfg,
     rules,
@@ -129,9 +130,14 @@ test('pipelineRuleEngine: future episode (2099-01-01) NOT dispatched, due episod
     now,
   });
   assert.equal(
-    dDue.jobsToEnqueue.filter((j) => j.kind === 'dispatch-publish-webhook').length,
+    evaluateDue().jobsToEnqueue.filter((j) => j.kind === 'dispatch-publish-webhook').length,
     4,
   );
+  dueAct.publishing.tiktok.delivery = 'unknown';
+  dueAct.publishing.facebook.delivery = 'accepted';
+  dueAct.publishing.instagram.delivery = 'cloud';
+  dueAct.publishing.youtube.delivery = 'failed';
+  assert.equal(evaluateDue().jobsToEnqueue.some((j) => j.kind === 'dispatch-publish-webhook'), false);
 });
 
 test('pipelineRuleEngine: completed episode video moves activity to ready and hands off to publishing', () => {
@@ -161,4 +167,75 @@ test('pipelineRuleEngine: final shot without episode video cannot complete produ
   const decision = evaluateActivityPipeline({ activity, config: makeConfig({ autonomyMode: 'full-autopilot' }), rules: createDefaultAutomationRules('p1'), teamMembers: [], existingGates: [], hasPendingJob: () => false, hasContinuityEntryForActivity: false, webhookPublishUrlConfigured: false });
   assert.notEqual(decision.nextProductionStatus, 'ready');
   assert.notEqual(decision.handoffToStage, 'publishing');
+});
+
+test('genesisService: offline-heuristic succeeds without fallbackReason and missing API key falls back gracefully', async () => {
+  const offlineSettings: CopilotSettings = {
+    provider: 'offline-heuristic',
+    apiKey: '',
+    model: '',
+  };
+  const offlineRes = await generatePersonaGenesisBlueprint('Minimalist coffee creator in Saigon', offlineSettings);
+  assert.equal(offlineRes.usedFallback, true);
+  assert.equal(offlineRes.fallbackReason, undefined);
+  assert.ok(offlineRes.blueprint.name.length > 0);
+  assert.ok(offlineRes.blueprint.starterVaultItems.length > 0);
+
+  const missingKeySettings: CopilotSettings = {
+    provider: 'gemini',
+    apiKey: '',
+    model: 'gemini-3.5-flash-lite',
+  };
+  const missingKeyRes = await generatePersonaGenesisBlueprint('Minimalist tech creator in Saigon', missingKeySettings);
+  assert.equal(missingKeyRes.usedFallback, true);
+  assert.ok(missingKeyRes.fallbackReason && missingKeyRes.fallbackReason.includes('Missing Gemini API key'));
+  assert.ok(missingKeyRes.blueprint.name.length > 0);
+  assert.ok(missingKeyRes.blueprint.starterRoutines.length > 0);
+});
+
+test('genesisService: external AI HTTP error and invalid JSON fall back gracefully to local heuristic', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = (async () =>
+      new Response('Model not found', { status: 404 })) as typeof fetch;
+
+    const httpErrRes = await generatePersonaGenesisBlueprint('Urban fitness creator', {
+      provider: 'gemini',
+      apiKey: 'test-key',
+      model: 'gemini-3.5-flash-lite',
+    });
+    assert.equal(httpErrRes.usedFallback, true);
+    assert.ok(httpErrRes.fallbackReason && httpErrRes.fallbackReason.includes('404'));
+    assert.ok(httpErrRes.blueprint.starterVaultItems.length > 0);
+
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: 'not valid json {{{' }] } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      )) as typeof fetch;
+
+    const badJsonRes = await generatePersonaGenesisBlueprint('Urban fitness creator', {
+      provider: 'gemini',
+      apiKey: 'test-key',
+      model: 'gemini-3.5-flash-lite',
+    });
+    assert.equal(badJsonRes.usedFallback, true);
+    assert.ok(badJsonRes.fallbackReason && badJsonRes.fallbackReason.toLowerCase().includes('json'));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('Manual storyboard waits for media without an approval gate or simulated render job', () => {
+  const decision = evaluateActivityPipeline({
+    activity: makeActivity({ shots: [makeShot('manual', { action: 'Walking to a café', takes: [] })] }),
+    config: makeConfig({ imageRenderProvider: 'mock-render', autoRenderKeyframes: true }),
+    rules: createDefaultAutomationRules('p1'), teamMembers: [], existingGates: [],
+    hasPendingJob: () => false, hasContinuityEntryForActivity: false, webhookPublishUrlConfigured: false,
+  });
+  assert.deepEqual(decision.jobsToEnqueue, []);
+  assert.equal(decision.gateToCreate, undefined);
+  assert.notEqual(decision.nextProductionStatus, 'generating');
 });

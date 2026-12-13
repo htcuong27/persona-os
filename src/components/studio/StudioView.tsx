@@ -1,4 +1,6 @@
-import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
+import { VaultItemModal } from '../vault/VaultItemModal';
+import { navigateTo, buildPath } from '../../router';
+import { Suspense, lazy, useCallback, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, BookOpen, Clapperboard, Loader2, Plus } from 'lucide-react';
 import type { LocalMediaFileEntry } from '../../db/localFolderService';
 import { useLocalMediaFolder } from '../../hooks/useLocalMediaFolder';
@@ -17,6 +19,7 @@ import type {
 } from '../../types/models';
 import { formatShotCode, getActivityDurationSec } from '../../utils/format';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { ShotPreview } from './ShotPreview';
 import type { ActiveCompiledPrompt } from '../inspector/DualPromptCompilerPanel';
 import { ShotCardGrid } from '../storyboard/ShotCardGrid';
 import { ShotRowList } from '../storyboard/ShotRowList';
@@ -65,6 +68,8 @@ export function StudioView() {
 
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('shot');
+  const [editingRefId, setEditingRefId] = useState<string | null>(null);
+  const editingRef = vaultItems.find((item) => item.id === editingRefId && item.personaId === persona?.id);
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [pendingDeleteShot, setPendingDeleteShot] = useState<ActivityShot | null>(null);
   const [saveTakeDraft, setSaveTakeDraft] = useState<ActiveCompiledPrompt | null>(null);
@@ -119,7 +124,10 @@ export function StudioView() {
   );
 
   const handleOpenPinPicker = useCallback(() => setPinModalOpen(true), []);
-  const handleBackToPlanner = useCallback(() => void setActiveTab('planner'), [setActiveTab]);
+  const handleBackToPlanner = useCallback(() => {
+    if (activity) navigateTo(buildPath({ kind: 'planner', activityId: activity.id, date: activity.date }));
+    else void setActiveTab('planner');
+  }, [activity, setActiveTab]);
   const handleSelectSurfaceAndView = useCallback(
     (surface: StudioSurface, mode?: StoryboardViewMode) => {
       setStudioSurface(surface);
@@ -134,15 +142,30 @@ export function StudioView() {
     [activity, setProductionStatus],
   );
   const handleOpenFolderDrawer = useCallback(() => setFolderDrawerOpen(true), []);
+  const renderProvider = usePersonaStore((s) => activeCompilerMode === 'video'
+    ? s.automationConfig?.videoRenderProvider : s.automationConfig?.imageRenderProvider);
+  const manual = !renderProvider || renderProvider === 'mock-render';
   const handleBatchRenderEpisode = useCallback(() => {
     if (activity) void enqueueActivityRender(activity.id, activeCompilerMode);
   }, [activity, enqueueActivityRender, activeCompilerMode]);
+  const workspaceRef = useRef<HTMLDivElement>(null);
   const handleAddShot = useCallback(() => {
-    if (activity) void addShot(activity.id);
-  }, [activity, addShot]);
+    if (activity) {
+      setInspectorOpen(true);
+      setInspectorTab('shot');
+      setStudioSurface('storyboard');
+      workspaceRef.current?.scrollTo({ top: 0 });
+      void addShot(activity.id);
+    }
+  }, [activity, addShot, setStudioSurface]);
   const handleToggleInspector = useCallback(() => setInspectorOpen((prev) => !prev), []);
 
-  const handleSelectShot = useCallback((shotId: string) => selectShot(shotId), [selectShot]);
+  const handleSelectShot = useCallback((shotId: string) => {
+    workspaceRef.current?.scrollTo({ top: 0 });
+    selectShot(shotId);
+    setInspectorOpen(true);
+    setInspectorTab('shot');
+  }, [selectShot]);
 
   const handleReorderShot = useCallback(
     (fromIdx: number, toIdx: number) => {
@@ -208,48 +231,175 @@ export function StudioView() {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 overflow-hidden bg-zinc-950">
-      <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-zinc-950">
-        <StudioToolbar
-          activity={activity}
-          activities={activities}
-          totalDurationSec={totalDurationSec}
-          studioSurface={studioSurface}
-          viewMode={viewMode}
-          inspectorOpen={inspectorOpen}
-          isAutomationRunning={isAutomationRunning}
-          localFolderName={localFolder.folderName}
-          localFilesCount={localFolder.files.length}
-          onBackToPlanner={handleBackToPlanner}
-          onSelectActivity={openActivityInStudio}
-          onSelectSurfaceAndView={handleSelectSurfaceAndView}
-          onChangeProductionStatus={handleChangeProductionStatus}
-          onOpenFolderDrawer={handleOpenFolderDrawer}
-          onBatchRenderEpisode={handleBatchRenderEpisode}
-          onAddShot={handleAddShot}
-          onToggleInspector={handleToggleInspector}
-        />
+    <div ref={workspaceRef} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto bg-zinc-950 p-3 lg:overflow-hidden lg:px-[3%] lg:py-5">
+      <h1 className="shrink-0 truncate text-2xl font-semibold lg:text-3xl" title={activity.title}>{activity.title}</h1>
+      <StudioToolbar
+        activity={activity}
+        activities={activities}
+        totalDurationSec={totalDurationSec}
+        studioSurface={studioSurface}
+        viewMode={viewMode}
+        inspectorOpen={inspectorOpen}
+        isAutomationRunning={isAutomationRunning}
+        localFolderName={localFolder.folderName}
+        localFilesCount={localFolder.files.length}
+        onBackToPlanner={handleBackToPlanner}
+        onSelectActivity={openActivityInStudio}
+        onSelectSurfaceAndView={handleSelectSurfaceAndView}
+        onChangeProductionStatus={handleChangeProductionStatus}
+        onOpenFolderDrawer={handleOpenFolderDrawer}
+        onBatchRenderEpisode={manual ? undefined : handleBatchRenderEpisode}
+        onAddShot={handleAddShot}
+        onToggleInspector={handleToggleInspector}
+      />
 
-        {studioSurface === 'board' ? (
-          <Suspense
-            fallback={
-              <div className="flex min-h-0 flex-1 items-center justify-center bg-zinc-950 text-zinc-500">
-                <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
+      <div className="contents lg:flex lg:min-h-0 lg:flex-1 lg:gap-4">
+        <main className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:overflow-hidden">
+          {studioSurface === 'board' ? (
+            <div className="flex h-[65dvh] shrink-0 min-h-0 flex-col lg:h-auto lg:flex-1">
+              <Suspense
+                fallback={
+                  <div className="flex min-h-0 flex-1 items-center justify-center bg-zinc-950 text-zinc-500">
+                    <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
+                  </div>
+                }
+              >
+                <EpisodeReferenceBoard
+                  onFile={handleDropImageOnShot}
+                  onEditRef={setEditingRefId}
+                  key={activity.id}
+                  activity={activity}
+                  persona={persona}
+                  onOpenFolder={handleOpenFolderDrawer}
+                  vaultItems={vaultItems}
+                  files={localFolder.files}
+                  selectedShotId={selectedShot?.id ?? null}
+                />
+              </Suspense>
+            </div>
+          ) : (
+            <div className="contents lg:block lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+              <div className={selectedShot ? 'contents lg:grid lg:gap-4 lg:h-full lg:grid-cols-[minmax(310px,37%)_minmax(0,1fr)]' : 'contents lg:block'}>
+                <div className="order-2 min-w-0 shrink-0 lg:order-none lg:min-h-0 lg:overflow-y-auto">
+                  <section className="min-h-full rounded-(--panel-radius) border border-zinc-800 bg-zinc-900 p-4">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-base font-semibold text-zinc-100">
+                          {t.referenceBoard.storyboardHeading}
+                        </h2>
+                        <Badge mono className="bg-zinc-900 text-zinc-400">
+                          {activity.shots.length}
+                        </Badge>
+                      </div>
+
+                      <details className="max-w-full text-xs text-zinc-400">
+                        <summary className="cursor-pointer">
+                          <BookOpen className="mr-1 inline h-3 w-3" />
+                          {t.studio.continuityLabel}
+                        </summary>
+                        <Input
+                          type="text"
+                          size="xs"
+                          aria-label={t.studio.continuityPlaceholder}
+                          value={activity.continuityNote}
+                          onChange={(e) => void updateContinuityNote(activity.id, e.target.value)}
+                          className="mt-2"
+                        />
+                      </details>
+                    </div>
+
+                    {activity.shots.length === 0 ? (
+                      <EmptyState
+                        className="rounded-xl bg-zinc-900/30 py-16"
+                        icon={<Clapperboard className="h-7 w-7 text-zinc-600" />}
+                        title={<span className="text-sm">{t.studio.emptyShotsTitle}</span>}
+                        description={t.studio.emptyShotsDescription}
+                        action={
+                          <Button
+                            variant="primary"
+                            size="md"
+                            onClick={handleAddShot}
+                            leftIcon={<Plus className="h-3.5 w-3.5" />}
+                          >
+                            {t.studio.addShot}
+                          </Button>
+                        }
+                      />
+                    ) : viewMode === 'grid' ? (
+                      <div
+                        className="grid grid-cols-2 gap-2 lg:grid-cols-1 xl:grid-cols-2"
+                      >
+                        {activity.shots.map((shot, idx) => (
+                          <ShotCardGrid
+                            key={shot.id}
+                            shot={shot}
+                            index={idx}
+                            totalShots={activity.shots.length}
+                            aspectRatio={activity.aspectRatio}
+                            isSelected={selectedShot?.id === shot.id}
+                            onSelect={handleSelectShot}
+                            onReorder={handleReorderShot}
+                            onDuplicate={handleDuplicateShot}
+                            onDelete={setPendingDeleteShot}
+                            onDropImageFile={handleDropImageOnShot}
+                            onDropVideoFile={handleDropVideoOnShot}
+                            onDropVaultItem={handleDropVaultItemOnShot}
+                            onDropLocalFilePath={handleDropLocalPathOnShot}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {activity.shots.map((shot, idx) => (
+                          <ShotRowList
+                            key={shot.id}
+                            shot={shot}
+                            index={idx}
+                            totalShots={activity.shots.length}
+                            isSelected={selectedShot?.id === shot.id}
+                            onSelect={handleSelectShot}
+                            onReorder={handleReorderShot}
+                            onDuplicate={handleDuplicateShot}
+                            onDelete={setPendingDeleteShot}
+                            onDropImageFile={handleDropImageOnShot}
+                            onDropVideoFile={handleDropVideoOnShot}
+                            onDropVaultItem={handleDropVaultItemOnShot}
+                            onDropLocalFilePath={handleDropLocalPathOnShot}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+                {selectedShot && (
+                  <ShotPreview onFile={handleDropImageOnShot} shots={activity.shots} index={resolvedIndex} onSelect={handleSelectShot} />
+                )}
               </div>
-            }
+            </div>
+          )}
+        </main>
+
+        {inspectorOpen && (
+          <StudioInspectorPanel
+            persona={persona}
+            activity={activity}
+            selectedShot={selectedShot}
+            selectedShotCode={selectedShotCode}
+            selectedShotTakes={selectedShotTakes}
+            vaultItems={vaultItems}
+            inspectorTab={inspectorTab}
+            onChangeTab={setInspectorTab}
+            onQuickSaveTake={handleQuickSaveTake}
+            onTriggerSaveTake={handleTriggerSaveTake}
+            onOpenSaveModal={openSaveModalFromCurrent}
+            onOpenSnapshot={setViewingTake}
+            onSetFinalTake={handleSetFinalTake}
+            onDeleteTake={handleDeleteTake}
+            onUseAsRemoteKeyframe={handleUseRemoteKeyframe}
           >
-            <EpisodeReferenceBoard
-              key={activity.id}
-              activity={activity}
-              vaultItems={vaultItems}
-              files={localFolder.files}
-              selectedShotId={selectedShot?.id ?? null}
-            />
-          </Suspense>
-        ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto">
             {selectedShot && (
               <ActiveReferenceBoard
+                onEditRef={setEditingRefId}
                 persona={persona}
                 activity={activity}
                 shot={selectedShot}
@@ -258,119 +408,17 @@ export function StudioView() {
                 onOpenPinPicker={handleOpenPinPicker}
               />
             )}
-
-            <section className="px-4 pt-3 pb-6">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
-                    {t.referenceBoard.storyboardHeading}
-                  </h2>
-                  <Badge mono className="bg-zinc-900 text-zinc-400">
-                    {activity.shots.length}
-                  </Badge>
-                </div>
-
-                <div className="flex min-w-[200px] flex-1 items-center gap-1.5 rounded-md border border-zinc-800/80 bg-zinc-900/50 px-2.5 py-1 md:max-w-sm">
-                  <BookOpen className="h-3 w-3 shrink-0 text-amber-400" />
-                  <Input
-                    type="text"
-                    size="xs"
-                    value={activity.continuityNote}
-                    onChange={(e) => void updateContinuityNote(activity.id, e.target.value)}
-                    placeholder={t.studio.continuityPlaceholder}
-                    className="h-auto border-0 bg-transparent px-0 text-[11px] text-zinc-200"
-                  />
-                </div>
-              </div>
-
-              {activity.shots.length === 0 ? (
-                <EmptyState
-                  className="rounded-xl bg-zinc-900/30 py-16"
-                  icon={<Clapperboard className="h-7 w-7 text-zinc-600" />}
-                  title={<span className="text-sm">{t.studio.emptyShotsTitle}</span>}
-                  description={t.studio.emptyShotsDescription}
-                  action={
-                    <Button
-                      variant="primary"
-                      size="md"
-                      onClick={() => void addShot(activity.id, 'hook')}
-                      leftIcon={<Plus className="h-3.5 w-3.5" />}
-                    >
-                      {t.studio.addShot}
-                    </Button>
-                  }
-                />
-              ) : viewMode === 'grid' ? (
-                <div
-                  className={`grid grid-cols-2 gap-3 sm:grid-cols-3 ${
-                    inspectorOpen
-                      ? 'lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-                      : 'lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6'
-                  }`}
-                >
-                  {activity.shots.map((shot, idx) => (
-                    <ShotCardGrid
-                      key={shot.id}
-                      shot={shot}
-                      index={idx}
-                      totalShots={activity.shots.length}
-                      aspectRatio={activity.aspectRatio}
-                      isSelected={selectedShot?.id === shot.id}
-                      onSelect={handleSelectShot}
-                      onReorder={handleReorderShot}
-                      onDuplicate={handleDuplicateShot}
-                      onDelete={setPendingDeleteShot}
-                      onDropImageFile={handleDropImageOnShot}
-                      onDropVideoFile={handleDropVideoOnShot}
-                      onDropVaultItem={handleDropVaultItemOnShot}
-                      onDropLocalFilePath={handleDropLocalPathOnShot}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {activity.shots.map((shot, idx) => (
-                    <ShotRowList
-                      key={shot.id}
-                      shot={shot}
-                      index={idx}
-                      totalShots={activity.shots.length}
-                      isSelected={selectedShot?.id === shot.id}
-                      onSelect={handleSelectShot}
-                      onReorder={handleReorderShot}
-                      onDuplicate={handleDuplicateShot}
-                      onDelete={setPendingDeleteShot}
-                      onDropImageFile={handleDropImageOnShot}
-                      onDropVideoFile={handleDropVideoOnShot}
-                      onDropVaultItem={handleDropVaultItemOnShot}
-                      onDropLocalFilePath={handleDropLocalPathOnShot}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          </div>
+          </StudioInspectorPanel>
         )}
-      </main>
+      </div>
 
-      {inspectorOpen && (
-        <StudioInspectorPanel
-          persona={persona}
-          activity={activity}
-          selectedShot={selectedShot}
-          selectedShotCode={selectedShotCode}
-          selectedShotTakes={selectedShotTakes}
-          vaultItems={vaultItems}
-          inspectorTab={inspectorTab}
-          onChangeTab={setInspectorTab}
-          onOpenPinPicker={handleOpenPinPicker}
-          onQuickSaveTake={handleQuickSaveTake}
-          onTriggerSaveTake={handleTriggerSaveTake}
-          onOpenSaveModal={openSaveModalFromCurrent}
-          onOpenSnapshot={setViewingTake}
-          onSetFinalTake={handleSetFinalTake}
-          onDeleteTake={handleDeleteTake}
-          onUseAsRemoteKeyframe={handleUseRemoteKeyframe}
+      {editingRef && (
+        <VaultItemModal
+          open
+          personaId={persona.id}
+          editingItem={editingRef}
+          defaultType={editingRef.type}
+          onClose={() => setEditingRefId(null)}
         />
       )}
 

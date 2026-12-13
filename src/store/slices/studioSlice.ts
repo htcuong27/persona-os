@@ -27,15 +27,25 @@ function collectTakeMediaIds(take: SavedTake): Set<string> {
 }
 
 export const createStudioSlice: SliceCreator<StudioSlice> = (set, get) => ({
+  focusActivityId: null,
   activeActivityId: null,
   selectedShotId: null,
   activeCompilerMode: 'video',
 
+  focusOutput: false,
+  openActivityOutput: (activityId) => {
+    if (!get().activities.some((a) => a.id === activityId && a.personaId === get().activePersonaId)) return;
+    get().openActivityInStudio(activityId);
+    set({ studioSurface: 'board', focusOutput: true });
+  },
+
   openActivityInStudio: (activityId) => {
-    const activity = get().activities.find((a) => a.id === activityId);
+    const activity = get().activities.find((a) => a.id === activityId && a.personaId === get().activePersonaId);
     if (!activity) return;
 
     set({
+      focusOutput: false,
+      focusActivityId: null,
       activeActivityId: activity.id,
       selectedShotId: activity.shots[0]?.id ?? null,
       activeTab: 'studio',

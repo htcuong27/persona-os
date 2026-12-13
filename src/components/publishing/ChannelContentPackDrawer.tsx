@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { ConfirmDialog } from '../common/ConfirmDialog';
+import { localSchedule, validPostLink } from '../../utils/publishing';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   BarChart3,
   Check,
@@ -38,37 +40,44 @@ export function ChannelContentPackDrawer({
   platform,
   onClose,
 }: ChannelContentPackDrawerProps) {
+  const openActivityOutput = usePersonaStore((s) => s.openActivityOutput);
   const updateChannelPublish = usePersonaStore((s) => s.updateChannelPublish);
   const autoAdaptActivityChannels = usePersonaStore((s) => s.autoAdaptActivityChannels);
+  const hasWebhook = usePersonaStore((s) => Boolean(s.webhookBridge?.outboundPublishUrl.trim()));
   const dispatchChannelNow = usePersonaStore((s) => s.dispatchChannelNow);
   const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
+  const [retry, setRetry] = useState(false);
+  const queued = usePersonaStore((s) => s.automationJobs.some((job) =>
+    job.kind === 'dispatch-publish-webhook' && job.activityId === activity?.id &&
+    job.platform === platform && job.status === 'queued'));
   const [copied, setCopied] = useState(false);
   const [busyAction, setBusyAction] = useState<'adapt' | 'dispatch' | null>(null);
-  const [metricsOpen, setMetricsOpen] = useState(false);
+  const [metricsOpen, setMetricsOpen] = useState<boolean | null>(null);
+  const [attemptedStatus, setAttemptedStatus] = useState<ChannelPublishStatus | null>(null);
+  const activityId = activity?.id;
+  const scheduledAtId = useId();
+  const postUrlId = useId();
+  const scheduleInput = useRef<HTMLInputElement>(null);
+  const postUrlInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (!activity || !platform) return;
-    const p = activity.publishing[platform].performance;
-    const hasAnyMetric = Boolean(
-      p &&
-        ((p.views ?? 0) > 0 ||
-          (p.likes ?? 0) > 0 ||
-          (p.comments ?? 0) > 0 ||
-          (p.shares ?? 0) > 0 ||
-          (p.saves ?? 0) > 0 ||
-          (p.affiliateOrders ?? 0) > 0 ||
-          p.revenueNote?.trim() ||
-          p.notes?.trim()),
-    );
-    setMetricsOpen(hasAnyMetric);
-  }, [activity, platform]);
+    setRetry(false);
+    setMetricsOpen(null);
+    setAttemptedStatus(null);
+  }, [activityId, platform]);
 
   if (!activity || !platform) return null;
 
   const entry = activity.publishing[platform];
   const perf = entry.performance ?? {};
   const platformLabel = t.publishing.platforms[platform];
+  const showMetrics = metricsOpen ?? Boolean(Object.values(perf).some(Boolean));
+  const validPostUrl = validPostLink(entry.postUrl);
+  const checkingSchedule = (attemptedStatus ?? entry.status) === 'scheduled';
+  const blockedByOutput = checkingSchedule && !activity.outputVideo;
+  const blockedByDate = checkingSchedule && !blockedByOutput && !localSchedule(entry.scheduledAt);
+  const blockedByUrl = (attemptedStatus ?? entry.status) === 'published' && !validPostUrl;
 
   const updatePerf = (patch: Partial<ChannelPerformance>) => {
     void updateChannelPublish(activity.id, platform, {
@@ -98,15 +107,15 @@ export function ChannelContentPackDrawer({
     }
   };
 
-  const scheduledInputValue =
-    entry.scheduledAt && Number.isFinite(Date.parse(entry.scheduledAt))
-      ? new Date(
-          new Date(entry.scheduledAt).getTime() -
-            new Date(entry.scheduledAt).getTimezoneOffset() * 60000,
-        )
-          .toISOString()
-          .slice(0, 16)
-      : '';
+  const scheduledInputValue = localSchedule(entry.scheduledAt);
+  const send = async (confirmed = false) => {
+    setBusyAction('dispatch');
+    try {
+      await dispatchChannelNow(activity.id, platform, confirmed);
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   return (
     <Drawer
@@ -138,24 +147,18 @@ export function ChannelContentPackDrawer({
               {t.automation.inline.autoAdapt4ChannelsButton}
             </Button>
 
-            <Button
+            {hasWebhook && <Button
               variant="outline"
               size="sm"
               loading={busyAction === 'dispatch'}
-              disabled={busyAction !== null}
-              onClick={async () => {
-                setBusyAction('dispatch');
-                try {
-                  await dispatchChannelNow(activity.id, platform);
-                } finally {
-                  setBusyAction(null);
-                }
-              }}
+              disabled={busyAction !== null || queued || entry.status === 'published' || entry.status === 'skipped' ||
+                entry.delivery === 'cloud' || entry.delivery === 'accepted'}
+              onClick={() => entry.delivery === 'unknown' ? setRetry(true) : void send()}
               leftIcon={<Send className="h-3.5 w-3.5" />}
               className="border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
             >
               {t.automation.inline.dispatchWebhookButton}
-            </Button>
+            </Button>}
 
             <Button
               variant="primary"
@@ -179,6 +182,14 @@ export function ChannelContentPackDrawer({
         </div>
       }
     >
+      <div className="rounded-lg border border-zinc-800 bg-zinc-950/50 p-3 text-xs text-zinc-300">
+        <ConfirmDialog open={retry} title={t.publishing.unknown} description={t.publishing.retryUnknown}
+          onCancel={() => setRetry(false)} onConfirm={() => { setRetry(false); void send(true); }} />
+        {entry.delivery && <p role="status">{t.publishing[entry.delivery]}</p>}
+        {!entry.delivery && !queued && entry.status !== 'published' && entry.status !== 'skipped' && <p>{t.publishing.manualSchedule}</p>}
+        {queued && <p>{t.publishing.queuedLocal}</p>}
+        {t.studio.output} · {activity.outputVideo?.fileName ?? t.studio.noOutput}
+      </div>
       <div>
         <label className="mb-1.5 block text-xs font-medium text-zinc-300">
           {t.publishing.statusLabel}
@@ -190,7 +201,15 @@ export function ChannelContentPackDrawer({
               <button
                 key={status}
                 type="button"
-                onClick={() => void updateChannelPublish(activity.id, platform, { status })}
+                onClick={() => {
+                  setAttemptedStatus(status);
+                  const details = status === 'scheduled'
+                    ? { scheduledAt: scheduleInput.current?.value || undefined }
+                    : status === 'published'
+                      ? { postUrl: postUrlInput.current?.value.trim() || undefined }
+                      : {};
+                  void updateChannelPublish(activity.id, platform, { status, ...details });
+                }}
                 className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? STATUS_BUTTON_STYLES[status]
@@ -203,6 +222,22 @@ export function ChannelContentPackDrawer({
           })}
         </div>
       </div>
+
+      {blockedByOutput && (
+        <div role="status" className="flex flex-wrap items-center gap-2 text-xs text-amber-300">
+          {t.studio.needsOutput}
+          <Button
+            size="xs"
+            variant="outline"
+            onClick={() => {
+              onClose();
+              openActivityOutput(activity.id);
+            }}
+          >
+            {t.automation.actions.openStudioBoard}
+          </Button>
+        </div>
+      )}
 
       <FormField label={t.publishing.hookLabel}>
         <Input
@@ -241,34 +276,45 @@ export function ChannelContentPackDrawer({
         />
       </FormField>
 
-      <FormField label={t.publishing.scheduledAtLabel}>
+      <FormField label={t.publishing.scheduledAtLabel} htmlFor={scheduledAtId} error={blockedByDate ? t.studio.needsDate : undefined}>
         <Input
+          id={scheduledAtId}
+          key={`${activity.id}-${platform}`}
+          ref={scheduleInput}
           type="datetime-local"
           size="md"
           mono
-          value={scheduledInputValue}
+          title={entry.status === 'scheduled' ? t.publishing.cancelFirst : undefined}
+          readOnly={entry.status === 'scheduled' && Boolean(scheduledInputValue)}
+          defaultValue={scheduledInputValue}
           onChange={(e) =>
             void updateChannelPublish(activity.id, platform, {
-              scheduledAt: e.target.value || undefined,
+              scheduledAt: e.currentTarget.value || undefined,
             })
           }
         />
       </FormField>
 
-      <FormField label={t.publishing.postUrlLabel}>
+      <FormField label={t.publishing.postUrlLabel} htmlFor={postUrlId} error={blockedByUrl ? t.studio.needsUrl : undefined}>
         <div className="flex items-center gap-1.5">
           <Input
+            id={postUrlId}
+            ref={postUrlInput}
             type="url"
             size="md"
-            value={entry.postUrl ?? ''}
-            onChange={(e) =>
-              void updateChannelPublish(activity.id, platform, {
-                postUrl: e.target.value || undefined,
-              })
-            }
+            readOnly={entry.status === 'published' && validPostUrl}
+            title={entry.status === 'published' ? t.publishing.changeFirst : undefined}
+            key={activity.id + platform + entry.status}
+            defaultValue={entry.postUrl ?? ''}
+            onChange={(e) => {
+              const postUrl = e.currentTarget.value.trim();
+              if (entry.status !== 'published' || validPostLink(postUrl)) {
+                void updateChannelPublish(activity.id, platform, { postUrl: postUrl || undefined });
+              }
+            }}
             placeholder={t.publishing.postUrlPlaceholder}
           />
-          {entry.postUrl && (
+          {validPostUrl && (
             <a
               href={entry.postUrl}
               target="_blank"
@@ -284,21 +330,21 @@ export function ChannelContentPackDrawer({
       <div className="rounded-lg border border-zinc-800 bg-zinc-950/50">
         <button
           type="button"
-          onClick={() => setMetricsOpen((prev) => !prev)}
+          onClick={() => setMetricsOpen(!showMetrics)}
           className="flex w-full items-center justify-between px-3 py-2.5 text-left"
         >
           <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-zinc-300 uppercase">
             <BarChart3 className="h-3.5 w-3.5 text-emerald-400" />
             {t.publishing.metricsSectionToggle}
           </span>
-          {metricsOpen ? (
+          {showMetrics ? (
             <ChevronDown className="h-3.5 w-3.5 text-zinc-500" />
           ) : (
             <ChevronRight className="h-3.5 w-3.5 text-zinc-500" />
           )}
         </button>
 
-        {metricsOpen && (
+        {showMetrics && (
           <div className="space-y-3 border-t border-zinc-800 p-3">
             <div className="grid grid-cols-3 gap-2">
               {(

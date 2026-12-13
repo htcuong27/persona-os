@@ -1,3 +1,4 @@
+import { generateLocalQwen, localQwenStatus, smallQwen } from './localQwen';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -154,6 +155,72 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: numbe
   }
 }
 
+function parseRetryAfterMs(retryAfterHeader: string | null, errorBody: string): number | null {
+  if (retryAfterHeader) {
+    const trimmed = retryAfterHeader.trim();
+    const numericSeconds = Number(trimmed);
+    if (Number.isFinite(numericSeconds) && numericSeconds >= 0) {
+      return Math.ceil(numericSeconds * 1_000);
+    }
+    const dateMs = Date.parse(trimmed);
+    if (Number.isFinite(dateMs)) {
+      return Math.max(0, dateMs - Date.now());
+    }
+  }
+  if (errorBody) {
+    const minSecMatch = errorBody.match(/try again in\s+(\d+)\s*m\s*(\d+(?:\.\d+)?)\s*s/i);
+    if (minSecMatch) {
+      const minutes = Number(minSecMatch[1]);
+      const seconds = Number(minSecMatch[2]);
+      if (Number.isFinite(minutes) && Number.isFinite(seconds)) {
+        return Math.ceil((minutes * 60 + seconds) * 1_000);
+      }
+    }
+    const durationMatch = errorBody.match(
+      /(?:try again in|retry after)\s+(\d+(?:\.\d+)?)\s*(ms|s|m)\b/i,
+    );
+    if (durationMatch) {
+      const value = Number(durationMatch[1]);
+      const unit = durationMatch[2].toLowerCase();
+      if (Number.isFinite(value) && value >= 0) {
+        if (unit === 'ms') return Math.ceil(value);
+        if (unit === 's') return Math.ceil(value * 1_000);
+        if (unit === 'm') return Math.ceil(value * 60_000);
+      }
+    }
+  }
+  return null;
+}
+
+async function fetchWith429Retry(
+  doFetch: () => Promise<Response>,
+  maxRetries = 2,
+  maxDelayMs = 5_000,
+): Promise<Response> {
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    const response = await doFetch();
+    if (response.status !== 429 || attempt >= maxRetries) {
+      return response;
+    }
+    const retryAfterHeader = response.headers.get('retry-after');
+    const bodyText = await response.text().catch(() => '');
+    const parsedMs = parseRetryAfterMs(retryAfterHeader, bodyText);
+    if (parsedMs !== null && parsedMs > maxDelayMs) {
+      return new Response(bodyText, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+    }
+    const delayMs =
+      parsedMs !== null
+        ? Math.min(parsedMs + 100, maxDelayMs)
+        : Math.min(1_000 * (attempt + 1), maxDelayMs);
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+  }
+  return doFetch();
+}
+
 async function handleLocalCopilot(body: Record<string, unknown>, env: LocalEnv, res: ServerResponse) {
   const provider = typeof body.provider === 'string' ? body.provider : '';
   const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
@@ -171,19 +238,22 @@ async function handleLocalCopilot(body: Record<string, unknown>, env: LocalEnv, 
         error: 'Missing Gemini API key. Enter your key in Settings -> AI & Keys or .dev.vars.',
       });
     }
-    const targetModel = model || 'gemini-2.5-flash';
+    const targetModel =
+      !model || model === 'gemini-2.5-flash' ? 'gemini-3.5-flash-lite' : model;
     const upstreamUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent`;
-    const upstream = await fetchWithTimeout(
-      upstreamUrl,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.7, responseMimeType: 'application/json' },
-        }),
-      },
-      30_000,
+    const upstream = await fetchWith429Retry(() =>
+      fetchWithTimeout(
+        upstreamUrl,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.7, responseMimeType: 'application/json' },
+          }),
+        },
+        30_000,
+      ),
     );
     if (!upstream.ok) {
       const detail = await readUpstreamErrorSnippet(upstream);
@@ -227,22 +297,28 @@ async function handleLocalCopilot(body: Record<string, unknown>, env: LocalEnv, 
           : 'Missing OpenAI-compatible API key. Enter your key in Settings -> AI & Keys or .dev.vars.',
       });
     }
-    const targetModel = model || (isGroq ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini');
-    const upstream = await fetchWithTimeout(
-      `${baseUrl}/chat/completions`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-        body: JSON.stringify({
-          model: targetModel,
-          temperature: 0.7,
-          messages: [
-            { role: 'system', content: 'You are Persona OS AI Copilot. Always reply with strictly valid JSON.' },
-            { role: 'user', content: prompt },
-          ],
-        }),
-      },
-      30_000,
+    const targetModel = isGroq
+      ? !model || model === 'llama-3.3-70b-versatile'
+        ? 'openai/gpt-oss-120b'
+        : model
+      : model || 'gpt-4o-mini';
+    const upstream = await fetchWith429Retry(() =>
+      fetchWithTimeout(
+        `${baseUrl}/chat/completions`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify({
+            model: targetModel,
+            temperature: 0.7,
+            messages: [
+              { role: 'system', content: 'You are Persona OS AI Copilot. Always reply with strictly valid JSON.' },
+              { role: 'user', content: prompt },
+            ],
+          }),
+        },
+        30_000,
+      ),
     );
     if (!upstream.ok) {
       const detail = await readUpstreamErrorSnippet(upstream);
@@ -308,7 +384,9 @@ async function handleLocalVision(body: Record<string, unknown>, env: LocalEnv, r
       });
     }
     const targetModel = isGroq
-      ? clientModel && clientModel !== 'llama-3.3-70b-versatile'
+      ? clientModel &&
+        clientModel !== 'openai/gpt-oss-120b' &&
+        clientModel !== 'llama-3.3-70b-versatile'
         ? clientModel
         : 'meta-llama/llama-4-scout-17b-16e-instruct'
       : clientModel || 'gpt-4o-mini';
@@ -355,7 +433,8 @@ async function handleLocalVision(body: Record<string, unknown>, env: LocalEnv, r
 
   const apiKey = clientApiKey || env.GEMINI_API_KEY || '';
   if (!apiKey) return sendJson(res, 400, { ok: false, error: 'Missing Gemini API key for Vision.' });
-  const targetModel = clientModel || 'gemini-2.5-flash';
+  const targetModel =
+    !clientModel || clientModel === 'gemini-2.5-flash' ? 'gemini-3.5-flash-lite' : clientModel;
   const upstream = await fetchWithTimeout(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent`,
     {
@@ -710,6 +789,8 @@ export function personaLocalApiPlugin(): Plugin {
               version: 'v4-autonomous',
               runtime: 'vite-local-dev',
               localDevApi: true,
+              qwen4: await localQwenStatus(),
+              qwen35: await localQwenStatus(undefined, smallQwen),
               d1Bound: false,
               r2StorageBound: false,
               googleOAuthConfigured: false,
@@ -760,6 +841,18 @@ export function personaLocalApiPlugin(): Plugin {
             return sendJson(res, 400, { ok: false, error: 'Expected JSON object.' });
           }
 
+          if (url.pathname === '/api/local-qwen4' || url.pathname === '/api/local-qwen35') {
+            if (!['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '') ||
+                req.headers['x-shot-craft'] !== 'local' ||
+                (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host)) {
+              return sendJson(res, 403, { error: 'offline' });
+            }
+            if (typeof parsed.prompt !== 'string' || !parsed.prompt.trim()) {
+              return sendJson(res, 400, { error: 'invalid' });
+            }
+            const result = await generateLocalQwen(parsed.prompt, undefined, url.pathname === '/api/local-qwen35' ? smallQwen : undefined);
+            return sendJson(res, result.text ? 200 : 503, result);
+          }
           if (url.pathname === '/api/copilot') return await handleLocalCopilot(parsed, env, res);
           if (url.pathname === '/api/vision') return await handleLocalVision(parsed, env, res);
           if (url.pathname === '/api/render') return await handleLocalRender(parsed, env, res);
@@ -831,7 +924,7 @@ export function personaLocalApiPlugin(): Plugin {
           if (url.pathname === '/api/webhooks/schedule') {
             return sendJson(res, 501, {
               ok: false,
-              error: 'Cloud scheduled dispatch queue requires Cloudflare D1. Kept in local runner queue.',
+              error: 'Cloud scheduled dispatch queue requires Cloudflare D1.',
             });
           }
 

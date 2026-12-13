@@ -2,6 +2,7 @@ import type { PersonaTranslations } from '../types/persona';
 
 export const VI_PERSONA: PersonaTranslations = {
   persona: {
+    editProfile: 'Sửa hồ sơ',
     profileHeading: 'Hồ sơ Persona',
     identityHeading: 'Identity DNA',
     identitySubtitle:
@@ -56,37 +57,32 @@ export const VI_PERSONA: PersonaTranslations = {
     personalityPresets: ['Gần gũi, tự nhiên', 'Năng động, hài hước', 'Tối giản, tinh tế', 'Chuyên gia chia sẻ'],
   },
   vault: {
-    heading: (count) => `Media Vault (${count})`,
+    heading: (count) => `Kho ảnh (${count})`,
     addItem: 'Thêm tài nguyên',
-    autoImportButton: 'Nhập tự động / Đồng bộ',
+    autoImportButton: 'Nhập hàng loạt',
     manualAddButton: 'Nhập thủ công',
     viewModeGallery: 'Chỉ ảnh',
     viewModeDetail: 'Chi tiết',
     zoomImageHint: 'Bấm để phóng to',
+    searchAssets: 'Tìm trong kho ảnh…',
     pasteHint: 'Kéo thả hoặc Ctrl+V dán ảnh vào đây — AI tự đặt tên & phân loại',
-    autoImportModalTitle: 'Nhập tài nguyên tự động & Kết nối bên thứ 3',
-    autoImportModalDesc:
-      'Ưu tiên kéo-thả, dán ảnh hoặc đồng bộ từ nguồn AI bên ngoài thay vì nhập từng trường thủ công.',
-    autoImportUploadTab: 'Chọn / Kéo-thả hàng loạt',
+    autoImportModalTitle: 'Nhập ảnh vào Kho tư liệu',
+    autoImportModalDesc: 'Chọn nhiều ảnh từ máy, dán ảnh từ bộ nhớ tạm hoặc nhập đường dẫn trực tiếp đến ảnh.',
+    autoImportUploadTab: 'Ảnh từ máy',
     autoImportUrlTab: 'Nhập từ URL ảnh',
-    autoImportApiTab: 'Webhook / AI riêng (API)',
     autoImportUrlPlaceholder: 'Dán link ảnh trực tiếp (https://...png, .jpg, .webp)',
     autoImportUrlButton: 'Tải & AI tự phân loại',
     autoImportUrlFailed: 'Không tải được ảnh từ URL này (có thể bị chặn CORS). Hãy copy ảnh rồi dán Ctrl+V trực tiếp vào Vault.',
-    autoImportApiHint:
-      'Dùng cấu trúc JSON này để kết nối n8n, ComfyUI hoặc AI Generator riêng của bạn đẩy ảnh tự động vào đúng Persona (cấu hình endpoint tại tab Tự động hóa → Webhook Bridge).',
-    autoImportCopyPayload: 'Sao chép JSON mẫu',
-    autoImportCopied: 'Đã sao chép',
     autoImportDropCta: 'Chọn nhiều ảnh từ máy (AI tự đặt tên & phân loại)',
     typeLabels: {
-      'character-sheet': 'Character Sheet',
-      wardrobe: 'Tủ đồ (Wardrobe)',
-      location: 'Không gian (World)',
+      'character-sheet': 'Ảnh nhân vật',
+      wardrobe: 'Trang phục',
+      location: 'Bối cảnh',
       prop: 'Đạo cụ & Sản phẩm',
       'supporting-cast': 'Nhân vật phụ',
     },
     typeShortLabels: {
-      'character-sheet': 'Sheet',
+      'character-sheet': 'Nhân vật',
       wardrobe: 'Đồ',
       location: 'Bối cảnh',
       prop: 'Đạo cụ',

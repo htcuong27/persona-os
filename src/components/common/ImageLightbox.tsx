@@ -230,7 +230,7 @@ export function ImageLightbox({
             variant="ghost"
             size="sm"
             onClick={onClose}
-            className="text-zinc-300 hover:text-white"
+            className="text-zinc-300 hover:text-zinc-100"
             icon={<X className="h-4 w-4" />}
           />
         </div>
@@ -247,7 +247,7 @@ export function ImageLightbox({
               e.stopPropagation();
               onPrev();
             }}
-            className="absolute left-4 z-10 cursor-pointer rounded-full border border-zinc-700/80 bg-zinc-950/80 p-2.5 text-zinc-200 shadow-lg transition-colors hover:border-cyan-500/60 hover:bg-zinc-900 hover:text-white"
+            className="absolute left-4 z-10 cursor-pointer rounded-full border border-zinc-700/80 bg-zinc-950/80 p-2.5 text-zinc-200 shadow-lg transition-colors hover:border-cyan-500/60 hover:bg-zinc-900 hover:text-zinc-100"
             aria-label="Previous"
           >
             <ChevronLeft className="h-5 w-5" />
@@ -283,7 +283,7 @@ export function ImageLightbox({
               e.stopPropagation();
               onNext();
             }}
-            className="absolute right-4 z-10 cursor-pointer rounded-full border border-zinc-700/80 bg-zinc-950/80 p-2.5 text-zinc-200 shadow-lg transition-colors hover:border-cyan-500/60 hover:bg-zinc-900 hover:text-white"
+            className="absolute right-4 z-10 cursor-pointer rounded-full border border-zinc-700/80 bg-zinc-950/80 p-2.5 text-zinc-200 shadow-lg transition-colors hover:border-cyan-500/60 hover:bg-zinc-900 hover:text-zinc-100"
             aria-label="Next"
           >
             <ChevronRight className="h-5 w-5" />

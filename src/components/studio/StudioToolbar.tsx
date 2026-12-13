@@ -2,6 +2,7 @@ import { memo, useMemo } from 'react';
 import {
   ArrowLeft,
   FolderOpen,
+  Ellipsis,
   GitBranch,
   LayoutGrid,
   List,
@@ -42,7 +43,7 @@ interface StudioToolbarProps {
   onSelectSurfaceAndView: (surface: StudioSurface, mode?: StoryboardViewMode) => void;
   onChangeProductionStatus: (status: ProductionStatus) => void;
   onOpenFolderDrawer: () => void;
-  onBatchRenderEpisode: () => void;
+  onBatchRenderEpisode?: () => void;
   onAddShot: () => void;
   onToggleInspector: () => void;
 }
@@ -91,6 +92,7 @@ export const StudioToolbar = memo(function StudioToolbar({
       {
         value: 'grid',
         icon: <LayoutGrid className="h-3.5 w-3.5" />,
+        label: <span className="hidden md:inline">{t.studio.storyboardView}</span>,
         title: t.studio.viewGrid,
         ariaLabel: t.studio.viewGrid,
       },
@@ -103,23 +105,24 @@ export const StudioToolbar = memo(function StudioToolbar({
       {
         value: 'board',
         icon: <GitBranch className="h-3.5 w-3.5" />,
-        label: <span className="hidden xl:inline">{t.studio.board}</span>,
+        label: <span className="hidden md:inline">{t.studio.board}</span>,
         title: t.studio.board,
         ariaLabel: t.studio.board,
       },
     ],
-    [t.studio.board, t.studio.viewGrid, t.studio.viewList],
+    [t.studio.board, t.studio.storyboardView, t.studio.viewGrid, t.studio.viewList],
   );
 
   const activeSurfaceKey: SurfaceViewKey =
     studioSurface === 'board' ? 'board' : viewMode;
 
   return (
-    <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 bg-zinc-900/60 px-4 py-2">
+    <header className="relative flex shrink-0 flex-wrap items-center justify-between gap-2 pb-1">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <Button
           variant="outline"
           size="xs"
+          aria-label={t.studio.backToPlanner}
           onClick={onBackToPlanner}
           leftIcon={<ArrowLeft className="h-3 w-3" />}
           className="text-zinc-400"
@@ -136,7 +139,7 @@ export const StudioToolbar = memo(function StudioToolbar({
           value={activity.id}
           onChange={onSelectActivity}
           options={activityOptions}
-          triggerClassName="max-w-[220px] font-medium sm:max-w-xs"
+          triggerClassName="max-w-[calc(100vw-13rem)] font-medium sm:max-w-xs"
         />
 
         <Badge mono>{activity.aspectRatio}</Badge>
@@ -159,48 +162,55 @@ export const StudioToolbar = memo(function StudioToolbar({
           options={surfaceOptions}
         />
 
-        <Select
-          size="xs"
-          fullWidth={false}
-          align="end"
-          menuMinWidth={160}
-          aria-label={t.publishing.statusLabel}
-          value={activity.productionStatus}
-          onChange={onChangeProductionStatus}
-          options={statusOptions}
-          triggerClassName="text-zinc-200"
-        />
+        <details className="group">
+          <summary className="flex min-h-7 cursor-pointer list-none items-center gap-1.5 rounded-md border border-zinc-700 px-2 text-xs text-zinc-300 hover:border-cyan-500">
+            <Ellipsis className="h-4 w-4" /> {t.studio.tools}
+          </summary>
+          <div className="absolute inset-x-3 z-30 mt-1 flex flex-col items-start gap-2 rounded-lg border border-zinc-700 bg-zinc-900 p-2 shadow-xl sm:inset-x-auto sm:right-4">
+            <Select
+              size="xs"
+              fullWidth={false}
+              align="end"
+              menuMinWidth={160}
+              aria-label={t.planner.productionStatusLabel}
+              value={activity.productionStatus}
+              onChange={onChangeProductionStatus}
+              options={statusOptions}
+              triggerClassName="text-zinc-200"
+            />
 
-        <Button
-          variant="outline"
-          size="xs"
-          onClick={onOpenFolderDrawer}
-          title={t.localFolder.toolbarButton}
-          leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
-          className={
-            localFolderName
-              ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300 hover:bg-emerald-500/20'
-              : undefined
-          }
-        >
-          <span className="hidden max-w-[120px] truncate 2xl:inline">
-            {localFolderName
-              ? `${localFolderName} (${localFilesCount})`
-              : t.localFolder.toolbarButton}
-          </span>
-        </Button>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={onOpenFolderDrawer}
+              title={t.localFolder.toolbarButton}
+              leftIcon={<FolderOpen className="h-3.5 w-3.5" />}
+              className={
+                localFolderName
+                  ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-300 hover:bg-emerald-500/20'
+                  : undefined
+              }
+            >
+              <span className="max-w-48 truncate">
+                {localFolderName
+                  ? `${localFolderName} (${localFilesCount})`
+                  : t.localFolder.toolbarButton}
+              </span>
+            </Button>
 
-        <Button
-          variant="accent-subtle"
-          size="xs"
-          loading={isAutomationRunning}
-          disabled={activity.shots.length === 0}
-          onClick={onBatchRenderEpisode}
-          title={t.automation.inline.batchRenderEpisodeButton}
-          leftIcon={<Zap className="h-3.5 w-3.5" />}
-        >
-          <span className="hidden md:inline">{t.automation.inline.batchRenderEpisodeButton}</span>
-        </Button>
+            {onBatchRenderEpisode && <Button
+              variant="accent-subtle"
+              size="xs"
+              loading={isAutomationRunning}
+              disabled={activity.shots.length === 0}
+              onClick={onBatchRenderEpisode}
+              title={t.automation.inline.batchRenderEpisodeButton}
+              leftIcon={<Zap className="h-3.5 w-3.5" />}
+            >
+              {t.automation.inline.batchRenderEpisodeButton}
+            </Button>}
+          </div>
+        </details>
 
         <Button
           variant="primary"

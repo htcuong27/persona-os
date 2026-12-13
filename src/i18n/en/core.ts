@@ -25,7 +25,7 @@ export const EN_CORE: CoreTranslations = {
   },
   nav: {
     vault: {
-      label: 'Identity & Vault',
+      label: 'Profile',
       shortLabel: 'Vault',
       description: 'Identity DNA, Character Sheet, Wardrobe, World & Props',
     },
@@ -35,18 +35,18 @@ export const EN_CORE: CoreTranslations = {
       description: 'Long-running Story Arcs & chronological Continuity Log',
     },
     planner: {
-      label: 'Life Planner',
+      label: 'Lịch',
       shortLabel: 'Planner',
       description: 'Day/Week/Month Calendar, Drag-and-Drop Kanban & Routines',
     },
     studio: {
-      label: 'Studio 9:16',
+      label: 'Studio',
       shortLabel: 'Studio',
       description: '9:16 Storyboard, Dual Compiler, Multi-Take & Local MP4 Folder',
     },
     publishing: {
-      label: 'Publishing & Perf',
-      shortLabel: 'Publishing',
+      label: 'Publish',
+      shortLabel: 'Publish',
       description: '4-channel matrix, Content Packs & Performance Insights',
     },
     copilot: {
@@ -55,7 +55,7 @@ export const EN_CORE: CoreTranslations = {
       description: 'Memory-aware daily plans, 9:16 scripts & Content Packs',
     },
     team: {
-      label: 'Team & Handoff',
+      label: 'Team',
       shortLabel: 'Team',
       description: 'Stage permissions: Script → Gen AI → Publishing',
     },
@@ -73,13 +73,12 @@ export const EN_CORE: CoreTranslations = {
     createModalTitle: 'Create New Persona (Multi-Persona)',
   },
   topBar: {
-    vaultCount: (count) => `${count} vault items`,
-    activityCount: (count) => `${count} activities`,
-    pendingChannels: (count) => `${count} channels with drafts`,
     import: 'Import JSON',
     importTitle: 'Restore a Persona backup (.json)',
     export: 'Backup JSON',
     exportTitle: 'Export Persona, Vault, Story Arcs, Activities and images (.json)',
+    useLight: 'Use light mode · Warm Editorial',
+    useDark: 'Use dark mode · Cinematic Studio',
     languageAria: 'Switch language',
     deletePersonaTitle: 'Delete Persona profile?',
     deletePersonaDesc: (name) =>
@@ -92,8 +91,8 @@ export const EN_CORE: CoreTranslations = {
     copilotButton: 'AI Copilot',
   },
   vaultTabs: {
-    assetsAndDna: 'Assets & DNA',
-    memoryAndArcs: (count) => `Story Arcs & Memory (${count})`,
+    assetsAndDna: 'Profile & assets',
+    memoryAndArcs: (count) => `Stories (${count})`,
   },
   settings: {
     modalTitle: 'Persona OS Settings',
@@ -142,7 +141,7 @@ export const EN_CORE: CoreTranslations = {
       intro: 'Choose one service for Copilot. You can try Offline mode right away without an API key.',
       geminiSteps: 'Create or copy a key in Google AI Studio and paste it into API Key. Keep the default model to get started.',
       openGeminiKeys: 'Open Google AI Studio',
-      groqSteps: 'Create or copy an API key (gsk_...) in Groq Console and paste it into API Key. Keep the default model (llama-3.3-70b-versatile) for ultra-fast inference.',
+      groqSteps: 'Create or copy an API key (gsk_...) in Groq Console and paste it into API Key. Keep the default model (openai/gpt-oss-120b) for ultra-fast inference.',
       openGroqKeys: 'Open Groq Console API keys',
       openAiSteps: 'For OpenAI, create a key in the OpenAI Platform and paste it into API Key. For another compatible service, enter its key, Base URL and model name.',
       openOpenAiKeys: 'Open OpenAI API keys',
@@ -195,11 +194,9 @@ export const EN_CORE: CoreTranslations = {
     localFolderDisconnected: 'No local media folder connected for this persona yet.',
   },
   onboarding: {
-    badge: 'Persona OS · AI Persona Studio',
-    title: 'Create your first Persona profile',
-    subtitle:
-      '100% local-first in your browser (IndexedDB) with optional Cloud Sync. Run living AI personas with Story Arcs, Continuity Log, Week/Month/Kanban Planner, Multi-Take + local MP4, AI Copilot, Team Workflow, and 4-channel Performance Insights.',
-    nameLabel: 'Persona Name',
+    title: 'Create your first character',
+    subtitle: 'Describe your character in one sentence or enter details yourself.',
+    nameLabel: 'Character name',
     namePlaceholder: 'e.g. Linh An, Alex Rivera...',
     nicheLabel: 'Content Niche',
     nichePlaceholder: 'e.g. Lifestyle & Slow Morning, Fitness, Tech Review...',
@@ -211,9 +208,15 @@ export const EN_CORE: CoreTranslations = {
     faceHairPlaceholder: 'e.g. soft oval face, warm dark eyes, shoulder-length chestnut hair...',
     filmingStyleLabel: 'Signature Filming Style',
     filmingStylePlaceholder: 'e.g. natural handheld smartphone vlog, soft sunlit framing',
-    createButton: 'Create Persona & Start',
+    createButton: 'Create character',
     loadSampleButton: 'Load Sample Persona',
-    importBackupButton: 'Import Backup (.json)',
+    importBackupButton: 'Import backup',
+    optionalDetails: 'More profile details (optional)',
+    manualHint: 'Just enter a name. You can add details later.',
+    examplesLabel: 'Try an example',
+    examples: ['Linh is a baker in Da Lat who films quiet mornings in her kitchen in natural light.', 'Minh cycles through Saigon and tells stories about small eateries along the way.', 'An shares minimalist office outfits in short videos.'],
+    exampleLabels: ['Baking', 'City rides', 'Fashion'],
+    aiSettingsButton: 'AI settings',
     validationNameRequired: 'Please enter a Persona name.',
   },
   imageUploader: {
@@ -223,6 +226,7 @@ export const EN_CORE: CoreTranslations = {
     replaceImage: 'Replace',
     paste: 'Paste',
     pasteTitle: 'Paste image from clipboard (Ctrl+V / Cmd+V)',
+    addImage: 'Add image',
     dropHint: 'Click to upload, drag & drop, or paste (Ctrl/Cmd+V)',
     formatHint: 'JPG, PNG, WebP · Auto-compressed ≤ 1280px',
     pastedToast: 'Pasted image from clipboard',

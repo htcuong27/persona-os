@@ -7,7 +7,9 @@ import {
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Activity, ProductionStatus, StoryArc, VaultItem } from '../../types/models';
 import { formatDuration, getActivityDurationSec } from '../../utils/format';
-import { Badge, Button, IconButton, Input } from '../ui';
+import { MediaImage } from '../common/MediaImage';
+import { resolveShotPreview } from '../storyboard/shotDisplay';
+import { Badge, Button, IconButton, Input, Select } from '../ui';
 
 interface ActivityCardProps {
   activity: Activity;
@@ -39,15 +41,22 @@ export function ActivityCard({
   const attachedItems = activity.attachedVaultItemIds
     .map((id) => vaultMap.get(id))
     .filter((item): item is VaultItem => Boolean(item));
+  const preview = activity.shots[0] && resolveShotPreview(activity.shots[0]);
+  const coverId = preview?.previewMediaId ?? attachedItems.find((item) => item.referenceImageId)?.referenceImageId;
   const arcStyle = storyArc ? STORY_ARC_COLOR_STYLES[storyArc.color] : null;
 
   return (
-    <article
-      className={`flex flex-col gap-4 rounded-lg border border-zinc-800/90 bg-zinc-900/65 p-4 transition-colors hover:border-zinc-700/90 md:flex-row ${
-        arcStyle ? `border-l-4 ${arcStyle.border}` : ''
-      }`}
-    >
-      <div className="flex shrink-0 items-center gap-2 md:w-20 md:flex-col md:items-start md:border-r md:border-zinc-800/80 md:pr-4">
+    <article id={'activity-' + activity.id} className="flex gap-3 rounded-xl border border-zinc-800 bg-zinc-900/65 p-3 sm:gap-5 sm:p-4">
+      <div className="flex w-16 shrink-0 flex-col items-center gap-2 sm:w-28">
+        {(coverId || preview?.remotePreviewUrl) && (
+          <div className="aspect-[4/5] w-full overflow-hidden rounded-lg">
+            {coverId ? (
+              <MediaImage mediaId={coverId} alt="" className="size-full object-cover" />
+            ) : (
+              <img src={preview?.remotePreviewUrl} alt="" className="size-full object-cover" />
+            )}
+          </div>
+        )}
         <Badge
           variant="cyan"
           size="sm"
@@ -64,7 +73,7 @@ export function ActivityCard({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-semibold text-zinc-100">{activity.title}</h3>
+              <h3 className="break-words text-base font-semibold text-zinc-100">{activity.title}</h3>
               {storyArc && arcStyle && (
                 <span
                   className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${arcStyle.badge}`}
@@ -76,7 +85,7 @@ export function ActivityCard({
             {activity.summary && (
               <p className="mt-0.5 text-xs text-zinc-400">{activity.summary}</p>
             )}
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono-code text-[11px] text-zinc-500">
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono-code text-[11px] text-zinc-400">
               <span>{t.planner.shotSummary(activity.shots.length, totalDuration)}</span>
               <span>·</span>
               <span className={publishedCount === 4 ? 'text-emerald-400' : 'text-zinc-400'}>
@@ -87,7 +96,7 @@ export function ActivityCard({
 
           <div className="flex shrink-0 items-center gap-1.5">
             <Button
-              variant="primary"
+              variant="accent-subtle"
               size="sm"
               onClick={() => onOpenStudio(activity.id)}
               rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
@@ -115,65 +124,49 @@ export function ActivityCard({
           </div>
         </div>
 
-        <div>
-          <span className="mb-1.5 block text-[10px] font-medium tracking-wider text-zinc-500 uppercase">
-            {t.planner.productionStatusLabel}
-          </span>
-          <div className="flex flex-wrap gap-1">
-            {PRODUCTION_STATUSES.map((status) => {
-              const active = activity.productionStatus === status;
-              return (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => onChangeStatus(activity.id, status)}
-                  className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                    active
-                      ? status === 'ready'
-                        ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
-                        : 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
-                      : 'border-zinc-800 bg-zinc-950/70 text-zinc-500 hover:border-zinc-700 hover:text-zinc-300'
-                  }`}
-                >
-                  {t.planner.productionStatuses[status]}
-                </button>
-              );
-            })}
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Select
+            size="sm"
+            fullWidth={false}
+            aria-label={t.planner.productionStatusLabel}
+            options={PRODUCTION_STATUSES.map((value) => ({ value, label: t.planner.productionStatuses[value] }))}
+            value={activity.productionStatus}
+            onChange={(status) => onChangeStatus(activity.id, status)}
+          />
+          <details className="min-w-0 text-xs text-zinc-400">
+            <summary className="py-1 hover:text-zinc-100">
+              {t.planner.attachedVaultLabel} ({attachedItems.length})
+            </summary>
+            <div className="flex flex-wrap gap-1 py-2">
+              {attachedItems.length === 0 && t.planner.noAttachedVault}
+              {attachedItems.map((item) => (
+                <Badge key={item.id} size="sm" className="max-w-full bg-zinc-950 text-zinc-300">
+                  <span className="text-[10px] text-zinc-400">
+                    {t.vault.typeShortLabels[item.type]}:
+                  </span>
+                  <span className="whitespace-normal break-words">{item.name}</span>
+                </Badge>
+              ))}
+            </div>
+          </details>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] font-medium text-zinc-500">
-            {t.planner.attachedVaultLabel}:
-          </span>
-          {attachedItems.length === 0 ? (
-            <span className="text-[11px] text-zinc-600">{t.planner.noAttachedVault}</span>
-          ) : (
-            attachedItems.map((item) => (
-              <Badge key={item.id} size="sm" className="bg-zinc-950 text-zinc-300">
-                <span className="text-[10px] text-zinc-500">
-                  {t.vault.typeShortLabels[item.type]}:
-                </span>
-                <span>{item.name}</span>
-              </Badge>
-            ))
-          )}
-        </div>
-
-        <div className="rounded-md border border-zinc-800/80 bg-zinc-950/60 p-2.5">
-          <label className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold tracking-wider text-amber-400/90 uppercase">
-            <BookOpen className="h-3 w-3" />
-            {t.planner.continuityNoteLabel}
-          </label>
+        <details className="border-t border-zinc-800 pt-2 text-xs text-zinc-400">
+          <summary className="flex list-none items-center gap-2 py-1 hover:text-zinc-100">
+            <BookOpen className="size-3 shrink-0" />
+            <span className="truncate">{activity.continuityNote || t.planner.continuityNoteLabel}</span>
+            <Pencil className="size-3 shrink-0" />
+          </summary>
           <Input
+            aria-label={t.planner.continuityNoteLabel}
             type="text"
             size="xs"
             value={activity.continuityNote}
             onChange={(e) => onUpdateContinuityNote(activity.id, e.target.value)}
             placeholder={t.planner.continuityNotePlaceholder}
-            className="h-auto border-0 bg-transparent px-0 text-xs text-zinc-200"
+            className="mt-2 text-xs text-zinc-200"
           />
-        </div>
+        </details>
       </div>
     </article>
   );

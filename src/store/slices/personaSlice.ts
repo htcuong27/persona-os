@@ -7,6 +7,8 @@ import { disconnectLocalMediaFolder } from '../../db/localFolderService';
 import { deleteMediaIfUnreferenced, deletePersonaMedia } from '../../db/mediaService';
 import { getTranslations } from '../../i18n/translations';
 import type { Persona } from '../../types/models';
+import { switchCopilotProvider } from '../../utils/copilot/settings';
+import { parseRuntimeHealthPayload } from '../../utils/automation/runtimeDiagnostics';
 import { getTodayDateString } from '../../utils/format';
 import { createId } from '../../utils/id';
 import {
@@ -96,7 +98,14 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
       if (resolvedActiveMemberId) {
         await db.meta.put({ key: META_ACTIVE_MEMBER, value: resolvedActiveMemberId });
       }
-      const resolvedCopilotSettings = parseCopilotSettings(copilotSettingsMeta?.value);
+      let resolvedCopilotSettings = parseCopilotSettings(copilotSettingsMeta?.value);
+      if (!copilotSettingsMeta && get().authUser?.id === 'local-dev') {
+        const health = await fetch('/api/health', { signal: AbortSignal.timeout(3000) })
+          .then((res) => res.json()).then(parseRuntimeHealthPayload).catch(() => null);
+        if (health?.qwen35 === 'available') {
+          resolvedCopilotSettings = switchCopilotProvider(resolvedCopilotSettings, 'qwen35-local');
+        }
+      }
       const resolvedCloudSyncConfig = parseCloudSyncConfig(cloudSyncConfigMeta?.value);
       const resolvedAutomationSecrets = parseAutomationSecrets(automationSecretsMeta?.value);
       const resolvedLastSyncedAt =
@@ -178,6 +187,8 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
         cloudSyncConfig: resolvedCloudSyncConfig,
         automationSecrets: resolvedAutomationSecrets,
         lastSyncedAt: resolvedLastSyncedAt,
+        focusActivityId: null,
+        focusOutput: false,
         activeActivityId: firstActivity?.id ?? null,
         selectedShotId: firstActivity?.shots[0]?.id ?? null,
         language: resolvedLanguage,
@@ -211,6 +222,15 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
       set({
         activePersonaId: personaId,
         ...workspaceData,
+        focusActivityId: null,
+        focusOutput: false,
+        selectedDate: getTodayDateString(),
+        plannerViewMode: 'day',
+        activeTab: 'planner',
+        studioSurface: 'storyboard',
+        vaultSubTab: 'assets',
+        copilotDrawerOpen: false,
+        settingsModalOpen: false,
         activeActivityId: latestActivity?.id ?? null,
         selectedShotId: latestActivity?.shots[0]?.id ?? null,
         isLoading: false,
@@ -263,6 +283,10 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
     set((state) => ({
       personas: [persona, ...state.personas],
       activePersonaId: persona.id,
+      focusActivityId: null,
+      focusOutput: false,
+      vaultSubTab: 'assets',
+      studioSurface: 'storyboard',
       vaultItems: [],
       activities: [],
       storyArcs: [],
@@ -382,6 +406,8 @@ export const createPersonaSlice: SliceCreator<PersonaSlice> = (set, get, store) 
         personas: remaining,
         activePersonaId: next.id,
         ...workspaceData,
+        focusActivityId: null,
+        focusOutput: false,
         activeActivityId: firstAct?.id ?? null,
         selectedShotId: firstAct?.shots[0]?.id ?? null,
       });

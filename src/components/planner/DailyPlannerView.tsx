@@ -1,4 +1,5 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useActivityFocus } from '../../hooks/useActivityFocus';
+import { useMemo, useRef, useState } from 'react';
 import {
   Calendar,
   CalendarClock,
@@ -15,7 +16,7 @@ import { usePersonaStore } from '../../store/usePersonaStore';
 import type { Activity, PlannerViewMode, ProductionStatus } from '../../types/models';
 import { getTodayDateString, shiftDateString, shiftMonthString } from '../../utils/format';
 import { ConfirmDialog } from '../common/ConfirmDialog';
-import { Button, EmptyState, IconButton, Input, SegmentedControl, type SegmentedOption } from '../ui';
+import { Button, IconButton, Input, SegmentedControl, type SegmentedOption } from '../ui';
 import { ActivityCard } from './ActivityCard';
 import { ActivityModal } from './ActivityModal';
 import { ContinuityRecallBanner } from './ContinuityRecallBanner';
@@ -50,13 +51,16 @@ export function DailyPlannerView() {
   const applyRoutineTemplatesToWeek = usePersonaStore((s) => s.applyRoutineTemplatesToWeek);
   const runAutoPlanHorizonNow = usePersonaStore((s) => s.runAutoPlanHorizonNow);
   const isAutomationRunning = usePersonaStore((s) => s.isAutomationRunning);
+  useActivityFocus();
   const { t } = useTranslation();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [modalDate, setModalDate] = useState(selectedDate);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Activity | null>(null);
+  const ideaRef = useRef<HTMLInputElement>(null);
   const [quickTitle, setQuickTitle] = useState('');
+  const localQwen = usePersonaStore((s) => s.copilotSettings.provider.endsWith('-local'));
   const [isQuickAdding, setIsQuickAdding] = useState(false);
 
   const vaultMap = useMemo(
@@ -89,7 +93,7 @@ export function DailyPlannerView() {
       VIEW_MODES.map(({ mode, icon: Icon }) => ({
         value: mode,
         label: t.planner.viewModes[mode],
-        icon: <Icon className="h-3.5 w-3.5" />,
+        icon: <Icon className="hidden size-3.5 sm:block" />,
       })),
     [t.planner.viewModes],
   );
@@ -123,19 +127,22 @@ export function DailyPlannerView() {
     return `${String(nextHour).padStart(2, '0')}:00`;
   };
 
-  const handleDailyQuickAdd = async (e: FormEvent) => {
-    e.preventDefault();
+  const handleDailyQuickAdd = async (openStudio: boolean, scriptWithQwen = false) => {
     const trimmed = quickTitle.trim();
     if (!trimmed || isQuickAdding) return;
     setIsQuickAdding(true);
     try {
-      await addActivity({
+      const created = await addActivity({
         date: selectedDate,
         timeSlot: computeNextTimeSlot(selectedDate),
         title: trimmed,
+        scriptWithQwen,
+        initialShotAction: openStudio ? trimmed : undefined,
         aspectRatio: '9:16',
       });
+      if (!created) return;
       setQuickTitle('');
+      if (openStudio && usePersonaStore.getState().activeTab === 'planner') openActivityInStudio(created.id);
     } finally {
       setIsQuickAdding(false);
     }
@@ -159,14 +166,14 @@ export function DailyPlannerView() {
   };
 
   return (
-    <main className="flex-1 overflow-y-auto bg-zinc-950 p-5">
-      <div className="mx-auto max-w-6xl space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-4">
+    <main className="min-w-0 flex-1 overflow-y-auto bg-zinc-950 p-3 sm:p-5">
+      <div className="mx-auto max-w-6xl space-y-3 sm:space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-sm font-semibold tracking-tight text-zinc-100">
+            <h1 className="text-xl font-semibold tracking-tight text-zinc-100">
               {t.planner.heading}
             </h1>
-            <p className="mt-0.5 text-xs text-zinc-500">{t.planner.subtitle}</p>
+            <p className="sr-only">{t.planner.subtitle}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -186,6 +193,7 @@ export function DailyPlannerView() {
                   <Input
                     type="date"
                     size="xs"
+                    aria-label={t.planner.heading}
                     mono
                     value={selectedDate}
                     onChange={(e) => {
@@ -215,7 +223,7 @@ export function DailyPlannerView() {
             )}
 
             <Button
-              variant="accent-subtle"
+              variant="outline"
               size="sm"
               disabled={isAutomationRunning}
               onClick={() => void runAutoPlanHorizonNow()}
@@ -225,7 +233,7 @@ export function DailyPlannerView() {
             </Button>
 
             <Button
-              variant="primary"
+              variant={plannerViewMode === 'day' ? 'outline' : 'primary'}
               size="sm"
               onClick={() => openNewModalForDate(selectedDate)}
               leftIcon={<Plus className="h-3.5 w-3.5" />}
@@ -253,6 +261,8 @@ export function DailyPlannerView() {
                   <button
                     key={dateStr}
                     type="button"
+                    aria-pressed={isSelected}
+                    title={dateStr}
                     onClick={() => void setSelectedDate(dateStr)}
                     className={`rounded-md border px-2 py-1 font-mono-code text-[11px] transition-colors ${
                       isSelected
@@ -271,50 +281,63 @@ export function DailyPlannerView() {
         {plannerViewMode === 'day' && (
           <>
             <form
-              onSubmit={(e) => void handleDailyQuickAdd(e)}
-              className="flex items-center gap-2 rounded-lg border border-zinc-800/90 bg-zinc-900/50 p-1.5"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleDailyQuickAdd(false);
+              }}
+              className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 focus-within:border-cyan-500/50 sm:p-5"
             >
-              <Input
-                type="text"
-                size="sm"
-                value={quickTitle}
-                onChange={(e) => setQuickTitle(e.target.value)}
-                placeholder={t.planner.quickAddPlaceholder}
-                className="min-w-0 flex-1 border-0 bg-transparent placeholder-zinc-500"
-              />
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                disabled={!quickTitle.trim() || isQuickAdding}
-                leftIcon={<Plus className="h-3.5 w-3.5" />}
-              >
-                {t.planner.quickAddButton}
-              </Button>
+              <label htmlFor="daily-idea" className="block font-semibold text-zinc-100">
+                {dayActivities.length ? t.planner.ideaLabel : t.planner.emptyDayTitle}
+              </label>
+              {!dayActivities.length && (
+                <p className="text-sm text-zinc-400">{t.planner.emptyDayDescription}</p>
+              )}
+              <div className="flex flex-col gap-2 lg:flex-row">
+                <Input
+                  ref={ideaRef}
+                  id="daily-idea"
+                  size="md"
+                  value={quickTitle}
+                  readOnly={isQuickAdding}
+                  onChange={(e) => setQuickTitle(e.target.value)}
+                  placeholder={t.planner.quickAddPlaceholder}
+                  className="min-w-0 text-base sm:text-sm md:flex-1"
+                />
+                <Button type="submit" variant="outline" size="md" disabled={!quickTitle.trim() || isQuickAdding}>
+                  {t.planner.saveOnly}
+                </Button>
+                <Button
+                  variant="primary"
+                  size="md"
+                  disabled={!quickTitle.trim() || isQuickAdding}
+                  onClick={() => void handleDailyQuickAdd(true)}
+                >
+                  {t.planner.saveOpen}
+                </Button>
+                {localQwen && (
+                  <Button type="button" variant="accent-subtle" size="md" loading={isQuickAdding}
+                    disabled={!quickTitle.trim() || isQuickAdding}
+                    onClick={() => void handleDailyQuickAdd(true, true)}>
+                    {t.planner.qwenScript}
+                  </Button>
+                )}
+              </div>
+              {!dayActivities.length && !quickTitle.trim() && (
+                <div className="flex flex-wrap gap-2">
+                  {t.planner.ideas.map((idea) => (
+                    <Button key={idea} variant="outline" size="sm" onClick={() => {
+                      setQuickTitle(idea);
+                      ideaRef.current?.focus();
+                    }}>{idea}</Button>
+                  ))}
+                </div>
+              )}
             </form>
 
             <ContinuityRecallBanner activities={activities} maxItems={3} />
 
-            {dayActivities.length === 0 ? (
-              <EmptyState
-                className="bg-zinc-900/30 py-16"
-                icon={<CalendarClock className="h-7 w-7 text-zinc-600" />}
-                title={<span className="text-sm">{t.planner.emptyDayTitle}</span>}
-                description={
-                  <span className="inline-block max-w-md">{t.planner.emptyDayDescription}</span>
-                }
-                action={
-                  <Button
-                    variant="primary"
-                    size="md"
-                    onClick={() => openNewModalForDate(selectedDate)}
-                    leftIcon={<Plus className="h-3.5 w-3.5" />}
-                  >
-                    {t.planner.addActivity}
-                  </Button>
-                }
-              />
-            ) : (
+            {dayActivities.length > 0 && (
               <div className="space-y-3">
                 {dayActivities.map((activity) => (
                   <ActivityCard
@@ -340,6 +363,7 @@ export function DailyPlannerView() {
 
         {plannerViewMode === 'week' && (
           <WeekCalendarView
+            vaultMap={vaultMap}
             selectedDate={selectedDate}
             activities={activities}
             storyArcs={storyArcs}

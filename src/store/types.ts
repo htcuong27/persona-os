@@ -120,6 +120,8 @@ export interface RoutineTemplateInput {
 export type RoutineTemplatePatch = Partial<RoutineTemplateInput>;
 
 export interface ActivityInput {
+  initialShotAction?: string;
+  scriptWithQwen?: boolean;
   date: string;
   timeSlot: string;
   title: string;
@@ -270,13 +272,16 @@ export interface PlannerSlice {
     activityId: string,
     platform: SocialPlatform,
     patch: Partial<ChannelPublishEntry>,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
 }
 
 export interface StudioSlice {
+  focusActivityId: string | null;
   activeActivityId: string | null;
   selectedShotId: string | null;
   activeCompilerMode: CompilerMode;
+  openActivityOutput: (activityId: string) => void;
+  focusOutput: boolean;
   openActivityInStudio: (activityId: string) => void;
   selectShot: (shotId: string | null) => void;
   setActiveCompilerMode: (mode: CompilerMode) => void;
@@ -432,7 +437,7 @@ export interface AutomationSlice {
     mode: CompilerMode,
   ) => Promise<void>;
   autoAdaptActivityChannels: (activityId: string) => Promise<void>;
-  dispatchChannelNow: (activityId: string, platform: SocialPlatform) => Promise<boolean>;
+  dispatchChannelNow: (activityId: string, platform: SocialPlatform, retryUnknown?: boolean) => Promise<boolean>;
 
   approveGateItem: (gateId: string) => Promise<void>;
   rejectGateItem: (gateId: string) => Promise<void>;

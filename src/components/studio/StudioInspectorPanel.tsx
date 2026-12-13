@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, type ReactNode, useMemo } from 'react';
 import { History, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type { LocalMediaFileEntry } from '../../db/localFolderService';
 import { useTranslation } from '../../hooks/useTranslation';
@@ -15,6 +15,7 @@ import { SavedTakeCard } from './SavedTakeCard';
 export type InspectorTab = 'shot' | 'compiler' | 'takes';
 
 interface StudioInspectorPanelProps {
+  children?: ReactNode;
   persona: Persona;
   activity: Activity;
   selectedShot: ActivityShot | undefined;
@@ -23,7 +24,6 @@ interface StudioInspectorPanelProps {
   vaultItems: VaultItem[];
   inspectorTab: InspectorTab;
   onChangeTab: (tab: InspectorTab) => void;
-  onOpenPinPicker: () => void;
   onQuickSaveTake: (compiled?: ActiveCompiledPrompt) => void;
   onTriggerSaveTake: (compiled: ActiveCompiledPrompt) => void;
   onOpenSaveModal: (localEntry?: LocalMediaFileEntry) => void;
@@ -34,6 +34,7 @@ interface StudioInspectorPanelProps {
 }
 
 export const StudioInspectorPanel = memo(function StudioInspectorPanel({
+  children,
   persona,
   activity,
   selectedShot,
@@ -42,7 +43,6 @@ export const StudioInspectorPanel = memo(function StudioInspectorPanel({
   vaultItems,
   inspectorTab,
   onChangeTab,
-  onOpenPinPicker,
   onQuickSaveTake,
   onTriggerSaveTake,
   onOpenSaveModal,
@@ -75,16 +75,16 @@ export const StudioInspectorPanel = memo(function StudioInspectorPanel({
   );
 
   return (
-    <aside className="flex w-[360px] shrink-0 flex-col overflow-hidden border-l border-zinc-800/80 bg-zinc-900/60 xl:w-[420px]">
+    <aside className="order-1 flex w-full shrink-0 flex-col overflow-hidden rounded-(--panel-radius) border border-zinc-800 bg-zinc-900 lg:order-none lg:w-[34%] xl:w-[30%]">
       {selectedShot ? (
         <>
-          <div className="shrink-0 border-b border-zinc-800/80 bg-zinc-950/75 px-4 pt-3 pb-2.5">
+          <div className="shrink-0 border-b border-zinc-800/80 bg-zinc-900 px-4 pt-4 pb-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
                 <Badge variant="cyan" size="sm" mono>
                   {selectedShotCode}
                 </Badge>
-                <h2 className="truncate text-xs font-semibold text-zinc-100">
+                <h2 className="truncate text-base font-semibold text-zinc-100">
                   {selectedShot.title}
                 </h2>
               </div>
@@ -106,15 +106,17 @@ export const StudioInspectorPanel = memo(function StudioInspectorPanel({
             />
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="min-h-0 flex-1 lg:overflow-y-auto">
             {inspectorTab === 'shot' && (
               <ShotEditor
+                key={selectedShot.id}
                 persona={persona}
                 activity={activity}
                 shot={selectedShot}
-                vaultItems={vaultItems}
-                onOpenPinPicker={onOpenPinPicker}
-              />
+                onViewPrompt={() => onChangeTab('compiler')}
+              >
+                {children}
+              </ShotEditor>
             )}
 
             {inspectorTab === 'compiler' && (

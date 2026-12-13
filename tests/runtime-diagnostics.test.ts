@@ -24,7 +24,7 @@ test('runtimeDiagnostics distinguishes live, simulated, and blocked states and d
   const checks = evaluateRuntimeChecks({
     health,
     config: makeConfig({ imageRenderProvider: 'fal-ai', videoRenderProvider: 'gemini-media' }),
-    copilotSettings: { provider: 'gemini', apiKey: '', model: 'gemini-2.5-flash' },
+    copilotSettings: { provider: 'gemini', apiKey: '', model: 'gemini-3.5-flash-lite' },
     secrets: createDefaultAutomationSecrets(),
     webhookBridge: createDefaultWebhookBridge('p1'),
   });
@@ -35,7 +35,7 @@ test('runtimeDiagnostics distinguishes live, simulated, and blocked states and d
   assert.equal(byId.get('img')?.detailKey, 'renderMissingKey');
   assert.equal(byId.get('vid')?.status, 'blocked');
   assert.equal(byId.get('vid')?.detailKey, 'renderVideoUnsupported');
-  assert.equal(byId.get('publish')?.status, 'blocked');
+  assert.equal(byId.get('publish')?.status, 'manual');
 
   const blockers = computePipelineBlockers(
     [makeActivity({ id: 'act-no-vid', shots: [makeShot('s1', { takes: [makeFinalTake()] })] })],

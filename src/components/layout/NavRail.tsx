@@ -7,10 +7,9 @@ import {
   Users,
 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
-import { RouteLink, getTabDefaultPath, navigateTo, useRouterLocation } from '../../router';
+import { RouteLink, buildPath, getTabDefaultPath, useRouterLocation } from '../../router';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { WorkspaceTab } from '../../types/models';
-import { PersonaSwitcher } from './PersonaSwitcher';
 
 const CORE_NAV_ITEMS: Array<{
   tab: WorkspaceTab;
@@ -24,7 +23,7 @@ const CORE_NAV_ITEMS: Array<{
 
 export function NavRail() {
   const activeTab = usePersonaStore((s) => s.activeTab);
-  const setActiveTab = usePersonaStore((s) => s.setActiveTab);
+  const activityId = usePersonaStore((s) => s.activeActivityId);
   const openSettingsModal = usePersonaStore((s) => s.openSettingsModal);
   const teamModeEnabled = usePersonaStore((s) => s.teamModeEnabled);
   const location = useRouterLocation();
@@ -35,12 +34,12 @@ export function NavRail() {
     : CORE_NAV_ITEMS;
 
   return (
-    <aside className="flex w-48 shrink-0 flex-col border-r border-zinc-800/80 bg-zinc-900/70 p-2.5">
-      <PersonaSwitcher />
-
-      <nav className="flex-1 space-y-1 overflow-y-auto">
+    <aside className="flex shrink-0 border-zinc-800 bg-zinc-900 px-1 max-md:order-last max-md:border-t max-md:pb-[max(.25rem,env(safe-area-inset-bottom))] md:border-b">
+      <nav className="flex min-w-0 flex-1 gap-1 md:justify-center">
         {navItems.map(({ tab, icon: Icon }) => {
-          const to = getTabDefaultPath(tab);
+          const base = getTabDefaultPath(tab);
+          const to = tab === 'publishing' && activeTab === 'studio' && activityId
+            ? buildPath({ kind: 'publishing', activityId }) : base;
           const isCurrentPath =
             location.pathname === to ||
             location.pathname.startsWith(`${to}/`) ||
@@ -54,15 +53,12 @@ export function NavRail() {
               key={tab}
               to={to}
               aria-current={isActive ? 'page' : undefined}
-              onNavigate={() => {
-                navigateTo(to);
-                void setActiveTab(tab);
-              }}
-              title={meta.description}
-              className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors ${
+              aria-label={meta.label}
+              title={meta.label}
+              className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1 border-b-2 py-2 md:flex-none md:flex-row md:gap-2 md:px-3 md:py-3 transition-colors ${
                 isActive
-                  ? 'border-cyan-500/40 bg-cyan-500/12 text-zinc-100'
-                  : 'border-transparent text-zinc-400 hover:border-zinc-800 hover:bg-zinc-900 hover:text-zinc-200'
+                  ? 'border-cyan-500 text-cyan-300'
+                  : 'border-transparent text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
               }`}
             >
               <Icon
@@ -70,21 +66,22 @@ export function NavRail() {
                   isActive ? 'text-cyan-400' : 'text-zinc-500'
                 }`}
               />
-              <span className="truncate text-xs font-medium">{meta.label}</span>
+              <span className="max-w-full truncate text-[11px] font-medium md:text-[13px]">{meta.label}</span>
             </RouteLink>
           );
         })}
       </nav>
 
-      <div className="mt-2 border-t border-zinc-800/80 pt-2">
+      <div className="hidden md:flex">
         <button
           type="button"
           onClick={() => openSettingsModal('general')}
+          aria-label={t.settings.navButtonLabel}
           title={t.settings.navButtonDesc}
-          className="flex w-full items-center gap-2.5 rounded-lg border border-transparent px-3 py-2 text-left text-zinc-400 transition-colors hover:border-zinc-800 hover:bg-zinc-900 hover:text-zinc-100"
+          className="flex w-full items-center gap-2.5 rounded-lg border border-transparent px-2 py-2 sm:px-3 text-left text-zinc-400 transition-colors hover:border-zinc-800 hover:bg-zinc-900 hover:text-zinc-100"
         >
           <Settings className="h-4 w-4 shrink-0 text-zinc-500" />
-          <span className="truncate text-xs font-medium">{t.settings.navButtonLabel}</span>
+          <span className="sr-only">{t.settings.navButtonLabel}</span>
         </button>
       </div>
     </aside>

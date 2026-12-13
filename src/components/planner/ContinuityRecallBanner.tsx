@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, ChevronDown } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import type { Activity } from '../../types/models';
 
@@ -29,15 +29,13 @@ export function ContinuityRecallBanner({
   if (recentNotes.length === 0) return null;
 
   return (
-    <section className="rounded-lg border border-amber-500/25 bg-amber-500/6 p-3.5">
-      <div className="mb-2 flex items-center gap-2 text-amber-300">
-        <BookOpen className="h-3.5 w-3.5 shrink-0" />
-        <h3 className="text-[11px] font-semibold tracking-wider uppercase">
-          {t.planner.continuityRecallHeading}
-        </h3>
-      </div>
-
-      <ul className="space-y-2">
+    <details className="group text-xs text-zinc-400">
+      <summary className="flex w-fit list-none items-center gap-2 py-1.5 hover:text-zinc-200">
+        <BookOpen className="size-4 text-amber-300" />
+        {t.planner.continuityRecallHeading} ({recentNotes.length})
+        <ChevronDown className="size-4 group-open:rotate-180" />
+      </summary>
+      <ul className="mt-2 space-y-2">
         {recentNotes.map((activity) => (
           <li
             key={activity.id}
@@ -50,6 +48,6 @@ export function ContinuityRecallBanner({
           </li>
         ))}
       </ul>
-    </section>
+    </details>
   );
 }

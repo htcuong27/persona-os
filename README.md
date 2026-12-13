@@ -1,13 +1,13 @@
 # Persona OS
 
-**Persona OS** is a local-first web application (with optional Cloudflare Pages Functions + D1 Hybrid Cloud Sync) for creators and agencies to build, maintain, and operate **AI Personas** end-to-end — from Identity DNA and versioned Media Vault to Story Arcs, 5-view Life Planner, 9:16 Short-Form Studio with Dual Prompt Compilers, Multi-Take History + Local MP4 Folder, 4-Channel Publishing Matrix & Insights, AI Copilot, Team Workflow, and the Autonomous Persona Engine.
+**Persona OS** is a local-first workspace for creating videos with consistent AI characters. Build a profile, plan activities, write shot prompts, save takes and track publishing across four channels. Cloudflare Pages adds optional authentication, sync and scheduling.
 
 ## Core Capabilities
 
 - **Identity DNA & Media Vault:** Locked character traits, 5 vault categories (`character-sheet`, `wardrobe`, `location`, `prop`, `supporting-cast`), auto-versioning (`v+1`), AI Vision auto-tagging (`/api/vision`), and Reference-Safe Media GC.
 - **Story Arcs & Continuity Memory:** Long-running story arcs, chronological memory timeline, Continuity Memory Distiller, and Planner continuity recall.
 - **Life Planner (5 Views):** Daily Timeline, drag-and-drop Week & Month Calendars, 5-column Production Kanban, weekly Routine Templates, and Rolling Horizon Auto-Planner.
-- **Short-Form 9:16 Studio:** Dual Prompt Compiler (Image: `Flux`, `Midjourney`, `Nano Banana`; Video: `Kling 3.0`, `Veo 3.1`, `Runway Gen-4.5`, `Wan/LTX`) with Override/Reset, immutable Multi-Take Snapshots, Local MP4 Folder preview & Auto-Watcher, and Multi-Mode Render Queue (`/api/render` for Gemini, fal.ai, Replicate, OpenAI, Custom Webhook, plus 0-key Sandbox Renderer).
+- **Studio (9:16, 16:9, 1:1, 2.39:1):** Dual Prompt Compiler (Image: `Flux`, `Midjourney`, `Nano Banana`; Video: `Kling 3.0`, `Veo 3.1`, `Runway Gen-4.5`, `Wan/LTX`) with Override/Reset, immutable Multi-Take Snapshots, Local MP4 Folder preview & Auto-Watcher, and Multi-Mode Render Queue (`/api/render` for Gemini, fal.ai, Replicate, OpenAI, Custom Webhook, plus 0-key Sandbox Renderer).
 - **Publishing Matrix & Insights:** 4-channel tracking (`TikTok`, `Instagram`, `YouTube Shorts`, `Facebook`), 4-Channel AI Content Adapter, Content Packs, performance correlation by Story Arc & Vault Item, and Closed-Loop Performance Feedback.
 - **Team Workflow & AI Copilot:** 3-stage handoff board (`Script → Gen AI → Publishing`) with role permissions; memory-aware AI Copilot supporting Offline Heuristic, BYOK, or Cloudflare server-side proxy (`/api/copilot`).
 - **Autonomous Persona Engine:** 1-Prompt Persona Genesis, Declarative Pipeline Rule Engine with 3 modes (`Assist`, `Semi-Auto` Approval Gates, `Full Autopilot`) & Kill Switch, Outbound/Inbound Webhook Bridge (`/api/webhooks/*`, `/api/automation/tick`), and 1-click n8n Workflow JSON export.
@@ -32,7 +32,6 @@
 | `worker/` | Backend API handlers (`router.ts`, `auth.ts`, `sync.ts`, `copilot.ts`, `vision.ts`, `render.ts`, `webhooks.ts`, `media.ts`, `security.ts`) |
 | `migrations/` | Cloudflare D1 SQL migrations |
 | `tests/` & `scripts/` | System tests grouped by feature (`tests/*.test.ts`), test runner, and architectural invariant checks (`scripts/check-invariants.mjs`) |
-| `docs/guides/` | Architecture and domain guides for contributors and AI agents |
 
 For authentication and landing copy, Cloud Sync, Copilot, or team workflow, open
 `auth.ts`, `cloudSync.ts`, `copilot.ts`, or `teamWorkflow.ts` in
@@ -54,7 +53,13 @@ npm install
 npm run dev
 ```
 
-Choose **Local Dev** on the landing page to use a dedicated IndexedDB workspace, Offline Heuristic Copilot, the sandbox renderer, and local MP4 preview. The Vite middleware also serves local AI and webhook routes. Cloudflare Pages is required for OAuth, D1 sync, and cloud scheduling.
+Choose **Continue locally** for a dedicated IndexedDB workspace. With Ollama installed, `npm run dev` reuses an existing server at `127.0.0.1:11434` or starts one there. Install the model once in another terminal with `ollama pull qwen3.5:4b`. Qwen loads on demand and unloads after five idle minutes. Ctrl+C stops Vite and only the Ollama process started by this command. Closing the browser tab leaves the dev server running. New local workspaces select Qwen3.5 4B if available. In existing workspaces, select it under **Settings → AI & API keys**. In Planner, use **Qwen · Draft 4 shots** to turn one idea into a draft storyboard. Review it before using the prompts. Manual media creation and local MP4 preview work without a model. The Vite middleware also serves local AI and webhook routes. Cloudflare Pages is required for OAuth, D1 sync, and cloud scheduling.
+
+### First shot
+
+1. Create a persona, add an activity in the Planner and open it in Studio.
+2. Add a shot, describe it in one sentence and preview the prompt. Adjust camera settings or pin reference images as needed.
+3. Save individual shots as takes. To schedule a post, attach the finished episode MP4 on the Reference Board and set a valid date and time in Publish. A saved take or sandbox preview alone leaves the episode video unset.
 
 ### Full-Stack Cloudflare Pages Mode (Local)
 
@@ -81,6 +86,7 @@ npx wrangler pages secret put <KEY> --project-name persona-os-studio
 | `GOOGLE_CLIENT_SECRET` | Auth (Optional) | Google OAuth 2.0 client secret |
 | `SESSION_SECRET` | Auth (Optional) | Signing secret for single-session auth cookies |
 | `GEMINI_API_KEY` | AI Copilot / Vision / Render | Server-side Gemini API key (clients do not need BYOK keys when set) |
+| `GROQ_API_KEY` | AI Copilot / Vision | Server-side Groq API key |
 | `OPENAI_API_KEY` | AI Copilot / Vision / Render | Server-side OpenAI-compatible API key |
 | `OPENAI_BASE_URL` | AI Copilot / Vision / Render | Base URL for OpenAI-compatible endpoints (default: `https://api.openai.com/v1`) |
 | `SUPABASE_URL` | Media Storage Proxy | Supabase project URL for `/api/media/:key` |
@@ -123,8 +129,3 @@ npm run verify            # Full check (typecheck + typecheck:worker + check + b
 npm run cf:migrate        # Apply Cloudflare D1 migrations (--remote)
 npm run cf:deploy         # Verify and deploy to Cloudflare Pages
 ```
-
-## Documentation
-
-- Architecture, domain guides and task entry points are indexed in [AGENTS.md](./AGENTS.md).
-- [Graphify setup and queries](./docs/guides/01-architecture-and-storage.md#graphify) cover the optional local code index.

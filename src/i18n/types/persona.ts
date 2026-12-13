@@ -5,6 +5,7 @@ import type {
 
 export interface PersonaTranslations {
   persona: {
+    editProfile: string;
     profileHeading: string;
     identityHeading: string;
     identitySubtitle: string;
@@ -56,18 +57,15 @@ export interface PersonaTranslations {
     viewModeGallery: string;
     viewModeDetail: string;
     zoomImageHint: string;
+    searchAssets: string;
     pasteHint: string;
     autoImportModalTitle: string;
     autoImportModalDesc: string;
     autoImportUploadTab: string;
     autoImportUrlTab: string;
-    autoImportApiTab: string;
     autoImportUrlPlaceholder: string;
     autoImportUrlButton: string;
     autoImportUrlFailed: string;
-    autoImportApiHint: string;
-    autoImportCopyPayload: string;
-    autoImportCopied: string;
     autoImportDropCta: string;
     typeLabels: Record<VaultItemType, string>;
     typeShortLabels: Record<VaultItemType, string>;

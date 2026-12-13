@@ -80,7 +80,7 @@ export async function analyzeVaultImageWithVision(
   hintType?: VaultItemType,
 ): Promise<VisionDescribeResult> {
   const fallback = buildFallbackVision(file.name, hintType);
-  if (settings.provider === 'offline-heuristic') {
+  if (settings.provider === 'offline-heuristic' || settings.provider === 'qwen4-local' || settings.provider === 'qwen35-local') {
     return fallback;
   }
 

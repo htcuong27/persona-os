@@ -3,7 +3,7 @@ import type { CopilotTranslations } from '../types/copilot';
 export const EN_COPILOT: CopilotTranslations = {
   toastCopilotSuccess: (count) => `AI Copilot generated ${count} memory-aware suggestion(s)`,
   toastCopilotFailed: 'AI Copilot failed to generate suggestions.',
-  toastAppliedSuggestion: (title) => `Applied "${title}" to Planner & Studio 9:16`,
+  toastAppliedSuggestion: (title) => `Applied "${title}" to Planner & Studio`,
   copilot: {
     heading: 'AI Copilot — Memory-Aware Producer',
     subtitle:
@@ -14,16 +14,34 @@ export const EN_COPILOT: CopilotTranslations = {
     contextVault: (count) => `${count} Vault item(s)`,
     settingsTitle: 'AI Provider Settings (BYOK / Offline)',
     localKeyHint: 'API keys stay strictly in local IndexedDB and are never exported in JSON backups.',
+    qwen35: {
+      available: 'Draft four-shot scripts and channel copy locally without an API key.',
+      memory: 'Insufficient RAM for Qwen3.5 4B.',
+      offline: 'Start Ollama and reopen Settings.',
+      missing: 'Run ollama pull qwen3.5:4b and reopen Settings.',
+      checking: 'Checking Ollama…',
+    },
+    qwen4: {
+      available: 'Qwen4 found in Ollama. Output quality has not been tested.',
+      memory: 'Insufficient RAM for the 36–37 GB Ollama model. Use Offline mode and copy prompts from Studio.',
+      offline: 'Run Ollama and Vite on localhost. No automatic API fallback.',
+      missing: 'Model missing. Run ollama pull qwen4:35b-a3b on a machine with sufficient memory.',
+      checking: 'Checking Ollama…',
+    },
     providers: {
+      'qwen35-local': 'Qwen3.5 4B · Ollama',
+      'qwen4-local': 'Qwen4 · Ollama',
       'offline-heuristic': 'Offline Heuristic (Free)',
       gemini: 'Google Gemini API (BYOK)',
       groq: 'Groq Cloud API (BYOK)',
       'openai-compatible': 'OpenAI-Compatible (BYOK)',
     },
     providerDescs: {
+      'qwen35-local': 'Draft four-shot scripts and channel copy locally without an API key.',
+      'qwen4-local': 'Write content with local Ollama. No API key required.',
       'offline-heuristic': 'Runs instantly with zero API key using your DNA, Memory & Vault.',
-      gemini: 'Calls Gemini REST API (e.g. gemini-2.5-flash) directly with your key.',
-      groq: 'Ultra-fast Groq inference (e.g. llama-3.3-70b-versatile) with your gsk_ API key.',
+      gemini: 'Calls Gemini REST API (e.g. gemini-3.5-flash-lite) directly with your key.',
+      groq: 'Ultra-fast Groq inference (e.g. openai/gpt-oss-120b) with your gsk_ API key.',
       'openai-compatible': 'Works with OpenAI, OpenRouter, or local Ollama via custom Base URL.',
     },
     apiKeyLabel: 'API Key',

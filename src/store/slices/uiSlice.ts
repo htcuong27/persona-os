@@ -14,7 +14,7 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => ({
   vaultSubTab: 'assets',
   studioSurface: 'storyboard',
   automationSubTab: 'control',
-  viewMode: 'grid',
+  viewMode: 'list',
   language: readInitialLanguage(),
   toasts: [],
   settingsModalOpen: false,
@@ -32,7 +32,7 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => ({
       await db.meta.put({ key: META_ACTIVE_TAB, value: 'vault' });
       return;
     }
-    set({ activeTab: tab });
+    set({ activeTab: tab, focusActivityId: null });
     await db.meta.put({ key: META_ACTIVE_TAB, value: tab });
   },
 
@@ -41,7 +41,7 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => ({
   },
 
   setStudioSurface: (studioSurface) => {
-    set({ studioSurface });
+    set({ studioSurface, focusOutput: false });
   },
 
   setAutomationSubTab: (automationSubTab) => {

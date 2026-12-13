@@ -33,7 +33,7 @@ export async function runPersonaGenesis(
   abortActiveAutomation();
   set({ isGenesisGenerating: true });
   try {
-    const { blueprint, usedFallback } = await generatePersonaGenesisBlueprint(
+    const { blueprint, usedFallback, fallbackReason } = await generatePersonaGenesisBlueprint(
       conceptPrompt,
       get().copilotSettings,
     );
@@ -133,23 +133,39 @@ export async function runPersonaGenesis(
       automationRules,
       webhookBridge,
       automationLogs: [],
+      focusActivityId: null,
+      focusOutput: false,
       activeActivityId: null,
       selectedShotId: null,
       activeTab: 'automation',
       isGenesisGenerating: false,
     }));
 
+    const tr = getTranslations(get().language).automation;
     await appendLog(
       personaId,
       'persona-genesis',
-      'success',
+      fallbackReason ? 'warning' : 'success',
       `1-Prompt Persona Genesis: ${persona.name}`,
-      `Created Identity DNA, ${vaultItems.length} Vault assets, 1 Story Arc, and ${routines.length} Weekly Routines (${usedFallback ? 'Local Architect' : 'AI LLM'}).`,
+      fallbackReason
+        ? `Created Identity DNA, ${vaultItems.length} Vault assets, 1 Story Arc, and ${routines.length} Weekly Routines (Local Architect fallback — AI error: ${fallbackReason}).`
+        : `Created Identity DNA, ${vaultItems.length} Vault assets, 1 Story Arc, and ${routines.length} Weekly Routines (${usedFallback ? 'Local Architect' : 'AI LLM'}).`,
     );
-    get().addToast(
-      getTranslations(get().language).automation.toasts.genesisCreated(persona.name),
-      'success',
-    );
+    if (fallbackReason) {
+      get().addToast(
+        tr.toasts.genesisCreatedWithFallback(persona.name, fallbackReason),
+        'info',
+        {
+          label: tr.actions.openAiKeys,
+          onClick: () => get().openSettingsModal('ai-keys'),
+        },
+      );
+    } else {
+      get().addToast(
+        tr.toasts.genesisCreated(persona.name),
+        'success',
+      );
+    }
 
     if (autoRunInitialCycle) {
       void get().runAutopilotCycleNow({ silent: true });

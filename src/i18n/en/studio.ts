@@ -2,8 +2,10 @@ import type { StudioTranslations } from '../types/studio';
 
 export const EN_STUDIO: StudioTranslations = {
   studio: {
-    board: 'Reference Board',
-    output: 'Output video',
+    storyboardView: 'Storyboard',
+    tools: 'Tools',
+    board: 'Reference board',
+    output: 'Episode video',
     noOutput: 'No completed video',
     attachOutput: 'Attach completed video from folder',
     draft: 'Draft',
@@ -14,6 +16,8 @@ export const EN_STUDIO: StudioTranslations = {
     needsUrl: 'Enter the post URL to record a manual publication.',
     refs: 'References',
     posts: 'Posts',
+    prevShot: 'Previous shot',
+    nextShot: 'Next shot',
     noActivityTitle: 'No activity selected',
     noActivityDescription:
       'Create an activity in Life Planner and click "Open Studio" to build its 9:16 storyboard.',
@@ -51,6 +55,7 @@ export const EN_STUDIO: StudioTranslations = {
     droppedRefPinnedToast: (itemName, shotTitle) => `Pinned "${itemName}" to "${shotTitle}"`,
   },
   localFolder: {
+    chooseFiles: 'Choose local files',
     toolbarButton: 'Local MP4 / Media',
     drawerTitle: 'Local Media Folder (Source Images & MP4)',
     drawerSubtitle:
@@ -75,7 +80,7 @@ export const EN_STUDIO: StudioTranslations = {
     dragHint: 'Drag any file onto a Shot card in the Storyboard to quick-save a Take',
   },
   inspector: {
-    heading: 'Shot Inspector',
+    heading: 'Shot details',
     noShotSelected: 'No shot selected',
     noShotDescription: 'Select a shot card in the storyboard to edit controls, compile prompts, and save takes.',
     compressingImage: 'Compressing image...',
@@ -94,19 +99,22 @@ export const EN_STUDIO: StudioTranslations = {
     lighting: 'Lighting',
     lightingNotes: 'Lighting Notes',
     lightingNotesPlaceholder: 'e.g. morning sunbeams through sheer curtains...',
-    primaryAction: 'Primary Action (English for prompts)',
-    primaryActionPlaceholder: 'Describe the core action happening in this shot...',
+    primaryAction: 'What happens in this shot?',
+    primaryActionPlaceholder: 'For example, Linh pours coffee by the window.',
     audioDialogue: 'Dialogue / Audio / SFX',
     audioDialoguePlaceholder: 'Spoken dialogue, ambient sounds, foley cues...',
     negativePrompt: 'Negative Prompt',
     negativePromptPlaceholder: 'Artifacts to avoid (optional)...',
     tabs: {
-      shot: 'Shot Details',
-      compiler: 'Compiler',
+      shot: 'Description',
+      compiler: 'Prompt',
       takes: (count) => `Takes (${count})`,
     },
     activeRefsSummary: (count) => `Active References (${count})`,
     manageRefsButton: 'Pin / Manage Refs',
+    saveActionFailed: 'Could not save the shot description.',
+    viewPrompt: 'View prompt',
+    changePreset: 'Change preset',
     presetsLabel: '1-Click Shot Presets',
     presets: {
       hook: 'Close-up Hook 3s',
@@ -114,7 +122,7 @@ export const EN_STUDIO: StudioTranslations = {
       pov: 'POV 5s',
       cta: 'CTA 3s',
     },
-    advancedSectionToggle: 'Advanced Options (Lighting / Audio / Negative)',
+    advancedSectionToggle: 'Customize shot',
   },
   compiler: {
     heading: 'Dual Prompt Compiler',
@@ -243,6 +251,7 @@ export const EN_STUDIO: StudioTranslations = {
     },
   },
   referenceBoard: {
+    tools: 'Reference tools',
     heading: (count) => `Reference Board (${count})`,
     exportSheetButton: 'Export Ref Sheet (1 img)',
     exportSuccessToast: (shotCode) => `Exported Reference Board for ${shotCode}`,
@@ -285,7 +294,7 @@ export const EN_STUDIO: StudioTranslations = {
     scopeActivityButton: 'Pin to Episode',
     noMatchingRefs: 'No matching vault assets found.',
     emptyVaultHint: 'Your Media Vault is empty. Add reference items in the Vault tab first.',
-    storyboardHeading: 'Storyboard Shot Grid',
+    storyboardHeading: 'Shot list',
     quickVaultButton: 'Quick Drag Vault',
     quickVaultHint: 'Drag any card onto Reference Board or a Shot card to pin (or click to pin)',
   },

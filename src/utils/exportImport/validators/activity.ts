@@ -124,6 +124,7 @@ function isChannelPublishEntry(value: unknown): value is ChannelPublishEntry {
   if (!isRecord(value)) return false;
   return (
     isOneOf(value.status, PUBLISH_STATUSES) &&
+    (value.delivery === undefined || isOneOf(value.delivery, ['cloud', 'accepted', 'failed', 'unknown'])) &&
     isString(value.hook) &&
     isString(value.caption) &&
     isString(value.hashtags) &&

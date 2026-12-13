@@ -58,7 +58,7 @@ export function ToastContainer() {
   return (
     <div
       ref={containerRef}
-      className="ui-popover-reset pointer-events-none fixed right-4 bottom-4 z-50 flex flex-col gap-2 print:hidden"
+      className="ui-popover-reset pointer-events-none fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-w-[calc(100vw-1.5rem)] md:bottom-4 z-50 flex flex-col gap-2 print:hidden"
     >
       {toasts.map((toast) => {
         const icon =

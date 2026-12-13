@@ -2,7 +2,7 @@ import type { PlannerTranslations } from '../types/planner';
 
 export const VI_PLANNER: PlannerTranslations = {
   planner: {
-    heading: 'Life Planner',
+    heading: 'Lịch nội dung',
     subtitle:
       'Lên lịch sinh hoạt theo ngày/tuần/tháng, kéo thả Kanban trạng thái sản xuất và áp dụng Routine lặp tuần.',
     viewModes: {
@@ -24,10 +24,9 @@ export const VI_PLANNER: PlannerTranslations = {
     prevDay: 'Lùi lại',
     nextDay: 'Tiến tới',
     addActivity: 'Thêm hoạt động',
-    emptyDayTitle: 'Chưa có hoạt động nào trong ngày này',
-    emptyDayDescription:
-      'Tạo một hoạt động theo khung giờ (vd: 07:30, 12:30, 19:00), gắn Outfit/Location/Prop rồi mở Studio để dựng shot.',
-    continuityRecallHeading: 'Ghi chú Continuity gần nhất (để nối mạch tập mới)',
+    emptyDayTitle: 'Bạn muốn quay gì vào ngày này?',
+    emptyDayDescription: 'Nhập ý tưởng hoặc chọn mẫu để sửa. Studio dùng ý tưởng này cho cảnh đầu tiên. Bạn có thể sửa trước khi xem prompt.',
+    continuityRecallHeading: 'Ghi chú gần đây',
     continuityRecallEmpty: 'Chưa có ghi chú continuity từ các hoạt động trước đó.',
     fromDateLabel: (date, title) => `${date} · ${title}`,
     productionStatusLabel: 'Trạng thái sản xuất',
@@ -40,7 +39,7 @@ export const VI_PLANNER: PlannerTranslations = {
     },
     attachedVaultLabel: 'Tài nguyên gắn kèm',
     noAttachedVault: 'Chưa gắn Outfit / Bối cảnh / Đạo cụ',
-    continuityNoteLabel: 'Ghi chú Continuity cho tập sau',
+    continuityNoteLabel: 'Ghi chú cho tập sau',
     continuityNotePlaceholder:
       'vd: Ngày 12 đã mua máy pha cà phê mới. Tập sau sẽ thử pha ở nhà...',
     openStudio: 'Mở Studio',
@@ -81,7 +80,13 @@ export const VI_PLANNER: PlannerTranslations = {
     deleteRoutineTitle: 'Xóa Routine Template?',
     deleteRoutineDescription: (title) =>
       `Xóa mẫu Routine "${title}"? Các hoạt động đã tạo trước đó vẫn giữ nguyên.`,
-    quickAddPlaceholder: '+ Thêm nhanh hoạt động hôm nay (gõ tiêu đề rồi nhấn Enter)...',
+    qwenScript: 'Qwen · Viết 4 cảnh',
+    qwenFailed: 'Qwen chưa tạo đủ 4 cảnh. Kiểm tra Ollama, thử lại hoặc chọn Lưu và mở Studio.',
+    quickAddPlaceholder: 'Tên hoạt động mới',
+    saveOpen: 'Lưu và mở Studio',
+    saveOnly: 'Chỉ lưu vào lịch',
+    ideaLabel: 'Ý tưởng video',
+    ideas: ['Pha cà phê buổi sáng', 'Một ngày đi làm', 'Mở hộp sản phẩm mới'],
     quickAddButton: 'Thêm nhanh',
     kanbanQuickAddPlaceholder: '+ Thêm nhanh (Enter)...',
   },
