@@ -138,7 +138,7 @@ export async function generateAdaptedChannelPacks(params: {
   feedback: PerformanceFeedbackSummary;
   copilotSettings: CopilotSettings;
   language?: Language;
-}): Promise<{ packs: Record<SocialPlatform, Partial<ChannelPublishEntry>>; usedFallback: boolean }> {
+}): Promise<{ packs: Record<SocialPlatform, Partial<ChannelPublishEntry>>; usedFallback: boolean; fallbackPlatforms: SocialPlatform[] }> {
   const {
     activity,
     persona,
@@ -160,7 +160,7 @@ export async function generateAdaptedChannelPacks(params: {
   );
 
   if (copilotSettings.provider === 'offline-heuristic') {
-    return { packs: fallback, usedFallback: true };
+    return { packs: fallback, usedFallback: true, fallbackPlatforms: [...SOCIAL_PLATFORMS] };
   }
 
   const shotsSummary = activity.shots
@@ -201,9 +201,13 @@ export async function generateAdaptedChannelPacks(params: {
     throw new Error('AI returned unexpected payload while adapting 4 channel packs.');
   }
 
+  const fallbackPlatforms: SocialPlatform[] = [];
   const merged: Record<SocialPlatform, Partial<ChannelPublishEntry>> = { ...fallback };
   for (const platform of SOCIAL_PLATFORMS) {
     const node = parsed[platform];
+    if (!isRecord(node) || ['hook', 'caption', 'hashtags'].some(
+      (key) => typeof node[key] !== 'string' || !node[key].trim(),
+    )) fallbackPlatforms.push(platform);
     if (!isRecord(node)) continue;
     merged[platform] = {
       ...fallback[platform],
@@ -222,5 +226,5 @@ export async function generateAdaptedChannelPacks(params: {
     };
   }
 
-  return { packs: merged, usedFallback: false };
+  return { packs: merged, usedFallback: fallbackPlatforms.length > 0, fallbackPlatforms };
 }

@@ -29,7 +29,7 @@ export async function localQwenStatus(memory = totalmem(), model = largeQwen) {
 
 let busy = false;
 
-export async function generateLocalQwen(prompt: string, memory = totalmem(), model = largeQwen) {
+export async function generateLocalQwen(prompt: string, memory = totalmem(), model = largeQwen, image?: string) {
   if (busy) return { error: 'busy' };
   busy = true;
   try {
@@ -41,17 +41,19 @@ export async function generateLocalQwen(prompt: string, memory = totalmem(), mod
       body: JSON.stringify({
         model, stream: false, format: 'json', think: false, keep_alive: '5m',
         options: { num_ctx: 8192, num_predict: 2048, temperature: 0.2 },
-        messages: [{ role: 'user', content: prompt }],
+        messages: [{ role: 'user', content: prompt, images: image ? [image] : undefined }],
       }),
     });
-    if (!res.ok) return { error: 'offline' };
+    if (!res.ok) return { error: 'HTTP ' + res.status };
     const data: unknown = await res.json();
-    if (!record(data) || data.done !== true || data.done_reason === 'length' ||
+    if (record(data) && data.done_reason === 'length') return { error: 'length' };
+    if (!record(data) || data.done !== true ||
         !record(data.message) || typeof data.message.content !== 'string' ||
         !record(JSON.parse(data.message.content))) return { error: 'invalid' };
     return { text: data.message.content };
-  } catch {
-    return { error: 'offline' };
+  } catch (err) {
+    if (err instanceof SyntaxError) return { error: 'invalid' };
+    return { error: err instanceof Error && err.name === 'TimeoutError' ? 'timeout' : 'offline' };
   } finally {
     busy = false;
   }

@@ -1,3 +1,4 @@
+import type { ChannelDraft } from '../utils/copilot/channelDrafts';
 import type { StateCreator } from 'zustand';
 import type {
   Activity,
@@ -120,8 +121,6 @@ export interface RoutineTemplateInput {
 export type RoutineTemplatePatch = Partial<RoutineTemplateInput>;
 
 export interface ActivityInput {
-  initialShotAction?: string;
-  scriptWithQwen?: boolean;
   date: string;
   timeSlot: string;
   title: string;
@@ -268,6 +267,7 @@ export interface PlannerSlice {
   setProductionStatus: (activityId: string, status: ProductionStatus) => Promise<void>;
   updateContinuityNote: (activityId: string, note: string) => Promise<void>;
   toggleVaultItemOnActivity: (activityId: string, itemId: string) => Promise<void>;
+  applyChannelDrafts: (activity: Activity, drafts: ChannelDraft[]) => Promise<void>;
   updateChannelPublish: (
     activityId: string,
     platform: SocialPlatform,
@@ -285,6 +285,7 @@ export interface StudioSlice {
   openActivityInStudio: (activityId: string) => void;
   selectShot: (shotId: string | null) => void;
   setActiveCompilerMode: (mode: CompilerMode) => void;
+  applyEmptyStoryboard: (activity: Activity, shots: ActivityShot[]) => Promise<void>;
   addShot: (activityId: string, role?: ShotRole) => Promise<void>;
   updateShot: (activityId: string, shotId: string, patch: ShotPatch) => Promise<void>;
   duplicateShot: (activityId: string, shotId: string) => Promise<void>;
@@ -402,6 +403,7 @@ export interface AutomationSlice {
   automationSecrets: AutomationSecretStore;
   automationLogs: AutomationRunLog[];
   isAutomationRunning: boolean;
+  automationProgress?: string;
   isGenesisGenerating: boolean;
   lastAutopilotCycleAt: number | null;
   lastAutopilotSummary: AutopilotCycleSummary | null;

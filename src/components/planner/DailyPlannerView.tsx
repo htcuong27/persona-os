@@ -1,5 +1,6 @@
+import { DailyIdeaForm } from './DailyIdeaForm';
 import { useActivityFocus } from '../../hooks/useActivityFocus';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Calendar,
   CalendarClock,
@@ -9,7 +10,6 @@ import {
   Columns3,
   Plus,
   Repeat,
-  Zap,
 } from 'lucide-react';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
@@ -49,8 +49,7 @@ export function DailyPlannerView() {
   const setProductionStatus = usePersonaStore((s) => s.setProductionStatus);
   const updateContinuityNote = usePersonaStore((s) => s.updateContinuityNote);
   const applyRoutineTemplatesToWeek = usePersonaStore((s) => s.applyRoutineTemplatesToWeek);
-  const runAutoPlanHorizonNow = usePersonaStore((s) => s.runAutoPlanHorizonNow);
-  const isAutomationRunning = usePersonaStore((s) => s.isAutomationRunning);
+  const personaId = usePersonaStore(s => s.activePersonaId);
   useActivityFocus();
   const { t } = useTranslation();
 
@@ -58,11 +57,6 @@ export function DailyPlannerView() {
   const [modalDate, setModalDate] = useState(selectedDate);
   const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Activity | null>(null);
-  const ideaRef = useRef<HTMLInputElement>(null);
-  const [quickTitle, setQuickTitle] = useState('');
-  const localQwen = usePersonaStore((s) => s.copilotSettings.provider.endsWith('-local'));
-  const [isQuickAdding, setIsQuickAdding] = useState(false);
-
   const vaultMap = useMemo(
     () => new Map(vaultItems.map((item) => [item.id, item])),
     [vaultItems],
@@ -125,27 +119,6 @@ export function DailyPlannerView() {
     if (!Number.isFinite(hh)) return '09:00';
     const nextHour = Math.min(22, hh + 1);
     return `${String(nextHour).padStart(2, '0')}:00`;
-  };
-
-  const handleDailyQuickAdd = async (openStudio: boolean, scriptWithQwen = false) => {
-    const trimmed = quickTitle.trim();
-    if (!trimmed || isQuickAdding) return;
-    setIsQuickAdding(true);
-    try {
-      const created = await addActivity({
-        date: selectedDate,
-        timeSlot: computeNextTimeSlot(selectedDate),
-        title: trimmed,
-        scriptWithQwen,
-        initialShotAction: openStudio ? trimmed : undefined,
-        aspectRatio: '9:16',
-      });
-      if (!created) return;
-      setQuickTitle('');
-      if (openStudio && usePersonaStore.getState().activeTab === 'planner') openActivityInStudio(created.id);
-    } finally {
-      setIsQuickAdding(false);
-    }
   };
 
   const handleKanbanQuickAdd = async (
@@ -223,16 +196,6 @@ export function DailyPlannerView() {
             )}
 
             <Button
-              variant="outline"
-              size="sm"
-              disabled={isAutomationRunning}
-              onClick={() => void runAutoPlanHorizonNow()}
-              leftIcon={<Zap className="h-3.5 w-3.5" />}
-            >
-              {t.automation.inline.autoFillWeekButton}
-            </Button>
-
-            <Button
               variant={plannerViewMode === 'day' ? 'outline' : 'primary'}
               size="sm"
               onClick={() => openNewModalForDate(selectedDate)}
@@ -280,60 +243,7 @@ export function DailyPlannerView() {
 
         {plannerViewMode === 'day' && (
           <>
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void handleDailyQuickAdd(false);
-              }}
-              className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 focus-within:border-cyan-500/50 sm:p-5"
-            >
-              <label htmlFor="daily-idea" className="block font-semibold text-zinc-100">
-                {dayActivities.length ? t.planner.ideaLabel : t.planner.emptyDayTitle}
-              </label>
-              {!dayActivities.length && (
-                <p className="text-sm text-zinc-400">{t.planner.emptyDayDescription}</p>
-              )}
-              <div className="flex flex-col gap-2 lg:flex-row">
-                <Input
-                  ref={ideaRef}
-                  id="daily-idea"
-                  size="md"
-                  value={quickTitle}
-                  readOnly={isQuickAdding}
-                  onChange={(e) => setQuickTitle(e.target.value)}
-                  placeholder={t.planner.quickAddPlaceholder}
-                  className="min-w-0 text-base sm:text-sm md:flex-1"
-                />
-                <Button type="submit" variant="outline" size="md" disabled={!quickTitle.trim() || isQuickAdding}>
-                  {t.planner.saveOnly}
-                </Button>
-                <Button
-                  variant="primary"
-                  size="md"
-                  disabled={!quickTitle.trim() || isQuickAdding}
-                  onClick={() => void handleDailyQuickAdd(true)}
-                >
-                  {t.planner.saveOpen}
-                </Button>
-                {localQwen && (
-                  <Button type="button" variant="accent-subtle" size="md" loading={isQuickAdding}
-                    disabled={!quickTitle.trim() || isQuickAdding}
-                    onClick={() => void handleDailyQuickAdd(true, true)}>
-                    {t.planner.qwenScript}
-                  </Button>
-                )}
-              </div>
-              {!dayActivities.length && !quickTitle.trim() && (
-                <div className="flex flex-wrap gap-2">
-                  {t.planner.ideas.map((idea) => (
-                    <Button key={idea} variant="outline" size="sm" onClick={() => {
-                      setQuickTitle(idea);
-                      ideaRef.current?.focus();
-                    }}>{idea}</Button>
-                  ))}
-                </div>
-              )}
-            </form>
+            <DailyIdeaForm key={personaId + selectedDate} date={selectedDate} timeSlot={computeNextTimeSlot(selectedDate)} />
 
             <ContinuityRecallBanner activities={activities} maxItems={3} />
 

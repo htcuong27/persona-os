@@ -1,3 +1,4 @@
+import { callLocalQwen } from '../copilot/providers';
 import { blobToDataUrl, compressImageFile } from '../../db/mediaService';
 import type {
   CharacterSheetTag,
@@ -68,7 +69,7 @@ function buildFallbackVision(
     suggestedType: inferredType,
     suggestedSheetTag: inferredType === 'character-sheet' ? 'front' : undefined,
     promptDescription: descriptions[inferredType],
-    notes: 'Generated via local offline fallback (connect Gemini/OpenAI in Copilot for live AI Vision).',
+    notes: 'Generated via local offline fallback.',
     usedFallback: true,
   };
 }
@@ -80,7 +81,7 @@ export async function analyzeVaultImageWithVision(
   hintType?: VaultItemType,
 ): Promise<VisionDescribeResult> {
   const fallback = buildFallbackVision(file.name, hintType);
-  if (settings.provider === 'offline-heuristic' || settings.provider === 'qwen4-local' || settings.provider === 'qwen35-local') {
+  if (settings.provider === 'offline-heuristic' || settings.provider === 'qwen4-local') {
     return fallback;
   }
 
@@ -91,41 +92,51 @@ export async function analyzeVaultImageWithVision(
       ? `${persona.name} (${persona.niche}) — ${persona.identity.filmingStyle}`
       : '';
 
-    const res = await fetch('/api/vision', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        provider: settings.provider,
-        imageDataUrl,
-        personaContext,
-        apiKey: settings.apiKey,
-        model: settings.model,
-        baseUrl: settings.baseUrl,
-      }),
-    });
+    let text: string;
+    if (settings.provider === 'qwen35-local') {
+      text = await callLocalQwen(settings, [
+        'Describe the visible reference image in English. Return JSON only.',
+        personaContext, hintType ? 'Category hint: ' + hintType : '',
+        '{"name":"short title","suggestedType":"character-sheet|wardrobe|location|prop|supporting-cast","suggestedSheetTag":"front|profile|full-body|other","promptDescription":"detailed visual description","notes":"continuity tip"}',
+      ].join('\n'), imageDataUrl.split(',')[1]);
+    } else {
+      const res = await fetch('/api/vision', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: settings.provider,
+          imageDataUrl,
+          personaContext,
+          apiKey: settings.apiKey,
+          model: settings.model,
+          baseUrl: settings.baseUrl,
+        }),
+      });
 
-    const contentType = res.headers.get('Content-Type') ?? '';
-    if (res.status === 404 || !contentType.includes('application/json')) {
-      return {
-        ...fallback,
-        errorMessage:
-          'Vision API (/api/vision) is unavailable on this server. Run `npm run dev` or `npm run cf:dev`.',
-      };
+      const contentType = res.headers.get('Content-Type') ?? '';
+      if (res.status === 404 || !contentType.includes('application/json')) {
+        return {
+          ...fallback,
+          errorMessage:
+            'Vision API (/api/vision) is unavailable on this server. Run `npm run dev` or `npm run cf:dev`.',
+        };
+      }
+
+      const payload: unknown = await res.json().catch(() => null);
+      if (!res.ok || !isRecord(payload) || payload.ok !== true || typeof payload.text !== 'string') {
+        const serverErr =
+          isRecord(payload) && typeof payload.error === 'string' && payload.error.trim()
+            ? payload.error.trim()
+            : `Vision API error (HTTP ${res.status})`;
+        return { ...fallback, errorMessage: serverErr };
+      }
+      text = payload.text;
     }
 
-    const payload: unknown = await res.json().catch(() => null);
-    if (!res.ok || !isRecord(payload) || payload.ok !== true || typeof payload.text !== 'string') {
-      const serverErr =
-        isRecord(payload) && typeof payload.error === 'string' && payload.error.trim()
-          ? payload.error.trim()
-          : `Vision API error (HTTP ${res.status})`;
-      return { ...fallback, errorMessage: serverErr };
-    }
-
-    const parsed: unknown = JSON.parse(payload.text);
-    if (!isRecord(parsed)) {
-      return { ...fallback, errorMessage: 'Vision API returned non-JSON response.' };
+    const parsed: unknown = JSON.parse(text);
+    if (!isRecord(parsed) || typeof parsed.promptDescription !== 'string' || !parsed.promptDescription.trim()) {
+      return { ...fallback, errorMessage: 'Missing promptDescription' };
     }
 
     const rawType = typeof parsed.suggestedType === 'string' ? (parsed.suggestedType as VaultItemType) : fallback.suggestedType;
@@ -147,10 +158,7 @@ export async function analyzeVaultImageWithVision(
             ? rawTag
             : 'front'
           : undefined,
-      promptDescription:
-        typeof parsed.promptDescription === 'string' && parsed.promptDescription.trim()
-          ? parsed.promptDescription.trim()
-          : fallback.promptDescription,
+      promptDescription: parsed.promptDescription.trim(),
       notes: typeof parsed.notes === 'string' ? parsed.notes.trim() : undefined,
       usedFallback: false,
     };

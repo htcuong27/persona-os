@@ -1,3 +1,4 @@
+import { isLocalWorkspace } from '../../utils/copilot/localDraft';
 import { useCallback, useMemo, useRef, useState, type DragEvent } from 'react';
 import {
   BookOpen,
@@ -326,7 +327,7 @@ export function MediaVaultView() {
                   leftIcon={<Plus className="h-3.5 w-3.5" />}
                   className="bg-zinc-900"
                 >
-                  {t.vault.manualAddButton}
+                  {isLocalWorkspace() ? t.v3.copilot.addAsset : t.vault.manualAddButton}
                 </Button>
               </div>
             </div>
@@ -400,7 +401,7 @@ export function MediaVaultView() {
                         leftIcon={<Plus className="h-3.5 w-3.5" />}
                         className="bg-zinc-900"
                       >
-                        {t.vault.manualAddButton}
+                        {isLocalWorkspace() ? t.v3.copilot.addAsset : t.vault.manualAddButton}
                       </Button>
                     </div>
                   }

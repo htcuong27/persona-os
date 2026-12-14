@@ -11,6 +11,7 @@ export function AutomationHubView() {
   const automationConfig = usePersonaStore((s) => s.automationConfig);
   const automationJobs = usePersonaStore((s) => s.automationJobs);
   const approvalGates = usePersonaStore((s) => s.approvalGates);
+  const progress = usePersonaStore((s) => s.automationProgress);
   const isAutomationRunning = usePersonaStore((s) => s.isAutomationRunning);
   const updateAutomationConfig = usePersonaStore((s) => s.updateAutomationConfig);
   const toggleAutonomyPause = usePersonaStore((s) => s.toggleAutonomyPause);
@@ -78,6 +79,9 @@ export function AutomationHubView() {
         </div>
       </div>
 
+      {isAutomationRunning && progress && (
+        <p role="status" className="px-4 py-2 text-xs text-cyan-300">{progress}</p>
+      )}
       {/* Status Strip & Sub-tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/60 bg-zinc-900/25 px-3 py-2.5 md:px-6">
         <SegmentedControl

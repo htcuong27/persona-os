@@ -15,6 +15,7 @@ export interface CopilotContextInput {
   continuityEntries: ContinuityEntry[];
   activities: Activity[];
   selectedDate: string;
+  ideasOnly?: boolean;
   language: Language;
 }
 

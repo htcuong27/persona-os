@@ -266,7 +266,6 @@ export const createMemorySlice: SliceCreator<MemorySlice> = (set, get) => ({
         );
         if (alreadyExists) continue;
 
-        const shotId = createId('shot');
         created.push({
           id: createId('act'),
           personaId: activePersonaId,
@@ -280,26 +279,7 @@ export const createMemorySlice: SliceCreator<MemorySlice> = (set, get) => ({
           aspectRatio: tpl.aspectRatio,
           attachedVaultItemIds: [...tpl.attachedVaultItemIds],
           continuityNote: '',
-          shots: [
-            {
-              id: shotId,
-              order: 0,
-              role: 'hook',
-              title: t.studio.defaultHookShotTitle,
-              durationSec: 4,
-              characterSheetIds: [],
-              vaultItemIds: [],
-              cameraAngle: 'eye-level',
-              cameraMotion: 'handheld',
-              lighting: 'natural-daylight',
-              action: '',
-              audioDialogue: '',
-              promptOverrides: {},
-              takes: [],
-              createdAt: now,
-              updatedAt: now,
-            },
-          ],
+          shots: [],
           publishing: createEmptyPublishingMap(),
           createdAt: now,
           updatedAt: now,

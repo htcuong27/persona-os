@@ -13,8 +13,6 @@ export interface PlannerTranslations {
     prevDay: string;
     nextDay: string;
     addActivity: string;
-    emptyDayTitle: string;
-    emptyDayDescription: string;
     continuityRecallHeading: string;
     continuityRecallEmpty: string;
     fromDateLabel: (date: string, title: string) => string;
@@ -58,13 +56,9 @@ export interface PlannerTranslations {
     routinePaused: string;
     deleteRoutineTitle: string;
     deleteRoutineDescription: (title: string) => string;
-    qwenScript: string;
-    qwenFailed: string;
     quickAddPlaceholder: string;
     saveOpen: string;
-    saveOnly: string;
     ideaLabel: string;
-    ideas: string[];
     quickAddButton: string;
     kanbanQuickAddPlaceholder: string;
   };

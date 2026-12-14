@@ -12,8 +12,8 @@ import {
 } from '../../utils/automation/defaults';
 import { META_AUTOMATION_SECRETS } from '../helpers';
 import type { AutomationSlice, SliceCreator } from '../types';
+import { pollLocalFolderWatcher } from './automation/folderWatcher';
 import {
-  pollLocalFolderWatcher,
   runAutoPlanHorizon,
   runAutopilotCycle,
 } from './automation/autopilotRunner';

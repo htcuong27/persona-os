@@ -1,3 +1,4 @@
+import { testCopilotModel } from '../src/utils/copilot/providers';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fetchWith429Retry, parseRetryAfterMs } from '../src/utils/copilot/retry';
@@ -167,7 +168,7 @@ test('fetchWith429Retry: parses Groq retry hints, retries transient 429s, and fa
   assert.deepEqual(fastFailSlept, []);
   assert.match(await longWaitRes.text(), /10m/);
 
-  // Persistent 429 without hint caps at maxRetries with linear backoff
+  // Persistent 429 without hint caps at maxRetries with exponential backoff
   const cappedSlept: number[] = [];
   let cappedCalls = 0;
   const cappedRes = await fetchWith429Retry(
@@ -187,4 +188,32 @@ test('fetchWith429Retry: parses Groq retry hints, retries transient 429s, and fa
   assert.equal(cappedRes.status, 429);
   assert.equal(cappedCalls, 3);
   assert.deepEqual(cappedSlept, [1_000, 2_000]);
+});
+
+test('503 retries use bounded exponential delays and stop on success', async () => {
+  let calls = 0;
+  const delays: number[] = [];
+  const res = await fetchWith429Retry(async () => new Response('', { status: ++calls === 4 ? 200 : 503 }), {
+    maxRetries: 3, sleep: async (ms) => { delays.push(ms); },
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(delays, [1000, 2000, 4000]);
+});
+
+test('model probe validates the actual answer and skips offline templates', async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  try {
+    globalThis.fetch = async () => {
+      const text = JSON.stringify({ sum: ++calls === 1 ? 41 : 42 });
+      return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
+    };
+    const settings = normalizeCopilotSettings({ provider: 'gemini', model: 'test', apiKey: 'fake' });
+    assert.equal(await testCopilotModel(settings), false);
+    assert.equal(await testCopilotModel(settings), true);
+    assert.equal(await testCopilotModel(switchCopilotProvider(settings, 'offline-heuristic')), false);
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
 });

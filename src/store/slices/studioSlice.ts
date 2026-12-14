@@ -1,3 +1,4 @@
+import { emptyStoryboard } from '../../utils/copilot/episodeContext';
 import { db } from '../../db/database';
 import { deleteMediaIfUnreferenced } from '../../db/mediaService';
 import { getTranslations } from '../../i18n/translations';
@@ -59,6 +60,18 @@ export const createStudioSlice: SliceCreator<StudioSlice> = (set, get) => ({
 
   setActiveCompilerMode: (mode) => {
     set({ activeCompilerMode: mode });
+  },
+
+  applyEmptyStoryboard: async (activity, shots) => {
+    const current = get().activities.find(a => a.id === activity.id);
+    if (current !== activity || activity.personaId !== get().activePersonaId || !emptyStoryboard(activity)) {
+      throw new Error(getTranslations(get().language).automation.activityChanged);
+    }
+    await persistActivityUpdate({
+      ...activity, shots, updatedAt: Date.now(),
+      productionStatus: activity.productionStatus === 'idea' ? 'storyboarding' : activity.productionStatus,
+    }, set);
+    if (get().activeActivityId === activity.id) set({ selectedShotId: shots[0]?.id ?? null });
   },
 
   addShot: async (activityId, role = 'body') => {

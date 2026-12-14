@@ -1,3 +1,4 @@
+import { draftFields } from '../src/utils/copilot/localDraft';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateLocalQwen, localQwenStatus } from '../scripts/localQwen';
@@ -55,5 +56,50 @@ test('Qwen3.5 4B uses a 16 GiB machine without sending cloud credentials', async
     assert.equal(await localQwenStatus(16 * 1024 ** 3, 'other'), 'missing');
   } finally {
     globalThis.fetch = original;
+  }
+});
+
+test('local Vision supplies image bytes and distinguishes malformed, truncated and timed out responses', async () => {
+  const original = globalThis.fetch;
+  const model = 'qwen3.5:4b';
+  const generate = () => generateLocalQwen('describe', 16 * 1024 ** 3, model, 'YWJj');
+  let calls = 0;
+  try {
+    globalThis.fetch = async (url, init) => {
+      if (String(url).endsWith('/tags')) return Response.json({ models: [{ name: model, size: 4e9 }] });
+      assert.deepEqual(JSON.parse(String(init?.body)).messages[0].images, ['YWJj']);
+      calls++;
+      if (calls === 1) return Response.json({ done: true, message: { content: '{' } });
+      if (calls === 2) return Response.json({ done: true, done_reason: 'length' });
+      throw new DOMException('deadline', 'TimeoutError');
+    };
+    assert.deepEqual(await generate(), { error: 'invalid' });
+    assert.deepEqual(await generate(), { error: 'length' });
+    assert.deepEqual(await generate(), { error: 'timeout' });
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('workspace drafts only use local Qwen and cannot modify publishing status', async () => {
+  const original = globalThis.fetch;
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { location: { hostname: 'localhost' } } });
+  try {
+    let caption = '  Nội dung  ';
+    globalThis.fetch = async (url, init) => {
+      assert.equal(url, '/api/local-qwen35');
+      assert.equal(init?.credentials, 'omit');
+      assert.deepEqual(Object.keys(JSON.parse(String(init?.body))), ['prompt']);
+      return Response.json({ text: JSON.stringify({ caption, status: 'published', delivery: 'accepted' }) });
+    };
+    assert.deepEqual(await draftFields('Demo', ['caption']), { caption: 'Nội dung' });
+    caption = ' ';
+    await assert.rejects(draftFields('Demo', ['caption']), /invalid/);
+    await assert.rejects(draftFields('Demo', ['hook']), /invalid/);
+  } finally {
+    globalThis.fetch = original;
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
   }
 });

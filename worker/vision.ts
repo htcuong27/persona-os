@@ -1,5 +1,6 @@
 import { requireSession } from './auth';
 import {
+  fetchWith429Retry,
   fetchWithTimeout,
   readBoundedText,
   readUpstreamErrorSnippet,
@@ -167,7 +168,7 @@ export async function handleVision(request: Request, env: Env): Promise<Response
     !clientModel || clientModel === 'gemini-2.5-flash' ? 'gemini-3.5-flash-lite' : clientModel;
   const upstreamUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent`;
 
-  const upstream = await fetchWithTimeout(
+  const upstream = await fetchWith429Retry(() => fetchWithTimeout(
     upstreamUrl,
     {
       method: 'POST',
@@ -192,7 +193,7 @@ export async function handleVision(request: Request, env: Env): Promise<Response
       }),
     },
     25_000,
-  );
+  ));
 
   if (!upstream.ok) {
     const detail = await readUpstreamErrorSnippet(upstream);

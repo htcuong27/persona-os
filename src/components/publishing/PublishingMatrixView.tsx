@@ -1,3 +1,4 @@
+import { isLocalWorkspace } from '../../utils/copilot/localDraft';
 import { useActivityFocus } from '../../hooks/useActivityFocus';
 import { channelIssue, localSchedule } from '../../utils/publishing';
 import { useMemo, useState } from 'react';
@@ -208,7 +209,7 @@ export function PublishingMatrixView() {
                                 )}
                               </div>
                               <div className="flex shrink-0 items-center gap-1">
-                                <IconButton
+                                {!isLocalWorkspace() && <IconButton
                                   aria-label={t.publishing.rowAiAdaptTooltip}
                                   title={t.publishing.rowAiAdaptTooltip}
                                   size="xs"
@@ -224,7 +225,7 @@ export function PublishingMatrixView() {
                                     }
                                   }}
                                   icon={<Sparkles className="h-3.5 w-3.5" />}
-                                />
+                                />}
                                 <IconButton
                                   aria-label={t.planner.openStudio}
                                   title={t.planner.openStudio}
@@ -285,6 +286,11 @@ export function PublishingMatrixView() {
                                       </div>
                                     </div>
 
+                                    {isLocalWorkspace() && entry.status === 'pending' && !entry.delivery && (
+                                      <span className="mt-1 flex items-center gap-1 text-[11px] text-cyan-300">
+                                        <Sparkles className="size-3" />{t.v3.copilot.post}
+                                      </span>
+                                    )}
                                     {hasMetrics && perf && (
                                       <span className="mt-0.5 max-w-full break-words font-mono-code text-[10px] opacity-90">
                                         {perf.views ? `${formatCompactNumber(perf.views)} ${t.publishing.perfViews}` : ''}

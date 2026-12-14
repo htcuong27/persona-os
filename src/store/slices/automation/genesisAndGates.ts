@@ -1,3 +1,4 @@
+import { copilotErrorMessage } from '../../../utils/copilot/errorMessage';
 import { DEFAULT_IMAGE_COMPILER, DEFAULT_VIDEO_COMPILER } from '../../../constants/persona';
 import { db } from '../../../db/database';
 import { getTranslations } from '../../../i18n/translations';
@@ -197,6 +198,7 @@ export async function runAutoDescribeVaultImage(
     hintType,
   );
   if (result.errorMessage) {
+    result.errorMessage = copilotErrorMessage(result.errorMessage, getTranslations(get().language).v3.copilot);
     if (persona) {
       await appendLog(
         persona.id,

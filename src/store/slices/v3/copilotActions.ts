@@ -1,3 +1,4 @@
+import { convertCopilotShotsToActivityShots } from '../../../utils/automation/autopilotPlanner';
 import {
   DEFAULT_COPILOT_SETTINGS,
   SOCIAL_PLATFORMS,
@@ -5,7 +6,7 @@ import {
 } from '../../../constants/persona';
 import { db } from '../../../db/database';
 import { getTranslations } from '../../../i18n/translations';
-import type { Activity, ActivityShot, CopilotRunRecord } from '../../../types/models';
+import type { Activity, CopilotRunRecord } from '../../../types/models';
 import { mergeCopilotSettingsPatch } from '../../../utils/copilot/settings';
 import { createId } from '../../../utils/id';
 import { META_COPILOT_SETTINGS, sortActivitiesChronologically } from '../../helpers';
@@ -101,46 +102,7 @@ export const createCopilotSlicePart: SliceCreator<CopilotSlicePart> = (set, get)
     if (!personaId) return null;
 
     const now = Date.now();
-    const shots: ActivityShot[] =
-      suggestion.shots.length > 0
-        ? suggestion.shots.map((s, index) => ({
-            id: createId('shot'),
-            order: index,
-            role: s.role,
-            title: s.title,
-            durationSec: s.durationSec,
-            characterSheetIds: [],
-            vaultItemIds: [],
-            cameraAngle: s.cameraAngle,
-            cameraMotion: s.cameraMotion,
-            lighting: s.lighting,
-            action: s.action,
-            audioDialogue: s.audioDialogue,
-            promptOverrides: {},
-            takes: [],
-            createdAt: now,
-            updatedAt: now,
-          }))
-        : [
-            {
-              id: createId('shot'),
-              order: 0,
-              role: 'hook',
-              title: getTranslations(get().language).studio.defaultHookShotTitle,
-              durationSec: 4,
-              characterSheetIds: [],
-              vaultItemIds: [],
-              cameraAngle: 'eye-level',
-              cameraMotion: 'handheld',
-              lighting: 'natural-daylight',
-              action: '',
-              audioDialogue: '',
-              promptOverrides: {},
-              takes: [],
-              createdAt: now,
-              updatedAt: now,
-            },
-          ];
+    const shots = convertCopilotShotsToActivityShots(suggestion.shots);
 
     const publishing = createEmptyPublishingMap();
     for (const platform of SOCIAL_PLATFORMS) {
@@ -161,7 +123,7 @@ export const createCopilotSlicePart: SliceCreator<CopilotSlicePart> = (set, get)
       summary: suggestion.summary || undefined,
       storyArcId: suggestion.storyArcId || undefined,
       workflowStage: 'script',
-      productionStatus: 'storyboarding',
+      productionStatus: shots.length ? 'storyboarding' : 'idea',
       aspectRatio: '9:16',
       attachedVaultItemIds: suggestion.attachedVaultItemIds,
       continuityNote: suggestion.continuityNote,

@@ -1,7 +1,10 @@
+import { QwenDraft } from '../copilot/QwenDraft';
+import { describeNamedAsset, isLocalWorkspace, localDraftSettings } from '../../utils/copilot/localDraft';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { Sparkles } from 'lucide-react';
 import { CHARACTER_SHEET_TAGS, VAULT_ITEM_TYPES } from '../../constants/persona';
-import { saveMediaFile } from '../../db/mediaService';
+import { analyzeVaultImageWithVision } from '../../utils/automation/visionService';
+import { getMediaRecord, saveMediaFile } from '../../db/mediaService';
 import { useTranslation } from '../../hooks/useTranslation';
 import { usePersonaStore } from '../../store/usePersonaStore';
 import type { CharacterSheetTag, VaultItem, VaultItemType } from '../../types/models';
@@ -25,6 +28,7 @@ export function VaultItemModal({
 }: VaultItemModalProps) {
   const addVaultItem = usePersonaStore((s) => s.addVaultItem);
   const updateVaultItem = usePersonaStore((s) => s.updateVaultItem);
+  const remoteVision = usePersonaStore(s => !s.copilotSettings.provider.endsWith('-local') && s.copilotSettings.provider !== 'offline-heuristic');
   const autoDescribeVaultImage = usePersonaStore((s) => s.autoDescribeVaultImage);
   const { t } = useTranslation();
   const formId = useId();
@@ -182,7 +186,7 @@ export function VaultItemModal({
           onSelectFile={(file) => {
             setPendingFile(file);
             setRemovedExisting(false);
-            if (!promptDescription.trim() && !isAnalyzingVision) {
+            if (!isLocalWorkspace() && !promptDescription.trim() && !isAnalyzingVision) {
               void runVisionOnFile(file, type);
             }
           }}
@@ -192,7 +196,29 @@ export function VaultItemModal({
           }}
         />
 
-        {pendingFile && (
+        <QwenDraft key={editingItem?.id ?? 'new'} label={t.v3.copilot.description} disabled={isSaving}
+          generate={async (persona) => {
+            let image = pendingFile;
+            if (!image && !removedExisting && editingItem?.referenceImageId) {
+              const media = await getMediaRecord(editingItem.referenceImageId);
+              if (!media || media.personaId !== personaId) throw new Error(t.v3.copilot.missingImage);
+              image = new File([media.blob], media.fileName, { type: media.mimeType });
+            }
+            if (!image && !name.trim()) throw new Error(t.v3.copilot.needName);
+            const vision = image ? await analyzeVaultImageWithVision(image, persona, localDraftSettings, type) : null;
+            if (vision?.usedFallback) throw new Error(vision.errorMessage || t.v3.copilot.failed);
+            const result = vision ?? {
+              name, promptDescription: await describeNamedAsset(name, type, persona.niche, promptDescription),
+            };
+            return {
+              text: (name.trim() || result.name) + '\n\n' + result.promptDescription,
+              apply: () => {
+                if (!name.trim()) setName(result.name);
+                setPromptDescription(result.promptDescription);
+              },
+            };
+          }} />
+        {(!isLocalWorkspace() || remoteVision) && pendingFile && (
           <div className="flex items-center justify-end">
             <Button
               variant="accent-subtle"

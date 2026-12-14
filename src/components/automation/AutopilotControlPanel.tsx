@@ -112,158 +112,160 @@ export function AutopilotControlPanel({ config, onUpdate }: AutopilotControlPane
 
       </section>
 
-      {/* Pipeline Switches & Approval Gates */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <section className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
-          <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200 uppercase">
-            <Sliders className="h-4 w-4 text-cyan-400" />
-            {t.automation.control.togglesHeading}
-          </h2>
-          <div className="space-y-2">
-            {switches.map(({ key, label }) => {
-              const checked = Boolean(config[key]);
-              return (
+      <details className="space-y-4">
+        <summary className="cursor-pointer text-sm font-medium text-cyan-300">{t.v3.copilot.options}</summary>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <section className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
+            <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200 uppercase">
+              <Sliders className="h-4 w-4 text-cyan-400" />
+              {t.automation.control.togglesHeading}
+            </h2>
+            <div className="space-y-2">
+              {switches.map(({ key, label }) => {
+                const checked = Boolean(config[key]);
+                return (
+                  <label
+                    key={key}
+                    className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-300 hover:border-zinc-700"
+                  >
+                    <span>{label}</span>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) => onUpdate({ [key]: e.target.checked })}
+                      className="h-4 w-4 accent-cyan-500"
+                    />
+                  </label>
+                );
+              })}
+            </div>
+          </section>
+
+          <div className="space-y-5">
+            {config.autonomyMode === 'semi-auto' && (
+              <section className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
+                <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200 uppercase">
+                  <ShieldCheck className="h-4 w-4 text-amber-400" />
+                  {t.automation.control.approvalGatesHeading}
+                </h2>
+                <div className="space-y-2">
+                  {GATES.map((gate) => {
+                    const checked = config.approvalGates.includes(gate);
+                    return (
+                      <label
+                        key={gate}
+                        className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-950/60 px-3 py-2.5 text-xs text-zinc-300 hover:border-zinc-700"
+                      >
+                        <span>{t.automation.gates[gate]}</span>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleGate(gate)}
+                          className="h-4 w-4 accent-amber-500"
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            <section className="space-y-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
+              <h2 className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                <TrendingUp className="h-4 w-4" />
+                {t.automation.control.feedbackLoopHeading}
+              </h2>
+              <p className="text-xs leading-relaxed text-zinc-300">
+                {feedback.totalTrackedPosts > 0
+                  ? feedback.promptDirective
+                  : t.automation.control.feedbackNoData}
+              </p>
+            </section>
+          </div>
+        </div>
+        <section className="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-200">{t.automation.control.advanced}</h2>
+          <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+            <FormField label={t.automation.control.lookaheadLabel} compact>
+              <Input
+                type="number"
+                size="sm"
+                min={1}
+                max={14}
+                value={config.lookaheadDays}
+                onChange={(e) =>
+                  onUpdate({ lookaheadDays: Math.max(1, Math.min(14, Number(e.target.value) || 7)) })
+                }
+              />
+            </FormField>
+
+            <FormField label={t.automation.control.dailyQuotaLabel} compact>
+              <Input
+                type="number"
+                size="sm"
+                min={1}
+                max={500}
+                value={config.maxDailyGenerations}
+                onChange={(e) =>
+                  onUpdate({
+                    maxDailyGenerations: Math.max(1, Math.min(500, Number(e.target.value) || 20)),
+                  })
+                }
+              />
+            </FormField>
+
+            <FormField label={t.automation.control.imageProviderLabel} compact>
+              <Select
+                size="sm"
+                value={config.imageRenderProvider}
+                onChange={(imageRenderProvider) => onUpdate({ imageRenderProvider })}
+                options={providerOptions}
+                aria-label={t.automation.control.imageProviderLabel}
+              />
+            </FormField>
+
+            <FormField label={t.automation.control.videoProviderLabel} compact>
+              <Select
+                size="sm"
+                value={config.videoRenderProvider}
+                onChange={(videoRenderProvider) => onUpdate({ videoRenderProvider })}
+                options={providerOptions}
+                aria-label={t.automation.control.videoProviderLabel}
+              />
+            </FormField>
+          </div>
+          <section className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
+            <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
+              {t.automation.control.publishTimesHeading}
+            </h2>
+            <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+              {SOCIAL_PLATFORMS.map((platform) => (
                 <label
-                  key={key}
-                  className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-300 hover:border-zinc-700"
+                  key={platform}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-zinc-800/70 bg-zinc-950/60 px-3 py-2 text-xs"
                 >
-                  <span>{label}</span>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={(e) => onUpdate({ [key]: e.target.checked })}
-                    className="h-4 w-4 accent-cyan-500"
+                  <span className="text-zinc-300">{t.publishing.platforms[platform]}</span>
+                  <Input
+                    type="time"
+                    size="xs"
+                    mono
+                    value={config.preferredPublishTimes[platform]}
+                    onChange={(e) =>
+                      onUpdate({
+                        preferredPublishTimes: {
+                          ...config.preferredPublishTimes,
+                          [platform]: e.target.value,
+                        },
+                      })
+                    }
+                    className="min-w-0 max-w-32 border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px]"
                   />
                 </label>
-              );
-            })}
-          </div>
-        </section>
-
-        <div className="space-y-5">
-          {config.autonomyMode === 'semi-auto' && (
-            <section className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
-              <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-zinc-200 uppercase">
-                <ShieldCheck className="h-4 w-4 text-amber-400" />
-                {t.automation.control.approvalGatesHeading}
-              </h2>
-              <div className="space-y-2">
-                {GATES.map((gate) => {
-                  const checked = config.approvalGates.includes(gate);
-                  return (
-                    <label
-                      key={gate}
-                      className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-zinc-800/70 bg-zinc-950/60 px-3 py-2.5 text-xs text-zinc-300 hover:border-zinc-700"
-                    >
-                      <span>{t.automation.gates[gate]}</span>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleGate(gate)}
-                        className="h-4 w-4 accent-amber-500"
-                      />
-                    </label>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          <section className="space-y-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
-            <h2 className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
-              <TrendingUp className="h-4 w-4" />
-              {t.automation.control.feedbackLoopHeading}
-            </h2>
-            <p className="text-xs leading-relaxed text-zinc-300">
-              {feedback.totalTrackedPosts > 0
-                ? feedback.promptDirective
-                : t.automation.control.feedbackNoData}
-            </p>
+              ))}
+            </div>
           </section>
-        </div>
-      </div>
-      <section className="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-200">{t.automation.control.advanced}</h2>
-        <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-2 lg:grid-cols-4">
-          <FormField label={t.automation.control.lookaheadLabel} compact>
-            <Input
-              type="number"
-              size="sm"
-              min={1}
-              max={14}
-              value={config.lookaheadDays}
-              onChange={(e) =>
-                onUpdate({ lookaheadDays: Math.max(1, Math.min(14, Number(e.target.value) || 7)) })
-              }
-            />
-          </FormField>
-
-          <FormField label={t.automation.control.dailyQuotaLabel} compact>
-            <Input
-              type="number"
-              size="sm"
-              min={1}
-              max={500}
-              value={config.maxDailyGenerations}
-              onChange={(e) =>
-                onUpdate({
-                  maxDailyGenerations: Math.max(1, Math.min(500, Number(e.target.value) || 20)),
-                })
-              }
-            />
-          </FormField>
-
-          <FormField label={t.automation.control.imageProviderLabel} compact>
-            <Select
-              size="sm"
-              value={config.imageRenderProvider}
-              onChange={(imageRenderProvider) => onUpdate({ imageRenderProvider })}
-              options={providerOptions}
-              aria-label={t.automation.control.imageProviderLabel}
-            />
-          </FormField>
-
-          <FormField label={t.automation.control.videoProviderLabel} compact>
-            <Select
-              size="sm"
-              value={config.videoRenderProvider}
-              onChange={(videoRenderProvider) => onUpdate({ videoRenderProvider })}
-              options={providerOptions}
-              aria-label={t.automation.control.videoProviderLabel}
-            />
-          </FormField>
-        </div>
-        <section className="space-y-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
-          <h2 className="text-xs font-semibold tracking-wide text-zinc-200 uppercase">
-            {t.automation.control.publishTimesHeading}
-          </h2>
-          <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-            {SOCIAL_PLATFORMS.map((platform) => (
-              <label
-                key={platform}
-                className="flex items-center justify-between gap-2 rounded-lg border border-zinc-800/70 bg-zinc-950/60 px-3 py-2 text-xs"
-              >
-                <span className="text-zinc-300">{t.publishing.platforms[platform]}</span>
-                <Input
-                  type="time"
-                  size="xs"
-                  mono
-                  value={config.preferredPublishTimes[platform]}
-                  onChange={(e) =>
-                    onUpdate({
-                      preferredPublishTimes: {
-                        ...config.preferredPublishTimes,
-                        [platform]: e.target.value,
-                      },
-                    })
-                  }
-                  className="min-w-0 max-w-32 border-zinc-700 bg-zinc-900 px-2 py-0.5 text-[11px]"
-                />
-              </label>
-            ))}
-          </div>
         </section>
-      </section>
+      </details>
     </div>
   );
 }

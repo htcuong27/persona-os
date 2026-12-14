@@ -1,3 +1,7 @@
+import { persona, vaultItems } from './fixtures';
+import { autoScriptActivityShots, planRollingHorizon } from '../src/utils/automation/autopilotPlanner';
+import { computePerformanceFeedback } from '../src/utils/automation/feedbackAnalyzer';
+import { generateAdaptedChannelPacks } from '../src/utils/automation/channelAdapterService';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ApprovalGateItem, CopilotSettings } from '../src/types/models';
@@ -238,4 +242,39 @@ test('Manual storyboard waits for media without an approval gate or simulated re
   assert.deepEqual(decision.jobsToEnqueue, []);
   assert.equal(decision.gateToCreate, undefined);
   assert.notEqual(decision.nextProductionStatus, 'generating');
+});
+
+test('incomplete AI drafts re-enter auto-script and partial channel packs identify templates', async () => {
+  const original = globalThis.fetch;
+  const activity = makeActivity();
+  const input = {
+    persona, vaultItems, activity, activities: [], storyArcs: [], continuityEntries: [],
+    feedback: computePerformanceFeedback([], [], vaultItems),
+    copilotSettings: { provider: 'gemini' as const, model: 'test', apiKey: 'fake' },
+  };
+  const shots = ['hook', 'body', 'twist', 'cta'].map((role) => ({ role, action: role }));
+  let calls = 0;
+  try {
+    globalThis.fetch = async () => {
+      calls++;
+      const text = JSON.stringify(calls === 4
+        ? { tiktok: { hook: 'a', caption: 'b', hashtags: '#c' }, instagram: { hook: 'x' } }
+        : { suggestions: [{ title: 'Demo', shots: shots.slice(0, calls < 3 ? 3 : 4) }] });
+      return Response.json({ candidates: [{ content: { parts: [{ text }] } }] });
+    };
+    const plan = await planRollingHorizon({
+      ...input, lookaheadDays: 1, autoApplyRoutines: false, existingActivities: [], routineTemplates: [],
+    });
+    assert.deepEqual(plan.aiActivitiesToCreate[0].shots, []);
+    const scripted = await autoScriptActivityShots(input);
+    assert.deepEqual(scripted.shots.map(s => s.role), shots.map(s => s.role));
+    const result = await generateAdaptedChannelPacks({
+      ...input, preferredTimes: { facebook: '09:00', tiktok: '09:00', instagram: '09:00', youtube: '09:00' },
+    });
+    assert.equal(result.usedFallback, true);
+    assert.equal(result.packs.tiktok.caption, 'b');
+    assert.deepEqual(result.fallbackPlatforms.sort(), ['facebook', 'instagram', 'youtube']);
+  } finally {
+    globalThis.fetch = original;
+  }
 });

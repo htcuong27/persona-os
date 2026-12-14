@@ -1,3 +1,4 @@
+import { emptyStoryboard } from '../copilot/episodeContext';
 import { SOCIAL_PLATFORMS } from '../../constants/persona';
 import { getFinalShotTake } from '../../store/helpers';
 import type {
@@ -121,7 +122,7 @@ export function evaluateActivityPipeline(params: {
 
   // Rule 1: Empty activity -> auto-script 4 shots
   if (
-    activity.shots.length === 0 &&
+    emptyStoryboard(activity) &&
     config.autoScriptEmptyActivities &&
     isRuleEnabled(rules, 'activity_created_empty')
   ) {

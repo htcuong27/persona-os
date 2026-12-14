@@ -1,3 +1,4 @@
+import { fetchWith429Retry } from '../src/utils/copilot/retry';
 import { generateLocalQwen, localQwenStatus, smallQwen } from './localQwen';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -153,72 +154,6 @@ async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: numbe
   } finally {
     clearTimeout(timer);
   }
-}
-
-function parseRetryAfterMs(retryAfterHeader: string | null, errorBody: string): number | null {
-  if (retryAfterHeader) {
-    const trimmed = retryAfterHeader.trim();
-    const numericSeconds = Number(trimmed);
-    if (Number.isFinite(numericSeconds) && numericSeconds >= 0) {
-      return Math.ceil(numericSeconds * 1_000);
-    }
-    const dateMs = Date.parse(trimmed);
-    if (Number.isFinite(dateMs)) {
-      return Math.max(0, dateMs - Date.now());
-    }
-  }
-  if (errorBody) {
-    const minSecMatch = errorBody.match(/try again in\s+(\d+)\s*m\s*(\d+(?:\.\d+)?)\s*s/i);
-    if (minSecMatch) {
-      const minutes = Number(minSecMatch[1]);
-      const seconds = Number(minSecMatch[2]);
-      if (Number.isFinite(minutes) && Number.isFinite(seconds)) {
-        return Math.ceil((minutes * 60 + seconds) * 1_000);
-      }
-    }
-    const durationMatch = errorBody.match(
-      /(?:try again in|retry after)\s+(\d+(?:\.\d+)?)\s*(ms|s|m)\b/i,
-    );
-    if (durationMatch) {
-      const value = Number(durationMatch[1]);
-      const unit = durationMatch[2].toLowerCase();
-      if (Number.isFinite(value) && value >= 0) {
-        if (unit === 'ms') return Math.ceil(value);
-        if (unit === 's') return Math.ceil(value * 1_000);
-        if (unit === 'm') return Math.ceil(value * 60_000);
-      }
-    }
-  }
-  return null;
-}
-
-async function fetchWith429Retry(
-  doFetch: () => Promise<Response>,
-  maxRetries = 2,
-  maxDelayMs = 5_000,
-): Promise<Response> {
-  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-    const response = await doFetch();
-    if (response.status !== 429 || attempt >= maxRetries) {
-      return response;
-    }
-    const retryAfterHeader = response.headers.get('retry-after');
-    const bodyText = await response.text().catch(() => '');
-    const parsedMs = parseRetryAfterMs(retryAfterHeader, bodyText);
-    if (parsedMs !== null && parsedMs > maxDelayMs) {
-      return new Response(bodyText, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-      });
-    }
-    const delayMs =
-      parsedMs !== null
-        ? Math.min(parsedMs + 100, maxDelayMs)
-        : Math.min(1_000 * (attempt + 1), maxDelayMs);
-    await new Promise((resolve) => setTimeout(resolve, delayMs));
-  }
-  return doFetch();
 }
 
 async function handleLocalCopilot(body: Record<string, unknown>, env: LocalEnv, res: ServerResponse) {
@@ -435,7 +370,7 @@ async function handleLocalVision(body: Record<string, unknown>, env: LocalEnv, r
   if (!apiKey) return sendJson(res, 400, { ok: false, error: 'Missing Gemini API key for Vision.' });
   const targetModel =
     !clientModel || clientModel === 'gemini-2.5-flash' ? 'gemini-3.5-flash-lite' : clientModel;
-  const upstream = await fetchWithTimeout(
+  const upstream = await fetchWith429Retry(() => fetchWithTimeout(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent`,
     {
       method: 'POST',
@@ -451,7 +386,7 @@ async function handleLocalVision(body: Record<string, unknown>, env: LocalEnv, r
       }),
     },
     30_000,
-  );
+  ));
   if (!upstream.ok) {
     const detail = await readUpstreamErrorSnippet(upstream);
     return sendJson(res, 502, {
@@ -829,7 +764,7 @@ export function personaLocalApiPlugin(): Plugin {
             return sendJson(res, 405, { ok: false, error: 'Method not allowed.' });
           }
 
-          const maxBytes = url.pathname === '/api/vision' ? 6 * 1024 * 1024 : 2 * 1024 * 1024;
+          const maxBytes = ['/api/vision', '/api/local-qwen35'].includes(url.pathname) ? 6 * 1024 * 1024 : 2 * 1024 * 1024;
           const rawBody = await readBodyText(req, maxBytes);
           let parsed: unknown;
           try {
@@ -850,7 +785,12 @@ export function personaLocalApiPlugin(): Plugin {
             if (typeof parsed.prompt !== 'string' || !parsed.prompt.trim()) {
               return sendJson(res, 400, { error: 'invalid' });
             }
-            const result = await generateLocalQwen(parsed.prompt, undefined, url.pathname === '/api/local-qwen35' ? smallQwen : undefined);
+            const small = url.pathname === '/api/local-qwen35';
+            const image = parsed.image;
+            if (image !== undefined && (!small || typeof image !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(image))) {
+              return sendJson(res, 400, { error: 'invalid' });
+            }
+            const result = await generateLocalQwen(parsed.prompt, undefined, small ? smallQwen : undefined, image);
             return sendJson(res, result.text ? 200 : 503, result);
           }
           if (url.pathname === '/api/copilot') return await handleLocalCopilot(parsed, env, res);

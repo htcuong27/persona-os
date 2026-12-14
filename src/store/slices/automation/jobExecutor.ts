@@ -1,9 +1,11 @@
+import { emptyStoryboard } from '../../../utils/copilot/episodeContext';
+import { draftPosts, pendingChannels } from '../../../utils/copilot/channelDrafts';
+import { copilotErrorMessage } from '../../../utils/copilot/errorMessage';
 import { db } from '../../../db/database';
 import { deleteMediaIfUnreferenced } from '../../../db/mediaService';
 import type {
   Activity,
   AutomationJob,
-  SocialPlatform,
 } from '../../../types/models';
 import { autoScriptActivityShots } from '../../../utils/automation/autopilotPlanner';
 import { generateAdaptedChannelPacks } from '../../../utils/automation/channelAdapterService';
@@ -50,14 +52,13 @@ export async function executeSingleJob(
     return { ok: false, error: 'Persona or Automation config not active.' };
   }
 
-  await updateJobRecord(job.id, {
-    status: 'running',
-    startedAt: Date.now(),
-    attempts: job.attempts + 1,
-    errorMessage: undefined,
-  });
-
   try {
+    await updateJobRecord(job.id, {
+      status: 'running',
+      startedAt: Date.now(),
+      attempts: job.attempts + 1,
+      errorMessage: undefined,
+    });
     const feedback = resolvePerformanceFeedback(state, config.usePerformanceFeedback);
 
     if (job.kind === 'auto-script-shots' && job.activityId) {
@@ -66,6 +67,7 @@ export async function executeSingleJob(
       );
       if (!activity) throw new Error('Activity not found.');
 
+      if (!emptyStoryboard(activity)) throw new Error(getTranslations(get().language).automation.activityChanged);
       const scripted = await autoScriptActivityShots({
         activity,
         persona,
@@ -82,6 +84,9 @@ export async function executeSingleJob(
         throw new Error('Job aborted due to pause or persona switch.');
       }
 
+      if (get().authUser?.id !== state.authUser?.id || get().activities.find((a) => a.id === activity.id) !== activity) {
+        throw new Error(getTranslations(get().language).automation.activityChanged);
+      }
       const updatedActivity: Activity = {
         ...activity,
         shots: scripted.shots,
@@ -274,54 +279,44 @@ export async function executeSingleJob(
       if (!activity) throw new Error('Activity not found.');
 
       const storyArc = get().storyArcs.find((a) => a.id === activity.storyArcId);
-      const adapted = await generateAdaptedChannelPacks({
-        activity,
-        persona,
-        storyArc,
-        vaultItems: get().vaultItems,
-        preferredTimes: config.preferredPublishTimes,
-        feedback,
-        copilotSettings: get().copilotSettings,
-        language: get().language,
+      const platforms = pendingChannels(activity, get().automationJobs).filter(platform => {
+        const entry = activity.publishing[platform];
+        return !entry.caption || !entry.hook || !entry.hashtags;
       });
+      const local = get().copilotSettings.provider === 'qwen35-local';
+      const adapted = local || !platforms.length ? null : await generateAdaptedChannelPacks({
+        activity, persona, storyArc, vaultItems: get().vaultItems, preferredTimes: config.preferredPublishTimes,
+        feedback, copilotSettings: get().copilotSettings, language: get().language,
+      });
+      const drafts = local && platforms.length
+        ? await draftPosts(persona, activity, get(), platforms, get().language)
+        : [];
 
       if (signal.aborted || get().activePersonaId !== persona.id) {
         throw new Error('Job aborted due to pause or persona switch.');
       }
 
-      const platforms: SocialPlatform[] = ['tiktok', 'instagram', 'youtube', 'facebook'];
       for (const platform of platforms) {
         const current = get().activities.find((a) => a.id === activity.id)?.publishing[platform];
-        if (!current) continue;
-        const generated = adapted.packs[platform];
-        await get().updateChannelPublish(activity.id, platform, {
+        if (!current || current.status !== 'pending' || current.delivery ||
+            (current.hook && current.caption && current.hashtags)) continue;
+        const generated = adapted?.packs[platform] ?? drafts.find(d => d.platform === platform);
+        if (!generated) continue;
+        const saved = await get().updateChannelPublish(activity.id, platform, {
           hook: current.hook || generated.hook,
           caption: current.caption || generated.caption,
           hashtags: current.hashtags || generated.hashtags,
         });
+        if (!saved) throw new Error(getTranslations(get().language).automation.activityChanged);
       }
 
-      await updateJobRecord(job.id, {
-        status: 'succeeded',
-        completedAt: Date.now(),
-        resultSummary: adapted.usedFallback
-          ? '4 channel packs adapted (local)'
-          : '4 channel packs adapted (AI)',
-      });
-      await appendLog(
-        persona.id,
-        job.kind,
-        'success',
-        job.title,
-        `Generated 4 platform-native Content Packs for "${activity.title}".`,
-        job.id,
-      );
-      return {
-        ok: true,
-        summary: adapted.usedFallback
-          ? '4 channel packs adapted (local)'
-          : '4 channel packs adapted (AI)',
-      };
+      const labels = getTranslations(get().language).automation;
+      const summary = adapted?.usedFallback
+        ? labels.templatePacks(adapted.fallbackPlatforms.join(', '))
+        : labels.aiPacks;
+      await updateJobRecord(job.id, { status: 'succeeded', completedAt: Date.now(), resultSummary: summary });
+      await appendLog(persona.id, job.kind, adapted?.usedFallback ? 'warning' : 'success', job.title, summary, job.id);
+      return { ok: true, summary };
     }
 
     if (job.kind === 'dispatch-publish-webhook' && job.activityId && job.platform) {
@@ -360,7 +355,9 @@ export async function executeSingleJob(
     if (latest?.status === 'cancelled') {
       return { ok: false, error: 'Cancelled' };
     }
-    const message = err instanceof Error ? err.message : 'Automation job failed.';
+    const message = err instanceof Error
+      ? copilotErrorMessage(err.message, getTranslations(get().language).v3.copilot)
+      : getTranslations(get().language).automation.cycleFailed;
     await updateJobRecord(job.id, {
       status: signal.aborted ? 'cancelled' : 'failed',
       errorMessage: signal.aborted ? undefined : message,

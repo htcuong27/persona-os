@@ -1,5 +1,5 @@
+import { copilotErrorMessage } from '../../../utils/copilot/errorMessage';
 import { db } from '../../../db/database';
-import { deleteMediaIfUnreferenced } from '../../../db/mediaService';
 import { getTranslations } from '../../../i18n/translations';
 import type {
   Activity,
@@ -10,7 +10,6 @@ import type {
 } from '../../../types/models';
 import { recordCycle } from '../../../utils/automation/schedule';
 import { planRollingHorizon } from '../../../utils/automation/autopilotPlanner';
-import { pollLocalFolderForNewTakes } from '../../../utils/automation/folderWatcherService';
 import { evaluateActivityPipeline } from '../../../utils/automation/pipelineRuleEngine';
 import { createId } from '../../../utils/id';
 import { getFinalShotTake, sortActivitiesChronologically } from '../../helpers';
@@ -22,7 +21,6 @@ import {
   resolvePerformanceFeedback,
   type AutomationHelpers,
 } from './runtime';
-let isPollingFolder = false;
 let isPlanningHorizon = false;
 export async function runAutoPlanHorizon(
   ctx: AutomationHelpers,
@@ -52,7 +50,7 @@ export async function runAutoPlanHorizon(
       language: state.language,
     });
 
-    if (get().activePersonaId !== persona.id) return 0;
+    if (get().activePersonaId !== persona.id || get().authUser?.id !== state.authUser?.id) return 0;
 
     let createdCount = 0;
     const now = Date.now();
@@ -139,68 +137,15 @@ export async function runAutoPlanHorizon(
     }
 
     return createdCount;
-  } finally {
-    isPlanningHorizon = false;
-  }
-}
-
-export async function pollLocalFolderWatcher(
-  ctx: AutomationHelpers,
-  options?: { interactive?: boolean },
-): Promise<number> {
-  const { get, appendLog } = ctx;
-  if (isPollingFolder) return 0;
-  const state = get();
-  const persona = state.personas.find((p) => p.id === state.activePersonaId);
-  const config = state.automationConfig;
-  if (!persona || !config || !config.autoWatchLocalFolder) return 0;
-
-  isPollingFolder = true;
-  try {
-    const matches = await pollLocalFolderForNewTakes({
-      persona,
-      activities: state.activities,
-      vaultItems: state.vaultItems,
-      markAsFinal: config.autoMarkFirstTakeFinal,
-      userId: state.authUser?.id ?? 'local',
-      interactive: options?.interactive ?? false,
-    });
-
-    let appliedCount = 0;
-    for (const m of matches) {
-      if (get().activePersonaId !== persona.id) {
-        if (m.takeInput.resultThumbnailMediaId) {
-          await deleteMediaIfUnreferenced(persona.id, m.takeInput.resultThumbnailMediaId);
-        }
-        continue;
-      }
-      await get().saveTake(m.activity.id, m.shot.id, m.takeInput);
-      const kind = m.entry.kind === 'video' ? 'render-shot-video' : 'render-shot-image';
-      const waiting = get().automationJobs.filter((j) => j.status === 'waiting-file' && j.kind === kind &&
-        j.personaId === persona.id && j.activityId === m.activity.id && j.shotId === m.shot.id);
-      for (const job of waiting) await ctx.updateJobRecord(job.id, { status: 'succeeded', completedAt: Date.now() });
-      await appendLog(
-        persona.id,
-        m.entry.kind === 'video' ? 'render-shot-video' : 'render-shot-image',
-        'success',
-        `Auto-Ingested ${m.entry.name}`,
-        `Matched to "${m.activity.title}" · Shot ${m.shot.order + 1} with immutable Snapshot.`,
-      );
-      appliedCount += 1;
+  } catch (error) {
+    if (options?.silent) throw error;
+    if (get().activePersonaId === persona.id && get().authUser?.id === state.authUser?.id) {
+      const t = getTranslations(get().language);
+      get().addToast(error instanceof Error ? copilotErrorMessage(error.message, t.v3.copilot) : t.automation.cycleFailed, 'error');
     }
-
-    if (appliedCount > 0) {
-      get().addToast(
-        getTranslations(get().language).automation.toasts.autoWatcherIngested(appliedCount),
-        'success',
-      );
-    }
-
-    return appliedCount;
-  } catch {
     return 0;
   } finally {
-    isPollingFolder = false;
+    isPlanningHorizon = false;
   }
 }
 
@@ -217,24 +162,39 @@ export async function runAutopilotCycle(
 
   const controller = createTrackedController();
   const { signal } = controller;
-  set({ isAutomationRunning: true });
+  const translations = getTranslations(get().language);
+  const labels = translations.automation;
+  const describeError = (error: unknown) => error instanceof Error
+    ? copilotErrorMessage(error.message, translations.v3.copilot)
+    : labels.cycleFailed;
+  set({ isAutomationRunning: true, automationProgress: labels.syncingInputs });
 
   try {
-    // 1. Pull inbound webhook events & poll local folder watcher (non-interactive)
-    const syncedWebhooks = await get().syncInboundWebhookEventsNow({ silent: true });
-    if (signal.aborted || get().activePersonaId !== personaId) return;
-    const ingestedLocalFiles = await get().pollLocalFolderWatcherNow({ interactive: false });
-    if (signal.aborted || get().activePersonaId !== personaId) return;
-
-    // 2. Rolling horizon planner if rule is enabled
+    const active = () => !signal.aborted && get().activePersonaId === personaId && get().authUser?.id === userId;
+    const errors: string[] = [];
+    const step = async (label: string, task: () => Promise<number>) => {
+      set({ automationProgress: label });
+      try {
+        return await task();
+      } catch (error) {
+        errors.push(label + ' · ' + describeError(error));
+        return 0;
+      }
+    };
+    const syncedWebhooks = await step(labels.syncingInputs, () => get().syncInboundWebhookEventsNow({ silent: true }));
+    if (!active()) return;
+    const ingestedLocalFiles = config.autoWatchLocalFolder
+      ? await step(labels.scanningFiles, () => get().pollLocalFolderWatcherNow({ interactive: false }))
+      : 0;
+    if (!active()) return;
     let plannedEpisodes = 0;
     const horizonRule = get().automationRules.find((r) => r.trigger === 'schedule_horizon_low');
     if (!horizonRule || horizonRule.enabled) {
-      plannedEpisodes = await get().runAutoPlanHorizonNow({ silent: true });
+      plannedEpisodes = await step(labels.planning, () => get().runAutoPlanHorizonNow({ silent: true }));
     }
-    if (signal.aborted || get().activePersonaId !== personaId) return;
+    if (!active()) return;
+    set({ automationProgress: labels.evaluating });
 
-    // 3. Evaluate Pipeline Rule Engine for every active Activity
     const freshState = get();
     const bridge = freshState.webhookBridge;
     const hasWebhookUrl = Boolean(bridge?.outboundPublishUrl.trim());
@@ -243,7 +203,7 @@ export async function runAutopilotCycle(
     let blockedMissingOutputActivityId: string | undefined;
 
     for (const activity of freshState.activities) {
-      if (signal.aborted || get().activePersonaId !== personaId) break;
+      if (!active()) break;
       if (activity.personaId !== personaId) continue;
 
       if (
@@ -372,11 +332,13 @@ export async function runAutopilotCycle(
     let jobsSucceeded = 0;
     let jobsFailed = 0;
     let webhookDispatchCount = 0;
-    let lastError: string | undefined;
 
-    for (const job of queuedJobs) {
-      if (signal.aborted || get().activePersonaId !== personaId) break;
-      const result = await executeSingleJob(ctx, job, signal);
+    for (const [index, job] of queuedJobs.entries()) {
+      if (!active()) break;
+      set({ automationProgress: (index + 1) + '/' + queuedJobs.length + ' · ' + job.title });
+      const result = await executeSingleJob(ctx, job, signal).catch((error: unknown) => ({
+        ok: false, waiting: false, error: error instanceof Error ? error.message : job.title,
+      }));
       if (result.waiting) continue;
       if (result.ok) {
         jobsSucceeded += 1;
@@ -385,13 +347,12 @@ export async function runAutopilotCycle(
         }
       } else {
         jobsFailed += 1;
-        if (result.error && !lastError) {
-          lastError = result.error;
-        }
+        if (result.error) errors.push(result.error);
       }
     }
 
-    if (get().activePersonaId === personaId) {
+    if (active()) {
+      const lastError = errors.join(' · ') || undefined;
       const now = Date.now();
       const pendingGatesTotal = get().approvalGates.filter((g) => g.status === 'pending').length;
       const destinationHint: AutopilotCycleSummary['destinationHint'] =
@@ -430,7 +391,9 @@ export async function runAutopilotCycle(
 
       if (!options?.silent) {
         const tr = getTranslations(get().language).automation;
-        if (jobsFailed > 0) {
+        if (lastError && !jobsFailed) {
+          get().addToast(lastError, 'error');
+        } else if (jobsFailed > 0) {
           get().addToast(
             tr.toasts.autopilotJobFailed(jobsFailed, lastError ?? 'Check Queue'),
             'error',
@@ -492,8 +455,12 @@ export async function runAutopilotCycle(
         }
       }
     }
+  } catch (error) {
+    if (!signal.aborted && get().activePersonaId === personaId && get().authUser?.id === userId) {
+      get().addToast(describeError(error), 'error');
+    }
   } finally {
     releaseTrackedController(controller);
-    set({ isAutomationRunning: false });
+    set({ isAutomationRunning: false, automationProgress: undefined });
   }
 }

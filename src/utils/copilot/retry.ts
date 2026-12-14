@@ -64,7 +64,7 @@ export function parseRetryAfterMs(
 }
 
 /**
- * Retries HTTP 429 responses using `Retry-After` or parsed body wait hints,
+ * Retries HTTP 429 and 503 responses using `Retry-After` or parsed body wait hints,
  * bounded by `maxRetries` and `maxDelayMs`. If the upstream asks to wait longer
  * than `maxDelayMs` (e.g. daily quota exhaustion), fails fast without sleeping
  * and returns a Response preserving the original status and body.
@@ -81,7 +81,7 @@ export async function fetchWith429Retry(
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     const response = await doFetch();
-    if (response.status !== 429 || attempt >= maxRetries) {
+    if (![429, 503].includes(response.status) || attempt >= maxRetries) {
       return response;
     }
 
@@ -100,7 +100,7 @@ export async function fetchWith429Retry(
     const delayMs =
       parsedMs !== null
         ? Math.min(parsedMs + bufferMs, maxDelayMs)
-        : Math.min(baseDelayMs * (attempt + 1), maxDelayMs);
+        : Math.min(baseDelayMs * 2 ** attempt, maxDelayMs);
 
     await sleep(delayMs);
   }

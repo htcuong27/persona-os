@@ -1,3 +1,4 @@
+import { episodeContext, includesNames } from '../copilot/episodeContext';
 import type {
   Activity,
   ActivityShot,
@@ -62,6 +63,12 @@ export function convertCopilotShotsToActivityShots(
     createdAt: now + idx,
     updatedAt: now + idx,
   }));
+}
+
+function completeStoryboard(shots: CopilotGeneratedShot[]) {
+  return shots.length === 4 && ['hook', 'body', 'twist', 'cta'].every(
+    (role, index) => shots[index].role === role && shots[index].action.trim(),
+  );
 }
 
 export async function planRollingHorizon(params: {
@@ -149,6 +156,7 @@ export async function planRollingHorizon(params: {
       continuityEntries,
       activities: existingActivities,
       selectedDate: emptyDates[0] ?? today,
+      ideasOnly: copilotSettings.provider.endsWith('-local'),
       language,
     });
 
@@ -166,7 +174,8 @@ export async function planRollingHorizon(params: {
         storyArcId: s.storyArcId ?? feedback.topArcIds[0],
         attachedVaultItemIds: attachedVault,
         continuityNote: s.continuityNote,
-        shots: convertCopilotShotsToActivityShots(s.shots),
+        // Incomplete drafts must enter the normal auto-script queue before rendering.
+        shots: completeStoryboard(s.shots) ? convertCopilotShotsToActivityShots(s.shots) : [],
         hook: s.hook,
         caption: s.caption,
         hashtags: s.hashtags,
@@ -204,29 +213,26 @@ export async function autoScriptActivityShots(params: {
     language = 'vi',
   } = params;
 
+  const local = copilotSettings.provider.endsWith('-local');
+  const context = episodeContext(persona, params, activity);
   const promptInput = [
     `Write a 4-shot 9:16 storyboard (hook, body, twist, cta) for episode: "${activity.title}".`,
     activity.summary ? `Context: ${activity.summary}` : '',
-    copilotSettings.provider.endsWith('-local') ? '' : feedback.promptDirective,
+    local ? context.prompt : feedback.promptDirective,
   ]
     .filter(Boolean)
     .join(' ');
 
   const { generateCopilotSuggestions } = await import('../copilotService');
-  const run = await generateCopilotSuggestions(copilotSettings, 'episode-script', promptInput, {
-    persona,
-    vaultItems,
-    storyArcs,
-    continuityEntries,
-    activities,
-    selectedDate: activity.date,
-    language,
+  const generate = (input: string) => generateCopilotSuggestions(copilotSettings, 'episode-script', input, {
+    persona, vaultItems, storyArcs, continuityEntries, activities, selectedDate: activity.date, language,
   });
-
-  const first = run.suggestions[0];
-  if (copilotSettings.provider.endsWith('-local') &&
-      (first?.shots.length !== 4 || first.shots.some((shot) => !shot.action.trim()))) {
-    throw new Error('Incomplete Qwen storyboard');
+  const valid = (shots: CopilotGeneratedShot[]) => completeStoryboard(shots) && (!local ||
+    includesNames(shots.map(s => s.action).join(' '), context.names));
+  let first = (await generate(promptInput)).suggestions[0];
+  if (copilotSettings.provider !== 'offline-heuristic' && (!first || !valid(first.shots))) {
+    first = (await generate(promptInput + ' Exactly four actions in order: hook, body, twist, cta. Copy each reference name literally in action.')).suggestions[0];
+    if (!first || !valid(first.shots)) throw new Error(local ? 'Qwen local: inconsistent' : 'Incomplete storyboard: hook, body, twist, cta');
   }
   if (!first || first.shots.length === 0) {
     const fallbackShots: CopilotGeneratedShot[] = [

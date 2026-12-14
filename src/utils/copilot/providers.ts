@@ -170,22 +170,35 @@ export async function callGroqApi(
   return first.message.content;
 }
 
-export async function callOpenAICompatibleApi(
-  settings: CopilotSettings,
-  prompt: string,
-): Promise<string> {
-  if (settings.provider === 'qwen4-local' || settings.provider === 'qwen35-local') {
+export async function callLocalQwen(settings: CopilotSettings, prompt: string, image?: string): Promise<string> {
+  if (!settings.provider.endsWith('-local')) throw new Error('Expected local model');
+  for (let attempt = 0; ; attempt++) {
     if (typeof window === 'undefined' || !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) {
       throw new Error('Qwen local: localhost');
     }
     const response = await fetch(settings.provider === 'qwen35-local' ? '/api/local-qwen35' : '/api/local-qwen4', {
       method: 'POST', redirect: 'error', credentials: 'omit',
       headers: { 'Content-Type': 'application/json', 'X-Shot-Craft': 'local' },
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify({ prompt, image }),
     });
     const data: unknown = await response.json().catch(() => null);
     if (response.ok && isRecord(data) && typeof data.text === 'string') return data.text;
-    throw new Error('Qwen local: ' + (isRecord(data) && typeof data.error === 'string' ? data.error : 'offline'));
+    const code = isRecord(data) && typeof data.error === 'string' ? data.error : 'offline';
+    if (attempt === 0 && ['invalid', 'length', 'busy'].includes(code)) {
+      if (code === 'busy') await new Promise((resolve) => setTimeout(resolve, 1500));
+      else prompt += '\nUse concise values. Return one complete JSON object only.';
+      continue;
+    }
+    throw new Error('Qwen local: ' + code);
+  }
+}
+
+export async function callOpenAICompatibleApi(
+  settings: CopilotSettings,
+  prompt: string,
+): Promise<string> {
+  if (settings.provider === 'qwen4-local' || settings.provider === 'qwen35-local') {
+    return callLocalQwen(settings, prompt);
   }
   const proxyResult = await tryWorkerCopilotProxy('openai-compatible', settings, prompt);
   if (proxyResult.handled && typeof proxyResult.text === 'string') {
@@ -234,4 +247,13 @@ export async function callOpenAICompatibleApi(
     throw new Error('Unexpected OpenAI-compatible response shape.');
   }
   return first.message.content;
+}
+
+export async function testCopilotModel(settings: CopilotSettings): Promise<boolean> {
+  if (settings.provider === 'offline-heuristic') return false;
+  const call = settings.provider === 'gemini' ? callGeminiApi
+    : settings.provider === 'groq' ? callGroqApi : callOpenAICompatibleApi;
+  const raw = await call(settings, 'Return only JSON with key "sum" equal to 17 + 25 as a number.');
+  const data: unknown = JSON.parse(raw);
+  return isRecord(data) && data.sum === 42;
 }

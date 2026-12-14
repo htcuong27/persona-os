@@ -1,5 +1,4 @@
-import { autoScriptActivityShots } from '../../utils/automation/autopilotPlanner';
-import { computePerformanceFeedback } from '../../utils/automation/feedbackAnalyzer';
+import { pendingChannels } from '../../utils/copilot/channelDrafts';
 import { channelIssue, locksVideo, localSchedule } from '../../utils/publishing';
 import { createEmptyPublishingMap } from '../../constants/persona';
 import { db } from '../../db/database';
@@ -39,7 +38,6 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
     if (!trimmedTitle) return null;
 
     const t = getTranslations(get().language);
-    const initialShotId = createId('shot');
 
     const activity: Activity = {
       id: createId('act'),
@@ -54,52 +52,11 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
       aspectRatio: input.aspectRatio ?? '9:16',
       attachedVaultItemIds: input.attachedVaultItemIds ?? [],
       continuityNote: input.continuityNote?.trim() ?? '',
-      shots: [
-        {
-          id: initialShotId,
-          order: 0,
-          role: 'hook',
-          title: t.studio.defaultHookShotTitle,
-          durationSec: 4,
-          characterSheetIds: [],
-          vaultItemIds: [],
-          cameraAngle: 'eye-level',
-          cameraMotion: 'handheld',
-          lighting: 'natural-daylight',
-          action: input.initialShotAction?.trim() ?? '',
-          audioDialogue: '',
-          promptOverrides: {},
-          takes: [],
-          createdAt: now,
-          updatedAt: now,
-        },
-      ],
+      shots: [],
       publishing: createEmptyPublishingMap(),
       createdAt: now,
       updatedAt: now,
     };
-
-    if (input.scriptWithQwen) {
-      const state = get();
-      const persona = state.personas.find((p) => p.id === personaId);
-      if (!persona || !state.copilotSettings.provider.endsWith('-local')) return null;
-      try {
-        const script = await autoScriptActivityShots({
-          activity, persona, vaultItems: state.vaultItems, storyArcs: state.storyArcs,
-          continuityEntries: state.continuityEntries, activities: state.activities,
-          feedback: computePerformanceFeedback(state.activities, state.storyArcs, state.vaultItems),
-          copilotSettings: state.copilotSettings, language: state.language,
-        });
-        activity.shots = script.shots;
-        activity.attachedVaultItemIds = script.suggestedVaultIds;
-        activity.continuityNote = script.continuityNote;
-        activity.productionStatus = 'storyboarding';
-      } catch {
-        if (get().activePersonaId === personaId) get().addToast(t.planner.qwenFailed, 'error');
-        return null;
-      }
-      if (get().activePersonaId !== personaId || get().authUser?.id !== state.authUser?.id) return null;
-    }
 
     await db.activities.put(activity);
     if (get().activePersonaId !== personaId) return null;
@@ -209,6 +166,28 @@ export const createPlannerSlice: SliceCreator<PlannerSlice> = (set, get) => ({
       : [...existing.attachedVaultItemIds, itemId];
 
     await get().updateActivity(activityId, { attachedVaultItemIds: nextIds });
+  },
+
+  applyChannelDrafts: async (activity, drafts) => {
+    const state = get();
+    const changed = getTranslations(state.language).automation.activityChanged;
+    if (state.activePersonaId !== activity.personaId || !state.activities.includes(activity)) throw new Error(changed);
+    const updated = await db.transaction('rw', db.activities, async () => {
+      const current = await db.activities.get(activity.id);
+      if (!current || current.personaId !== get().activePersonaId || current.updatedAt !== activity.updatedAt ||
+          get().authUser?.id !== state.authUser?.id) throw new Error(changed);
+      const allowed = pendingChannels(current, get().automationJobs);
+      for (const { platform, hook, caption, hashtags } of drafts) {
+        if (!allowed.includes(platform)) throw new Error(changed);
+        current.publishing[platform] = { ...current.publishing[platform], hook, caption, hashtags };
+      }
+      current.updatedAt = Date.now();
+      await db.activities.put(current);
+      return current;
+    });
+    if (get().activePersonaId === updated.personaId && get().authUser?.id === state.authUser?.id) {
+      set(s => ({ activities: s.activities.map(a => a.id === updated.id ? updated : a) }));
+    }
   },
 
   updateChannelPublish: async (activityId, platform, patch) => {

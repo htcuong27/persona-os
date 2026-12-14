@@ -1,3 +1,5 @@
+import { copilotErrorMessage } from '../../utils/copilot/errorMessage';
+import { testCopilotModel } from '../../utils/copilot/providers';
 import { memo, useEffect, useId, useMemo, useState } from 'react';
 import { Check, ExternalLink, RotateCcw } from 'lucide-react';
 import { parseRuntimeHealthPayload } from '../../utils/automation/runtimeDiagnostics';
@@ -56,6 +58,20 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
   }, [local]);
 
   const activeSettings = controlled ? settings : draft;
+  const [probe, setProbe] = useState<{ settings: CopilotSettings; result?: string; ok?: boolean }>();
+  const labels = t.v3.copilot;
+  const testModel = async () => {
+    const settings = activeSettings;
+    setProbe({ settings });
+    try {
+      const ok = await testCopilotModel(settings);
+      setProbe({ settings, ok, result: ok ? labels.passed : labels.failed });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : labels.failed;
+      setProbe({ settings, result: copilotErrorMessage(reason, labels) });
+    }
+  };
+  const testing = probe !== undefined && !probe.result;
   const providerMeta =
     activeSettings.provider === 'gemini'
       ? {
@@ -148,6 +164,17 @@ export const CopilotSettingsPanel = memo(function CopilotSettingsPanel({
           </button>
         ))}
       </div>
+
+      {activeSettings.provider !== 'offline-heuristic' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" size="sm" variant="outline" disabled={testing} onClick={() => void testModel()}>
+            {testing ? labels.testing : labels.testModel}
+          </Button>
+          <span role="status" className={`break-words text-xs ${probe?.ok ? 'text-emerald-300' : 'text-amber-300'}`}>
+            {probe && areCopilotSettingsEqual(probe.settings, activeSettings) && probe.result}
+          </span>
+        </div>
+      )}
 
       {activeSettings.provider !== 'offline-heuristic' && !activeSettings.provider.endsWith('-local') && (
         <div className="space-y-3">

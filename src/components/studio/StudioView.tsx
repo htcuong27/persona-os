@@ -1,3 +1,4 @@
+import { StudioQwenDraft } from './StudioQwenDraft';
 import { VaultItemModal } from '../vault/VaultItemModal';
 import { navigateTo, buildPath } from '../../router';
 import { Suspense, lazy, useCallback, useMemo, useRef, useState } from 'react';
@@ -232,7 +233,10 @@ export function StudioView() {
 
   return (
     <div ref={workspaceRef} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto bg-zinc-950 p-3 lg:overflow-hidden lg:px-[3%] lg:py-5">
-      <h1 className="shrink-0 truncate text-2xl font-semibold lg:text-3xl" title={activity.title}>{activity.title}</h1>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
+        <h1 className="min-w-0 truncate text-2xl font-semibold lg:text-3xl" title={activity.title}>{activity.title}</h1>
+        <StudioQwenDraft activity={activity} shot={selectedShot} />
+      </div>
       <StudioToolbar
         activity={activity}
         activities={activities}

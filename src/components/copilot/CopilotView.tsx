@@ -33,6 +33,7 @@ export function CopilotView({
   defaultKind = 'episode-script',
   onClose,
 }: CopilotViewProps) {
+  const setActiveTab = usePersonaStore(s => s.setActiveTab);
   const persona = usePersonaStore(selectActivePersona);
   const vaultItems = usePersonaStore((s) => s.vaultItems);
   const storyArcs = usePersonaStore((s) => s.storyArcs);
@@ -49,6 +50,7 @@ export function CopilotView({
   const addToast = usePersonaStore((s) => s.addToast);
   const { t } = useTranslation();
 
+  const local = copilotSettings.provider.endsWith('-local');
   const [kind, setKind] = useState<CopilotSuggestionKind>(defaultKind);
   const [promptInput, setPromptInput] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -156,7 +158,19 @@ export function CopilotView({
             <CopilotSettingsPanel settings={copilotSettings} onUpdate={handleUpdateSettings} />
           )}
 
-          <section className="space-y-4 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
+          {local ? (
+            <section className="space-y-3">
+              <h2 className="text-sm text-zinc-300">{t.v3.copilot.destinations}</h2>
+              <div className="flex flex-wrap gap-2">
+                {(['vault', 'planner', 'studio', 'publishing'] as const).map(tab => (
+                  <Button key={tab} variant="outline" onClick={() => {
+                    onClose?.();
+                    void setActiveTab(tab);
+                  }}>{t.nav[tab].label}</Button>
+                ))}
+              </div>
+            </section>
+          ) : <section className="space-y-4 rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-5">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {SUGGESTION_KINDS.map(({ kind: k, icon: Icon }) => (
                 <button
@@ -202,9 +216,9 @@ export function CopilotView({
                 </Button>
               </div>
             </div>
-          </section>
+          </section>}
 
-          {copilotRuns.length === 0 ? (
+          {copilotRuns.length === 0 ? !local && (
             <EmptyState
               className="rounded-xl bg-transparent py-14"
               icon={<Sparkles className="h-7 w-7 text-zinc-700" />}

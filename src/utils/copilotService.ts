@@ -16,7 +16,7 @@ export async function generateCopilotSuggestions(
     return buildOfflineHeuristicSuggestions(kind, promptInput, ctx);
   }
 
-  const fullPrompt = settings.provider.endsWith('-local') && kind === 'episode-script'
+  let fullPrompt = settings.provider.endsWith('-local') && kind === 'episode-script'
     ? [
         'Write exactly four consecutive shots for one short vertical film. Return JSON only.',
         'Keep the exact requested setting, time, cast and names. Do not add people or unrelated events.',
@@ -33,15 +33,22 @@ export async function generateCopilotSuggestions(
         JSON.stringify({ suggestions: [{ title: 'episode title', shots: ['hook', 'body', 'twist', 'cta'].map(
           (role) => ({ role, title: 'title', action: 'visual action', audioDialogue: 'voiceover', durationSec: 4 }),
         ) }] }),
-        'Before answering check each action against this exact brief: ' + promptInput,
+        'Verify the exact brief and preserve every reference name in the actions.',
       ].join('\n')
     : buildSystemPrompt(kind, promptInput, ctx);
-  const rawText =
+  if (ctx.ideasOnly) fullPrompt += '\nReturn two concise ideas with shots: []. Storyboards are generated separately.';
+  const request = () =>
     settings.provider === 'gemini'
-      ? await callGeminiApi(settings, fullPrompt)
+      ? callGeminiApi(settings, fullPrompt)
       : settings.provider === 'groq'
-        ? await callGroqApi(settings, fullPrompt)
-        : await callOpenAICompatibleApi(settings, fullPrompt);
+        ? callGroqApi(settings, fullPrompt)
+        : callOpenAICompatibleApi(settings, fullPrompt);
 
-  return parseCopilotJsonResponse(rawText, ctx);
+  const rawText = await request();
+  try {
+    return parseCopilotJsonResponse(rawText, ctx);
+  } catch {
+    fullPrompt += '\nReturn only a JSON object with a non-empty suggestions array. No markdown.';
+    return parseCopilotJsonResponse(await request(), ctx);
+  }
 }

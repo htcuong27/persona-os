@@ -1,3 +1,5 @@
+import { isLocalWorkspace } from '../../utils/copilot/localDraft';
+import { ChannelQwenDraft } from './ChannelQwenDraft';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { localSchedule, validPostLink } from '../../utils/publishing';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -56,6 +58,9 @@ export function ChannelContentPackDrawer({
   const [metricsOpen, setMetricsOpen] = useState<boolean | null>(null);
   const [attemptedStatus, setAttemptedStatus] = useState<ChannelPublishStatus | null>(null);
   const activityId = activity?.id;
+  const needsCopy = activity && Object.values(activity.publishing).some(
+    item => item.status === 'pending' && !item.delivery && (!item.hook || !item.caption || !item.hashtags),
+  );
   const scheduledAtId = useId();
   const postUrlId = useId();
   const scheduleInput = useRef<HTMLInputElement>(null);
@@ -129,7 +134,7 @@ export function ChannelContentPackDrawer({
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Button
+            {!isLocalWorkspace() && needsCopy && <Button
               variant="accent-subtle"
               size="sm"
               loading={busyAction === 'adapt'}
@@ -145,7 +150,7 @@ export function ChannelContentPackDrawer({
               leftIcon={<Sparkles className="h-3.5 w-3.5" />}
             >
               {t.automation.inline.autoAdapt4ChannelsButton}
-            </Button>
+            </Button>}
 
             {hasWebhook && <Button
               variant="outline"
@@ -182,6 +187,8 @@ export function ChannelContentPackDrawer({
         </div>
       }
     >
+      {isLocalWorkspace() && <ChannelQwenDraft key={activity.id + platform}
+        activity={activity} platform={platform} disabled={!!busyAction} />}
       <div className="rounded-lg border border-zinc-800 bg-zinc-950/50 p-3 text-xs text-zinc-300">
         <ConfirmDialog open={retry} title={t.publishing.unknown} description={t.publishing.retryUnknown}
           onCancel={() => setRetry(false)} onConfirm={() => { setRetry(false); void send(true); }} />
